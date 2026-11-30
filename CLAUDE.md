@@ -588,6 +588,20 @@ Pour voir le front sans backend : servir `frontend/` (`python -m http.server`) e
   tests et CI passaient). Ajouté à `backend/requirements.txt` ; `tests/test_dependances.py` vérifie que chaque import du
   serveur est dans cette liste.
 
+- **Objectifs du budget (novembre 2026, demande d'Enzo : « je veux me les fixer moi-même dans l'appli »).** Carte « Vue
+  d'ensemble » de Plus > Budget (`budgetGoalsHtml`, sous la carte du mois, aussi en vue Année sans objectifs) : besoins,
+  envies, épargne (= solde, les virements vers le Livret A étant internes) en € et en % des revenus, face aux objectifs.
+  Besoins par défaut = Logement, Courses, Transport, Voiture, Santé (`BUDGET_NEEDS`, exceptions `BUDGET_KIND_DEFAULTS` :
+  frais bancaires besoin, salle de sport envie), modifiable par catégorie. Objectifs dans Réglages (clé `budget_goals`,
+  `budget_goals.py`, route `POST /budget/goals`, renvoyés par `GET /budget`) : **paliers datés** (65 / 15 / 20 tant qu'il paie
+  deux loyers, 55 / 15 / 30 après), somme 100 imposée, **plafonds** sur une ou plusieurs catégories en € par mois ou en %
+  des revenus (Enzo : courses à 300 €, restos et bars comptés comme envies). Mois incomplet : % convertis en euros sur le
+  plus grand des revenus déjà relevés et de la moyenne des 3 derniers mois complets. Éditeur : moyennes des 3 derniers
+  mois complets (« toi : 48 % », dépense moyenne sous chaque plafond), bouton « Partir de mes dépenses »
+  (`budgetSuggested`). Pistes (`budgetTips`, mois complets, 3 au plus, ton prudent) : épargne manquante (virement
+  automatique le lendemain du salaire), besoins au-dessus (poids du logement), envie la plus chère, petites dépenses
+  < 15 €, abonnements. Dépassement du dernier mois relevé dans « À regarder » (clé `budget-objectif:<mois>:<blocs>`).
+
 - **Briefs hebdo (octobre 2026).** `briefs.py` lit le dossier Drive de l'utilisateur (`briefs_folder` de
   `USERS_JSON`, `PUBLIC_BRIEFS_FOLDER` pour les amis et inscrits), compte de service en `drive.readonly`. Brief = `.html`
   / `.htm` dont le nom contient une date valide ; nom = **date de publication** (samedi), le front en déduit « Semaine

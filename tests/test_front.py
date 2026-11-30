@@ -232,6 +232,28 @@ def test_parcours_des_cinq_onglets_sans_erreur(app_page):
     page.wait_for_selector("#budget .bud-big")
     assert "720" in page.inner_text("#budget .bud-big") and "48 %" in page.inner_text("#budget .bud-kpis")
     assert "mois complet" in page.inner_text("#budget .bud-nav")
+    # Vue d'ensemble (objectifs du budget) : besoins = loyer 540 + courses 180 = 720 sur 1 500 € (48 %), envies = resto 60
+    # (4 %), épargne = solde 720 (48 %). L'éditeur rappelle ces moyennes et « Partir de mes dépenses » les reprend.
+    assert "Vue d'ensemble" in page.inner_text("#budget .bud-goals") and "48 %" in page.inner_text("#budget .bud-goals")
+    page.click("#budget [data-bud-goals-edit]")
+    assert "toi : 48 %" in page.inner_text("#budget .bud-goals-edit")
+    page.click("#budget [data-bud-suggest]")
+    assert page.input_value('#budget [data-f="needs"]') == "48" and page.input_value('#budget [data-f="wants"]') == "4"
+    # Objectif 40 / 10 / 50 et plafond de 150 € par mois sur les courses (180 € dépensés) : dépassement de 30 €, et il
+    # manque 30 € d'épargne (50 % de 1 500 = 750 € face à 720)
+    page.fill('#budget [data-f="needs"]', "40")
+    page.fill('#budget [data-f="wants"]', "10")
+    page.fill('#budget [data-f="save"]', "50")
+    page.click("#budget [data-bud-cap-add]")
+    page.fill('#budget [data-c="label"]', "Bouffe")
+    page.fill('#budget [data-c="value"]', "150")
+    page.check('#budget [data-c-cat="Courses"]')
+    assert "180" in page.inner_text("#budget .bud-capedit")  # moyenne dépensée en courses rappelée sous le plafond
+    page.click("#budget [data-bud-goals-save]")
+    page.wait_for_function("!document.querySelector('#budget .bud-goals-edit')")
+    goals = page.inner_text("#budget .bud-goals")
+    assert "Bouffe" in goals and "180 € / 150 €" in goals.replace("\u202f", " ").replace("\xa0", " ")
+    assert "Il manque" in page.inner_text("#budget .bud-tips") and "Modifier mes objectifs" in goals
     page.click("#budget details.bud-cat >> nth=0")
     page.click("#budget [data-bud-ops] >> nth=0")
     assert "Agence Immo" in page.inner_text("#budget .bud-ops >> nth=0")

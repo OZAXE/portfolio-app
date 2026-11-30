@@ -26,7 +26,7 @@ Endpoints prévus pour le MVP :
 - GET /prices/{ticker}      -> courbe de cours sur 10 ans affichée en tête de la fiche action
 - POST /history/snapshot    -> relevé quotidien de l'onglet Historique (job nocturne, admin)
 - GET /signup/info, POST /signup/start, /signup/finish -> inscription libre (signup.py)
-- GET /budget, POST /budget/import -> comptes du mois envoyés par scripts/envoyer_budget.py (admin)
+- GET /budget, POST /budget/goals (objectifs en % des revenus), POST /budget/import -> comptes du mois envoyés par scripts/envoyer_budget.py (admin)
 - GET /briefs               -> liste des briefs hebdo (dossier Drive "Briefs")
 - GET /briefs/{id}          -> contenu HTML d'un brief
 - GET /briefs/read          -> briefs cochés « Lu » (onglet « Briefs lus » du Sheet)
@@ -878,6 +878,7 @@ def delete_journal(ticker: str, user: User = Depends(require_access)):
 @app.get("/budget")
 def get_budget(user: User = Depends(require_admin)):
     from .budget import read_budget
+    from .budget_goals import read_goals
     from .budget_import import FOLDER_KEY, service_account_email
     from .notifications import get_setting
     from .realized import read_cash
@@ -889,8 +890,17 @@ def get_budget(user: User = Depends(require_admin)):
             cash = []
         result = read_budget(user.sheet_id, cash)
         result["drive"] = {"folder": get_setting(user.sheet_id, FOLDER_KEY), "email": service_account_email()}
+        result["goals"] = read_goals(user.sheet_id)
         return result
     return _sheet_call(build)
+
+
+@app.post("/budget/goals")
+def set_budget_goals(payload: dict = Body(...), user: User = Depends(require_admin)):
+    """Objectifs du budget en % des revenus (paliers datés, plafonds par catégorie, classement besoins / envies)."""
+    from .budget_goals import save_goals
+
+    return _operation_call(lambda: {"goals": save_goals(user.sheet_id, payload)})
 
 
 @app.post("/budget/folder")
