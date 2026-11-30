@@ -26,7 +26,7 @@ from .briefs import DRIVE_API, DRIVE_SCOPES, BriefNotFoundError
 from .briefs import _get as _drive_get
 from .budget import BUDGET_HEADERS, BUDGET_TAB, parse_budget
 from .budget_rules import (RULE_KINDS, RULES_HEADERS, RULES_TAB, UNCATEGORIZED, Rule, budget_kind, budget_operation,
-                           categorize, compile_rules, extract_key, new_lines, op_key, read_export_file)
+                           categorize, clean_key, compile_rules, extract_key, new_lines, op_key, read_export_file)
 from .notifications import _tab, get_setting, set_setting
 from .operations import OperationError
 
@@ -231,10 +231,12 @@ def categorize_operation(sheet_id: str, payload: dict) -> dict:
     expected = op_key(str(payload.get("date")), str(payload.get("label")), _number(payload.get("amount")))
     if target is None or op_key(target["date"], target["label"], target["amount"]) != expected:
         raise OperationError("L'onglet Budget a changé entre-temps : recharge la page et recommence")
-    key = target["key"] or extract_key(target["label"])
+    # Clé nettoyée comme les règles (compile_rules) : une clé rangée dans la colonne H avant le retrait des numéros
+    # (« acme etudes 26351702 ») retrouve les autres opérations de même origine
+    key = clean_key(target["key"] or extract_key(target["label"]))
     same = [target]
     if payload.get("remember"):
-        same += [o for o in operations if o is not target and o["kind"] == "a_categoriser" and (o["key"] or extract_key(o["label"])) == key]
+        same += [o for o in operations if o is not target and o["kind"] == "a_categoriser" and clean_key(o["key"] or extract_key(o["label"])) == key]
         add_rule(sheet_id, Rule("exacte", key, category, sub))
     kind = budget_kind(category)
     shown_category, shown_sub = (sub or "Autre", "") if kind == "revenu" else (category, sub)
