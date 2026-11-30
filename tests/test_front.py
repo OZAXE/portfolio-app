@@ -325,3 +325,45 @@ def test_parcours_des_cinq_onglets_sans_erreur(app_page):
     assert server_errors == [], f"erreurs 500 de l'API : {server_errors}"
     called = {re.sub(r"\?.*", "", path) for _, path, _ in api_calls}
     assert {"/portfolio/overview", "/portfolio/dividends", "/transactions", "/journal", "/budget", "/briefs"} <= called
+
+
+def test_serveur_endormi_copie_affichee(app_page):
+    """Deuxième ouverture pendant que Render se réveille (30 à 60 s sur le plan gratuit) : tout ce qui a été vu la fois
+    d'avant s'affiche depuis la copie de l'appareil, sans attendre l'API (signalé par Enzo en novembre 2026)."""
+    page, errors, _ = app_page
+    # Première visite, serveur réveillé : chaque rubrique est chargée une fois (donc copiée)
+    page.wait_for_selector("#home-tiles .tile")
+    page.wait_for_function("document.getElementById('alerts').textContent.includes('Relire ta thèse')")
+    page.click("#tabbar [data-view=portfolio]")
+    page.click("#portfolio-tabs [data-ptab=performance]")
+    page.wait_for_function("!/Chargement|Ouvre cet onglet|Calcul en cours/.test(document.getElementById('stats-periods').textContent)")
+    page.click("#tabbar [data-view=suivi]")
+    page.wait_for_selector("#tx-list .tx-row, #tx-list [data-tx]")
+    page.click("[data-stab=fiscalite]")
+    page.wait_for_function("!document.getElementById('realized-body').textContent.includes('Chargement')")
+    realized = page.inner_text("#realized-body")
+    page.click("#tabbar [data-view=home]")
+
+    # Serveur endormi : les requêtes vers l'API restent sans réponse (la route posée en dernier passe en premier)
+    pending = []
+    page.route(lambda url: front_bench.API_HOST in url, lambda route: pending.append(route))
+    page.reload()
+    page.wait_for_selector("#home-content:not([hidden])")
+    page.wait_for_function("document.getElementById('total-value').textContent.includes('346,80')")
+    assert "mise à jour" in page.inner_text("#portfolio-stale")
+    # Rubriques chargées après les positions : tuiles des dividendes, thèse à relire (journal), sans le serveur
+    page.wait_for_selector("#home-tiles .tile")
+    assert "Relire ta thèse" in page.inner_text("#alerts")
+    # Au bout de 5 s, on dit que le serveur se réveille
+    page.wait_for_function("document.getElementById('portfolio-stale').textContent.includes('réveil du serveur')", timeout=8000)
+    page.click("#tabbar [data-view=portfolio]")
+    page.click("#portfolio-tabs [data-ptab=performance]")
+    page.wait_for_function("document.getElementById('stats-periods').querySelector('.stat, table, div') !== null"
+                           " || !/Calcul en cours/.test(document.getElementById('stats-periods').textContent)", timeout=3000)
+    page.click("#tabbar [data-view=suivi]")
+    page.wait_for_selector("#tx-list .tx-row, #tx-list [data-tx]", timeout=3000)
+    assert "Mise à jour" in page.inner_text("#tx-status")
+    page.click("[data-stab=fiscalite]")
+    assert page.inner_text("#realized-body") == realized
+    assert pending, "l'appli aurait dû interroger l'API endormie"
+    assert errors == [], f"erreurs JavaScript : {errors}"

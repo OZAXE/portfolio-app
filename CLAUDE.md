@@ -180,6 +180,17 @@ Pour voir le front sans backend : servir `frontend/` (`python -m http.server`) e
   jour en cours… ») pendant le calcul frais. Raison : Render ne peut pas rester éveillé (750 h partagées avec un autre
   projet d'Enzo qui en prend 360) et chaque réveil retéléchargeait 5 ans de cours.
 
+- **Démarrage pendant le réveil de Render (novembre 2026, signalé par Enzo).** Hors des plages du réveil, Render met 30
+  à 60 s à répondre. Avant, seuls valeur, positions et rendement avaient une copie sur l'appareil (instantané
+  `SNAPSHOT_KEY`) ; le reste attendait l'API. Désormais `cachedLoad(path, apply, onError, mode)` garde la dernière réponse
+  de chaque rubrique (`API_CACHE_KEY`, par code d'accès) : `loadExtras("cache")` les dessine dès l'instantané affiché,
+  `loadExtras("fresh")` les remplace quand `/portfolio/overview` répond (copie remise si l'appel échoue). Couvre variation
+  du jour, journal, espèces, dividendes, alertes de prix, frais, watchlist, alertes, réalisé, `/me` et `/briefs` (mode
+  `both`), Perf. (`stats:<indice>`, avant même la copie du Sheet) et Opérations (seulement avant la première réponse du
+  serveur, `serverAwake`). Screener et contenu des ETF (GitHub) partent sans attendre l'API. Après 5 s : « réveil du
+  serveur (jusqu'à 1 min)… ». Toute nouvelle rubrique chargée depuis l'API passe par `cachedLoad`. Test :
+  `test_serveur_endormi_copie_affichee` (API qui ne répond plus après une première visite).
+
 - **Courbe du portefeuille** : l'onglet Historique s'arrête à la veille (relevé nocturne après chaque
   jour de bourse, « Reconstituer l'historique » jusqu'à hier). Le front ajoute un point « en direct »
   pris sur les positions actuelles (`withLivePoint`), sinon une vente du jour (Evan, 29/09) laissait la
