@@ -596,9 +596,10 @@ Pour voir le front sans backend : servir `frontend/` (`python -m http.server`) e
   `budget_goals.py`, route `POST /budget/goals`, renvoyés par `GET /budget`) : **paliers datés** (65 / 15 / 20 tant qu'il paie
   deux loyers, 55 / 15 / 30 après), somme 100 imposée, **plafonds** sur une ou plusieurs catégories en € par mois ou en %
   des revenus (Enzo : courses à 300 €, restos et bars comptés comme envies). Mois incomplet : % convertis en euros sur le
-  plus grand des revenus déjà relevés et de la moyenne des 3 derniers mois complets. Éditeur : moyennes des 3 derniers
-  mois complets (« toi : 48 % », dépense moyenne sous chaque plafond), bouton « Partir de mes dépenses »
-  (`budgetSuggested`). Pistes (`budgetTips`, mois complets, 3 au plus, ton prudent) : épargne manquante (virement
+  plus grand des revenus déjà relevés et de la moyenne des 3 derniers mois complets. Chaque bloc se déplie sur ses catégories (pas les opérations,
+  demande d'Enzo), l'épargne sur son calcul. Éditeur : repère = le **mois affiché** (`budgetRecent` ; une moyenne sur 3
+  mois mêlait caution et frais d'agence d'octobre et un mois sans salaire : « toi : 152 % »), « toi : 48 % » sous chaque
+  case, dépense du mois sous chaque plafond, bouton « Partir de mes dépenses » (`budgetSuggested`). Pistes (`budgetTips`, mois complets, 3 au plus, ton prudent) : épargne manquante (virement
   automatique le lendemain du salaire), besoins au-dessus (poids du logement), envie la plus chère, petites dépenses
   < 15 €, abonnements. Dépassement du dernier mois relevé dans « À regarder » (clé `budget-objectif:<mois>:<blocs>`).
 

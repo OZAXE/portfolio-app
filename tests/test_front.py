@@ -235,7 +235,12 @@ def test_parcours_des_cinq_onglets_sans_erreur(app_page):
     # Vue d'ensemble (objectifs du budget) : besoins = loyer 540 + courses 180 = 720 sur 1 500 € (48 %), envies = resto 60
     # (4 %), épargne = solde 720 (48 %). L'éditeur rappelle ces moyennes et « Partir de mes dépenses » les reprend.
     assert "Vue d'ensemble" in page.inner_text("#budget .bud-goals") and "48 %" in page.inner_text("#budget .bud-goals")
+    # Bloc déplié : ses catégories (pas les opérations), avec leur part des revenus (loyer 540 / 1 500 = 36 %)
+    page.click('#budget [data-bud-block="needs"] summary')
+    needs = page.inner_text('#budget [data-bud-block="needs"] .bud-goal-body')
+    assert "Logement" in needs and "36 %" in needs and "Courses" in needs and "Agence Immo" not in needs
     page.click("#budget [data-bud-goals-edit]")
+    assert page.is_visible('#budget [data-bud-block="needs"] .bud-goal-body')  # reste déplié après le rendu
     assert "toi : 48 %" in page.inner_text("#budget .bud-goals-edit")
     page.click("#budget [data-bud-suggest]")
     assert page.input_value('#budget [data-f="needs"]') == "48" and page.input_value('#budget [data-f="wants"]') == "4"
@@ -248,7 +253,7 @@ def test_parcours_des_cinq_onglets_sans_erreur(app_page):
     page.fill('#budget [data-c="label"]', "Bouffe")
     page.fill('#budget [data-c="value"]', "150")
     page.check('#budget [data-c-cat="Courses"]')
-    assert "180" in page.inner_text("#budget .bud-capedit")  # moyenne dépensée en courses rappelée sous le plafond
+    assert "180" in page.inner_text("#budget .bud-capedit")  # dépense du mois en courses rappelée sous le plafond
     page.click("#budget [data-bud-goals-save]")
     page.wait_for_function("!document.querySelector('#budget .bud-goals-edit')")
     goals = page.inner_text("#budget .bud-goals")
