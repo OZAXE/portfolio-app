@@ -602,6 +602,11 @@ Pour voir le front sans backend : servir `frontend/` (`python -m http.server`) e
   case, dépense du mois sous chaque plafond, bouton « Partir de mes dépenses » (`budgetSuggested`). Pistes (`budgetTips`, mois complets, 3 au plus, ton prudent) : épargne manquante (virement
   automatique le lendemain du salaire), besoins au-dessus (poids du logement), envie la plus chère, petites dépenses
   < 15 €, abonnements. Dépassement du dernier mois relevé dans « À regarder » (clé `budget-objectif:<mois>:<blocs>`).
+  En haut du mois (`budgetStatusHtml`, demande d'Enzo) : « Objectifs atteints » / « n objectifs manqués », ou en cours de
+  mois la part du mois écoulé, et une barre par bloc et par plafond (part du budget utilisée, part de l'épargne visée ;
+  épargne négative avant le salaire -> « à venir »). Un plafond d'une seule catégorie s'affiche aussi sur sa ligne dans le
+  détail du bloc (« Courses 339 € / 300 € ») et un plafond dépassé marque son bloc : Enzo trouvait les plafonds « sans
+  lien avec l'objectif final ».
 
 - **Briefs hebdo (octobre 2026).** `briefs.py` lit le dossier Drive de l'utilisateur (`briefs_folder` de
   `USERS_JSON`, `PUBLIC_BRIEFS_FOLDER` pour les amis et inscrits), compte de service en `drive.readonly`. Brief = `.html`

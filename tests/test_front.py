@@ -259,6 +259,11 @@ def test_parcours_des_cinq_onglets_sans_erreur(app_page):
     goals = page.inner_text("#budget .bud-goals")
     assert "Bouffe" in goals and "180 € / 150 €" in goals.replace("\u202f", " ").replace("\xa0", " ")
     assert "Il manque" in page.inner_text("#budget .bud-tips") and "Modifier mes objectifs" in goals
+    # En haut du mois : besoins 720 € pour 600 visés, plafond 180 / 150, épargne 720 pour 750 -> 3 objectifs manqués ;
+    # le plafond d'une seule catégorie apparaît aussi sur sa ligne dans le détail des besoins
+    status = page.inner_text("#budget .bud-status")
+    assert "3 objectifs manqués" in status and "Bouffe" in status and "120 %" in status  # 180 / 150
+    assert "180 € / 150 €" in page.inner_text('#budget [data-bud-block="needs"] .bud-goal-body').replace("\u202f", " ").replace("\xa0", " ")
     page.click("#budget details.bud-cat >> nth=0")
     page.click("#budget [data-bud-ops] >> nth=0")
     assert "Agence Immo" in page.inner_text("#budget .bud-ops >> nth=0")
