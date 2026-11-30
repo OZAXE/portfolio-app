@@ -193,6 +193,8 @@ def sheet(monkeypatch):
     monkeypatch.setattr(bi, "_tab", tab)
     monkeypatch.setattr(bi, "get_setting", lambda s, k: settings.get(k))
     monkeypatch.setattr(bi, "set_setting", lambda s, k, v: settings.__setitem__(k, v))
+    monkeypatch.setattr(bi.bank_balances, "get_setting", lambda s, k: settings.get(k))  # soldes des comptes (patrimoine)
+    monkeypatch.setattr(bi.bank_balances, "set_setting", lambda s, k, v: settings.__setitem__(k, v))
     seed = [{"type": "exacte", "motif": "boulangerie du port 12/10", "categorie": "Courses", "sous_categorie": "Boulangerie"},
             {"type": "motif", "motif": "AIRE", "categorie": "Voiture", "sous_categorie": "Péage"},
             {"type": "inconnu", "motif": "x", "categorie": "y"},  # type inconnu : ignoré

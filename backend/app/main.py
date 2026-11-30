@@ -911,6 +911,15 @@ def set_budget_folder(payload: dict = Body(...), user: User = Depends(require_ad
     return _operation_call(lambda: {"folder": set_folder(user.sheet_id, str(payload.get("folder") or ""))})
 
 
+@app.get("/bank")
+def get_bank(user: User = Depends(require_access)):
+    """Soldes des comptes bancaires (livrets, compte courant) relevés dans le dernier export du CA (bank_balances.py).
+    Vide tant qu'aucun relevé n'a été lu : le patrimoine reste alors placements + espèces + épargne saisie."""
+    from . import bank_balances
+
+    return _operation_call(lambda: bank_balances.public(bank_balances.stored(user.sheet_id)))
+
+
 @app.post("/budget/sync")
 def sync_budget(user: User = Depends(require_admin)):
     """Lit les nouveaux relevés du dossier Drive (bouton de Plus > Budget, et notify.py matin et soir)."""
