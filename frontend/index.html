@@ -165,6 +165,10 @@
     .saving .who { font-size: 13px; color: var(--muted); margin-top: 2px; }
     .saving-type { font-size: 13px; color: var(--muted); margin: 14px 0 0; text-transform: uppercase; letter-spacing: 0.4px; }
     .saving-type:first-child { margin-top: 0; }
+    .home-patrimony .value { font-size: 32px; }
+    .patri-bar { display: flex; height: 6px; margin: 12px 0 4px; gap: 2px; }
+    .patri-bar i { display: block; min-width: 2px; }
+    .saving .dot { width: 8px; height: 8px; margin-right: 8px; vertical-align: 1px; }
     .proj-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .proj-grid label { font-size: 13px; color: var(--muted); display: flex; flex-direction: column; gap: 4px; }
     .proj-grid input, .proj-grid select { background: var(--card-2); border: 1px solid var(--line); border-radius: 8px; color: var(--text); font: inherit; font-size: 15px; padding: 8px; width: 100%; min-width: 0; }
@@ -945,6 +949,7 @@
           <div class="gain" id="total-gain"></div>
           <div class="returns" id="total-returns" hidden></div>
         </div>
+        <div class="card hero home-patrimony" id="home-patrimony" hidden></div>
         <div class="section-head"><h2>À regarder</h2><span class="muted" id="watch-count"></span></div>
         <div class="card watch-card">
           <div id="alerts"></div>
@@ -1266,7 +1271,7 @@
         </div>
       </div>
       <div class="group-title">Mon patrimoine</div><div class="group">
-        <button class="setting" data-spage="patrimoine"><span class="ic" style="background:#0d9488"><svg viewBox="0 0 24 24"><path d="M3 10l9-6 9 6M5 10v9h14v-9M9 19v-5h6v5"/></svg></span><span style="min-width:0"><span class="t">Épargne et patrimoine</span><span class="d">Livrets, assurance-vie, PER : ton patrimoine financier</span></span><span class="chev" aria-hidden="true">›</span></button>
+        <button class="setting" data-spage="patrimoine"><span class="ic" style="background:#0d9488"><svg viewBox="0 0 24 24"><path d="M3 10l9-6 9 6M5 10v9h14v-9M9 19v-5h6v5"/></svg></span><span style="min-width:0"><span class="t">Épargne et patrimoine</span><span class="d">Placements, livrets, compte courant, assurance-vie : tout ton patrimoine</span></span><span class="chev" aria-hidden="true">›</span></button>
         <button class="setting" data-spage="projection"><span class="ic" style="background:#7c3aed"><svg viewBox="0 0 24 24"><path d="M4 19V5M4 19h16M7 15l4-5 3 3 6-7"/></svg></span><span style="min-width:0"><span class="t">Projection</span><span class="d">Ce que pourrait devenir ton épargne</span></span><span class="chev" aria-hidden="true">›</span></button>
         <button class="setting" data-spage="goals"><span class="ic" style="background:#22c55e"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/></svg></span><span style="min-width:0"><span class="t">Objectifs et rééquilibrage</span><span class="d">Poches, allocation cible et ordres pour y revenir</span></span><span class="chev" aria-hidden="true">›</span></button>
         <button class="setting" data-spage="budget" id="budget-entry" hidden><span class="ic" style="background:#ea580c"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="15" rx="2"/><path d="M3 10h18M7 15h4"/></svg></span><span style="min-width:0"><span class="t">Budget</span><span class="d">Tes dépenses et revenus du mois et de l'année, d'après ton relevé</span></span><span class="chev" aria-hidden="true">›</span></button>
@@ -1683,6 +1688,8 @@
     });
     // Raccourcis entre onglets (carte de l'Accueil, tuiles, entrée Briefs de Plus) : data-goto="vue" ou "vue:sous-onglet"
     document.addEventListener("click", (e) => {
+      const page = e.target.closest("[data-open-spage]");
+      if (page) { showView("settings"); openSettingsPage(page.dataset.openSpage); return; }
       const link = e.target.closest("[data-goto]");
       if (!link || e.target.closest("[data-term]")) return;
       const [view, sub] = link.dataset.goto.split(":");
@@ -2774,18 +2781,80 @@
     const SAVINGS_LABELS = { Livret: "Livrets", "Assurance-vie": "Assurance-vie", PER: "Plan épargne retraite", Autre: "Autres" };
     const STALE_DAYS = 90;
     let savingsDraft = null;
-    const patrimony = () => ({
-      securities: overview?.total?.value || 0,
-      cash: cashData?.total || 0,
-      savings: (overview?.savings || []).reduce((sum, s) => sum + s.amount, 0),
-    });
+    // Soldes des comptes relevés dans le dernier export du CA (route /bank, bank_balances.py) : Livret A, Livret Jeune,
+    // compte courant. Une ligne d'épargne saisie à la main du même livret est remplacée par le relevé (comptée une fois).
+    let bankData = null;
+    const BANK_STALE_DAYS = 35;
+    const plainName = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+    const bankAccounts = () => bankData?.accounts || [];
+    function fromStatement(s) {
+      if (s.type !== "Livret") return null;
+      const n = plainName(s.name);
+      // « Livret A » ne doit pas reconnaître « Livret agricole » : mot entier
+      return bankAccounts().find((a) => (plainName(a.name) === "livret a" ? /\blivret a\b/.test(n) : n.includes(plainName(a.name)))) || null;
+    }
+    const sumOf = (list) => list.reduce((sum, x) => sum + x.amount, 0);
+    const patrimony = () => {
+      const p = {
+        securities: overview?.total?.value || 0,
+        cash: cashData?.total || 0,
+        savings: sumOf((overview?.savings || []).filter((s) => !fromStatement(s))),
+        livrets: sumOf(bankAccounts().filter((a) => a.type !== "Compte courant")),
+        current: sumOf(bankAccounts().filter((a) => a.type === "Compte courant")),
+      };
+      p.total = p.securities + p.cash + p.savings + p.livrets + p.current;
+      return p;
+    };
+    // Morceaux du patrimoine total, du plus gros au plus petit (barre et lignes de l'Accueil et de la page)
+    function patrimonyParts(p) {
+      return [["Placements (PEA + CTO)", p.securities, "var(--accent)"], ["Livrets", p.livrets, "#6b8fb3"], ["Épargne saisie", p.savings, "#b38a5a"],
+        ["Espèces", p.cash, "#8a8a80"], ["Compte courant", p.current, "#a7a69c"]].filter(([, v]) => v > 0);
+    }
+    function patrimonyBar(p) {
+      const parts = patrimonyParts(p);
+      if (parts.length < 2 || p.total <= 0) return "";
+      return `<div class="patri-bar" aria-hidden="true">${parts.map(([, v, c]) => `<i style="flex:${v} 1 0;background:${c}"></i>`).join("")}</div>`;
+    }
+    function bankDate() {
+      if (!bankData?.date) return null;
+      const d = new Date(bankData.date + "T12:00:00");
+      return { text: d.toLocaleDateString("fr-FR"), age: Math.round((Date.now() - d) / 86400000) };
+    }
+    function loadBank(mode) {
+      return cachedLoad("/bank", (b) => { bankData = b; renderPatrimony(); }, () => {}, mode);
+    }
+    function renderPatrimony() {
+      if (overview) renderSavings();
+      renderHomePatrimony();
+    }
+    // Accueil : patrimoine total sous la valeur des placements, seulement s'il y a autre chose que les placements
+    function renderHomePatrimony() {
+      const el = document.getElementById("home-patrimony");
+      if (!el) return;
+      const p = patrimony();
+      const parts = patrimonyParts(p);
+      el.hidden = !overview || p.total <= p.securities + p.cash;
+      if (el.hidden) return;
+      const when = bankDate();
+      el.innerHTML = `<div class="label"><span>Patrimoine total</span><button class="link-btn" data-open-spage="patrimoine">Détail ›</button></div>
+        <div class="value">${eur.format(p.total)}</div>
+        ${patrimonyBar(p)}
+        ${parts.map(([label, v, c]) => `<div class="saving"><span><i class="dot" style="background:${c}"></i>${label}</span><span>${eur.format(v)} <span class="muted">${pctPlain(v / p.total)}</span></span></div>`).join("")}
+        ${when ? `<p class="help" style="margin:8px 0 0">Livrets et compte courant : relevé du ${when.text}${when.age > BANK_STALE_DAYS ? `, <span class="negative">dépose un relevé plus récent</span>` : ""}.</p>` : ""}`;
+    }
 
     function renderSavings() {
       if (savingsDraft) return;  // édition en cours : ne pas écraser la saisie
       const el = document.getElementById("savings");
-      const list = overview.savings || [];
+      const all = overview.savings || [];
+      const list = all.filter((s) => !fromStatement(s));
+      const replaced = all.filter((s) => fromStatement(s));
       const p = patrimony();
       const groups = SAVINGS_TYPES.map((t) => [t, list.filter((s) => s.type === t)]).filter(([, l]) => l.length);
+      const when = bankDate();
+      const bank = bankAccounts().length ? `<div class="saving-type">Comptes bancaires</div>
+        ${bankAccounts().map((a) => `<div class="saving"><div>${escapeHtml(a.name)}<div class="who">${a.type === "Compte courant" ? "argent courant" : "livret"}</div></div><span>${eur.format(a.amount)}</span></div>`).join("")}
+        <p class="help" style="margin:6px 0 0">Soldes du relevé du Crédit Agricole du ${when.text}, mis à jour à chaque relevé déposé dans ton dossier Drive (Plus > Budget)${when.age > BANK_STALE_DAYS ? ` : <span class="negative">dépose un relevé plus récent</span>` : ""}.${replaced.length ? ` ${replaced.map((s) => escapeHtml(s.name)).join(", ")} saisi${replaced.length > 1 ? "s" : ""} à la main : remplacé${replaced.length > 1 ? "s" : ""} par le relevé.` : ""}</p>` : "";
       const line = (s) => {
         const gain = s.invested != null ? s.amount - s.invested : null;
         const age = s.updated ? Math.round((Date.now() - new Date(s.updated + "T12:00:00")) / 86400000) : null;
@@ -2793,15 +2862,14 @@
           age != null ? `<span class="${age > STALE_DAYS ? "negative" : ""}">valeur du ${new Date(s.updated + "T12:00:00").toLocaleDateString("fr-FR")}${age > STALE_DAYS ? ", à mettre à jour" : ""}</span>` : ""].filter(Boolean).join(" · ");
         return `<div class="saving"><div>${escapeHtml(s.name)}${sub ? `<div class="who">${sub}</div>` : ""}</div><span>${eur.format(s.amount)}</span></div>`;
       };
-      el.innerHTML = (groups.length
+      el.innerHTML = bank + (groups.length
         ? groups.map(([t, l]) => `<div class="saving-type">${SAVINGS_LABELS[t]}</div>${l.map(line).join("")}`).join("")
-        : `<p class="help" style="margin:0 0 8px">Ajoute tes livrets, ton assurance-vie ou ton PER pour voir tout ton patrimoine financier : tu mets à jour leur valeur de temps en temps (relevé de ta banque ou de ton assureur).</p>`)
+        : bank ? "" : `<p class="help" style="margin:0 0 8px">Ajoute tes livrets, ton assurance-vie ou ton PER pour voir tout ton patrimoine financier : tu mets à jour leur valeur de temps en temps (relevé de ta banque ou de ton assureur).</p>`)
         + `<div class="saving-type">Total</div>
-        <div class="saving"><span>Placements (PEA + CTO)</span><span>${eur.format(p.securities)}</span></div>
-        ${p.cash ? `<div class="saving"><span>Espèces</span><span>${eur.format(p.cash)}</span></div>` : ""}
-        ${p.savings ? `<div class="saving"><span>Épargne</span><span>${eur.format(p.savings)}</span></div>` : ""}
-        <div class="saving total"><span>Patrimoine financier</span><span>${eur.format(p.securities + p.cash + p.savings)}</span></div>
-        <button class="btn" id="savings-edit" style="margin-top:12px">${list.length ? "Mettre à jour mon épargne" : "Ajouter mon épargne"}</button>`;
+        ${patrimonyBar(p)}
+        ${patrimonyParts(p).map(([label, v, c]) => `<div class="saving"><span><i class="dot" style="background:${c}"></i>${label}</span><span>${eur.format(v)} <span class="muted">${pctPlain(v / p.total)}</span></span></div>`).join("")}
+        <div class="saving total"><span>Patrimoine total</span><span>${eur.format(p.total)}</span></div>
+        <button class="btn" id="savings-edit" style="margin-top:12px">${all.length ? "Mettre à jour mon épargne" : "Ajouter mon épargne"}</button>`;
       renderProjection();
     }
 
@@ -2869,7 +2937,7 @@
     function projectionSettings() {
       const p = patrimony();
       return { base: "all", monthly: 200, raise: 0, preset: "equilibre", rate: null, years: 20, real: true, target: null,
-        ...(settings.projection || {}), start: p.securities + p.cash + p.savings, startSecurities: p.securities + p.cash };
+        ...(settings.projection || {}), start: p.securities + p.cash + p.savings + p.livrets, startSecurities: p.securities + p.cash };
     }
 
     // Valeur mois par mois. Taux annuel -> mensuel équivalent ; en euros d'aujourd'hui, le taux est diminué de
@@ -3055,7 +3123,7 @@
       renderSectors();
       renderConcentration();
       renderAllocation();
-      renderSavings();
+      renderPatrimony();
       renderAlertsList();
       renderSpark();
       renderHomeTiles();
@@ -3192,6 +3260,7 @@
       loadWatchlist(mode);
       loadAlerts(mode);
       loadRealized(mode);
+      loadBank(mode);
     }
 
     // --- Marché (screener calculé chaque nuit par GitHub Actions) ---
@@ -5172,7 +5241,7 @@
     }
 
     function renderCash() {
-      if (overview) renderSavings();  // le patrimoine financier compte les espèces
+      renderPatrimony();  // le patrimoine total compte les espèces
       const line = document.getElementById("cash-line");
       const card = document.getElementById("cash-card");
       const accounts = cashData?.accounts || [];

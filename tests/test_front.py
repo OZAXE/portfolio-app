@@ -84,6 +84,12 @@ def test_parcours_des_cinq_onglets_sans_erreur(app_page):
     page.wait_for_selector("#home-tiles .tile")
     assert "Revenu sur 12 mois" in page.inner_text("#home-tiles")
     page.wait_for_function("document.getElementById('alerts').textContent.includes('Nouveau brief à lire')")
+    # Patrimoine total : placements + livrets (1 500 + 1 000, le Livret A saisi à la main à 900 € est remplacé par le
+    # relevé) + compte courant 400 € ; espaces fines dans les montants, d'où les morceaux de chiffres
+    page.wait_for_selector("#home-patrimony:not([hidden])")
+    home_patrimony = page.inner_text("#home-patrimony")
+    assert "Livrets" in home_patrimony and "500,00" in home_patrimony and "Compte courant" in home_patrimony
+    assert "246,80" in home_patrimony  # 6 346,80 + 2 500 + 400 = 9 246,80 €
 
     # Mini-courbe : 1 an par défaut, mais l'historique simulé n'a que 40 jours -> « depuis le … » ; sur 1 semaine,
     # le gain en euros est la valeur en direct moins le relevé de départ (aucune opération dans la semaine)
@@ -214,6 +220,9 @@ def test_parcours_des_cinq_onglets_sans_erreur(app_page):
     for name in ["patrimoine", "projection", "goals", "accounts", "appearance", "track"]:
         page.click(f'#settings-home [data-spage="{name}"]')
         page.wait_for_selector(f'.spage[data-page="{name}"]:not([hidden])')
+        if name == "patrimoine":
+            savings = page.inner_text("#savings")
+            assert "Livret Jeune" in savings and "remplacé par le relevé" in savings and "Patrimoine total" in savings
         page.go_back()
         page.wait_for_selector("#settings-home:not([hidden])")
 

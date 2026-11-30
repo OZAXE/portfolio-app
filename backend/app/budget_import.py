@@ -22,6 +22,7 @@ import re
 from collections import Counter
 from datetime import date
 
+from . import bank_balances
 from .briefs import DRIVE_API, DRIVE_SCOPES, BriefNotFoundError
 from .briefs import _get as _drive_get
 from .budget import BUDGET_HEADERS, BUDGET_TAB, parse_budget
@@ -170,8 +171,19 @@ def sync(sheet_id: str, folder: str | None = None, today: date | None = None) ->
         raise OperationError("Aucun dossier Drive configuré pour les relevés (Plus > Budget)")
     sent = (today or date.today()).isoformat()
     done = remembered(sheet_id)
-    todo = [f for f in drive_files(folder) if is_export(f) and f["name"] != SEED_FILE and done.get(f["id"]) != f["modifiedTime"]]
+    exports = [f for f in drive_files(folder) if is_export(f) and f["name"] != SEED_FILE]
+    todo = [f for f in exports if done.get(f["id"]) != f["modifiedTime"]]
     result = {"files": [], "added": 0, "to_categorize": 0, "errors": [], "sent": sent}
+    contents = {}  # le relevé le plus récent sert aux soldes et aux opérations : téléchargé une fois
+
+    def fetch(f: dict) -> bytes:
+        if f["id"] not in contents:
+            contents[f["id"]] = download(f)
+        return contents[f["id"]]
+    try:  # soldes des livrets et du compte (patrimoine) : une erreur ici ne bloque pas le budget
+        result["balances"] = bank_balances.refresh(sheet_id, exports, fetch) is not None
+    except Exception as e:
+        result["errors"].append(f"soldes des comptes : {e}")
     if not todo:
         return result
     rules = read_rules(sheet_id, folder)
@@ -183,7 +195,7 @@ def sync(sheet_id: str, folder: str | None = None, today: date | None = None) ->
     rows = []
     for f in todo[:MAX_FILES_PER_SYNC]:
         try:
-            lines = read_export_file(download(f))
+            lines = read_export_file(fetch(f))
         except Exception as e:  # mauvais fichier : signalé à chaque passage, relu après une correction de l'appli
             result["errors"].append(f"{f['name']} : {e}")
             continue

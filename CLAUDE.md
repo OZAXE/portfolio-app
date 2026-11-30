@@ -634,6 +634,20 @@ Pour voir le front sans backend : servir `frontend/` (`python -m http.server`) e
   semaines calmes ; « Comprendre » sur la nouveauté principale, sinon programme en rotation ; mémoire = journal local
   de la tâche et son « JOURNAL DE L'ÉDITION » ; 300 à 400 mots (brief limité à 5-7 min de lecture, 40 Ko).
 
+- **Livrets et compte courant dans le patrimoine (novembre 2026, demande d'Enzo).** L'export du CA déposé pour le budget
+  contient le solde de chaque compte (« Compte de Dépôt n° ... », « Livret Jeune Mozaic carte n° ... », « Livret A ... »,
+  puis une ligne `Solde au JJ/MM/AAAA | 1 597,06 €`). `bank_balances.py` les relève (numéro jamais gardé, nom ramené à
+  Compte courant / Livret A / Livret Jeune / LDDS / LEP) ; `budget_import.sync` relit le relevé **le plus récent** du dossier
+  quand il change (même déjà rangé dans le budget) et range ses soldes dans la clé `bank_balances` de Réglages ; un relevé
+  plus ancien remplacé sur Drive n'écrase pas des soldes plus récents. Route `GET /bank` (tous les utilisateurs, vide sans
+  relevé), chargée par `loadBank` (`cachedLoad`). Front : `patrimony()` = placements + espèces + épargne saisie + livrets +
+  compte courant ; une ligne Épargne de type Livret au même nom (« Mon livret A ») est remplacée par le relevé
+  (`fromStatement`, « Livret A » en mot entier) ; carte « Patrimoine total » de l'Accueil (`renderHomePatrimony`, affichée
+  seulement s'il y a autre chose que les placements, barre de répartition, bouton `data-open-spage` vers Plus > Épargne et
+  patrimoine) et rubrique « Comptes bancaires » de cette page ; relevé de plus de 35 jours signalé. Projection : livrets
+  comptés dans le capital de départ, pas le compte courant (argent du quotidien). Courbe, rendement et Perf. inchangés
+  (titres seulement).
+
 - **Notifications de l'appli (novembre 2026, demande d'Enzo : ntfy « pas pratique », amis sur iPhone et Android,
   appli installée sur l'écran d'accueil).** Web Push natif, ntfy gardé en option (repliée en bas de Plus >
   Notifications) et pour le rapport d'échec de la nuit (`night_report.py`, canal indépendant de ce qu'il surveille).

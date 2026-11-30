@@ -182,7 +182,13 @@ def default_tabs(today: date) -> dict:
         "Historique": [workbook.HISTORY_HEADERS] + [
             [serial(d), 4400 + i * 5, 4152, 1300 + i * 3, 1200, None, None, None] for i, d in enumerate(history_days)],
         "Positions": [],
-        "Épargne": [workbook.SAVINGS_HEADERS],
+        # Livret A saisi à la main, puis relevé du CA (Réglages, clé bank_balances) : la ligne saisie est remplacée
+        "Épargne": [workbook.SAVINGS_HEADERS, ["Mon livret A", 900, "Livret", "", ""]],
+        "Réglages": [["CLÉ", "VALEUR"], ["bank_balances", json.dumps({
+            "date": (today - timedelta(days=2)).isoformat(), "source": "f:1", "file": "CA.xlsx", "accounts": [
+                {"name": "Compte courant", "type": "Compte courant", "amount": 400.0, "date": (today - timedelta(days=2)).isoformat()},
+                {"name": "Livret Jeune", "type": "Livret", "amount": 1500.0, "date": (today - timedelta(days=2)).isoformat()},
+                {"name": "Livret A", "type": "Livret", "amount": 1000.0, "date": (today - timedelta(days=2)).isoformat()}]})]],
         "Watchlist": [["TICKER", "AJOUTÉ LE"], ["ESE.PA", "2026-09-01"]],  # ETF hors screener : trouvable par la recherche
         "Allocation": [workbook.ALLOCATION_HEADERS],
         "Journal": [journal.JOURNAL_HEADERS,
