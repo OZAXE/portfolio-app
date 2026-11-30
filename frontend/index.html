@@ -708,6 +708,11 @@
     .bud-year.on { background: var(--card-2); }
     .bud-year.head { min-height: 0; padding-top: 0; padding-bottom: 2px; font-size: 12px; color: var(--muted); cursor: default; }
     .bud-goal { margin-bottom: 12px; }
+    details.bud-goal > summary { list-style: none; cursor: pointer; }
+    details.bud-goal > summary::-webkit-details-marker { display: none; }
+    .bud-goal-more { color: var(--accent); }
+    details.bud-goal[open] .bud-goal-more { display: none; }
+    .bud-goal-body { display: grid; gap: 4px; padding: 8px 0 2px 12px; border-left: 2px solid var(--line); margin-top: 6px; }
     .bud-goal .bud-line b { font-weight: 600; }
     .bud-goal-bar { position: relative; height: 6px; overflow: visible; }
     .bud-goal-bar em { position: absolute; top: -3px; width: 2px; height: 12px; background: var(--text); margin-left: -1px; }
@@ -6908,7 +6913,8 @@
     // Sous-catégories qui ne suivent pas leur catégorie : frais bancaires obligatoires, salle de sport facultative
     const BUDGET_KIND_DEFAULTS = { "Abonnements|Frais banque": "besoin", "Santé|Sport/Fitness": "envie" };
     const BUDGET_BLOCKS = [["needs", "Besoins", "besoin"], ["wants", "Envies", "envie"], ["save", "Épargne", null]];
-    let budgetGoalsEdit = null;  // brouillon de l'éditeur, null quand il est fermé
+    let budgetGoalsEdit = null;
+    const budgetOpenBlocks = new Set();  // blocs dépliés, gardés quand la page est redessinée  // brouillon de l'éditeur, null quand il est fermé
 
     function budgetKindOf(o, kinds = budget.goals?.kinds || {}) {
       const sub = `${o.category}|${o.subcategory || ""}`;
@@ -6927,6 +6933,18 @@
       if (!m.partial) return m.rev;
       const ref = months.filter((x) => !x.partial).slice(-3);
       return Math.max(m.rev, ref.length ? ref.reduce((a, x) => a + x.rev, 0) / ref.length : 0);
+    }
+    // Détail d'un bloc par catégorie ; une sous-catégorie rangée à part de sa catégorie (frais bancaires en besoin
+    // alors que les abonnements sont des envies) apparaît sous son propre nom, « Abonnements · Frais banque »
+    function budgetSplitDetail(p) {
+      const kinds = budget.goals?.kinds || {}, out = { besoin: {}, envie: {} };
+      for (const o of p.ops) {
+        if (!BUDGET_SPENDING.has(o.kind)) continue;
+        const kind = budgetKindOf(o), catKind = kinds[o.category] || (BUDGET_NEEDS.has(o.category) ? "besoin" : "envie");
+        const label = kind === catKind ? o.category : `${o.category} · ${o.subcategory}`;
+        out[kind][label] = (out[kind][label] || 0) + o.amount;
+      }
+      return out;
     }
     function budgetSplit(p) {
       const t = { besoin: 0, envie: 0 };
@@ -6949,14 +6967,18 @@
       return out;
     }
 
-    // Repère des propositions : moyenne des 3 derniers mois complets (revenus, part de chaque bloc, dépense par catégorie)
+    // Repère des propositions : le mois affiché (sinon le dernier mois complet avec des revenus). Pas une moyenne sur
+    // 3 mois : celle d'Enzo en novembre 2026 mêlait la caution et les frais d'agence d'octobre et un mois sans salaire
+    // (« toi : 152 % » en besoins). Il choisit le mois qu'il juge normal en le parcourant.
     function budgetRecent() {
-      const ref = budgetMonths().months.filter((x) => !x.partial).slice(-3);
-      if (!ref.length) return null;
-      const sum = budgetSum(ref), split = budgetSplit(sum), n = ref.length;
-      const share = (v) => (sum.rev > 0 ? v / sum.rev * 100 : null);
-      return { n, rev: sum.rev / n, needs: share(split.needs), wants: share(split.wants), save: share(split.save),
-        cat: (k) => (sum.cats[k] || 0) / n };
+      const { months, last } = budgetMonths();
+      const shown = months.find((x) => x.key === budgetMonth);
+      const m = shown?.rev > 0 ? shown : months.filter((x) => !x.partial && x.rev > 0).at(-1);
+      if (!m) return null;
+      const split = budgetSplit(m), share = (v) => v / m.rev * 100;
+      const lastShort = new Date(last + "T12:00:00").toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit" });
+      return { when: `en ${budgetMonthLabel(m.key)}${m.partial ? ` (relevé jusqu'au ${lastShort})` : ""}`, rev: m.rev,
+        needs: share(split.needs), wants: share(split.wants), save: share(split.save), cat: (k) => m.cats[k] || 0 };
     }
     // Objectifs proposés d'après ces moyennes : besoins et envies arrondis, l'épargne prend le reste (jamais négative)
     function budgetSuggested(r) {
@@ -7002,7 +7024,7 @@
     // Vue d'ensemble : où partent les revenus (besoins, envies, épargne), face aux objectifs quand il y en a
     function budgetGoalsHtml(p, opts) {
       const { goal, base, partial, year } = opts;
-      const split = budgetSplit(p), rev = p.rev;
+      const split = budgetSplit(p), rev = p.rev, detail = budgetSplitDetail(p), kindOf = { needs: "besoin", wants: "envie" };
       const rows = BUDGET_BLOCKS.map(([b, label]) => {
         const v = split[b], share = rev > 0 ? v / rev : null;
         const target = goal ? goal[b] : null, cap = goal && base > 0 ? base * target / 100 : null;
@@ -7015,11 +7037,22 @@
         }
         const width = rev > 0 ? Math.min(100, Math.max(0, v / rev * 100)) : 0;
         const tone = b === "needs" ? "var(--text)" : b === "wants" ? "var(--accent)" : "var(--positive)";
-        return `<div class="bud-goal">
-            <div class="bud-line"><span><b>${label}</b> ${status}</span><span>${b === "save" ? budgetSigned(v) : budgetEur(v)}</span></div>
-            <span class="bud-bar bud-goal-bar"><i style="width:${width}%;background:${tone}"></i>${target != null ? `<em style="left:${target}%" title="Objectif ${target} %"></em>` : ""}</span>
-            <div class="bud-goal-sub"><span>${share === null ? "N/A" : budgetPct(share)} de tes revenus</span><span>${target != null ? `objectif ${b === "save" ? "≥" : "≤"} ${target} %` : ""}</span></div>
-          </div>`;
+        // Détail dépliable : les catégories du bloc (pas les opérations), ou le calcul de l'épargne
+        const body = b === "save"
+          ? [["Revenus", budgetEur(rev)], ["Besoins", `− ${budgetEur(split.needs)}`], ["Envies", `− ${budgetEur(split.wants)}`]]
+              .map(([k, a]) => `<div class="bud-line"><span>${k}</span><span>${a}</span></div>`).join("")
+            + `<p class="help" style="margin:2px 0 0">Ce qui reste des revenus du mois. Les virements vers tes livrets et tes placements n'y changent rien : c'est de l'argent mis de côté.</p>`
+          : Object.entries(detail[kindOf[b]]).sort((x, y) => y[1] - x[1]).map(([k, a]) => `<div class="bud-line"><span>${escapeHtml(k)}</span>
+              <span>${budgetEur(a)} <span class="muted">· ${rev > 0 ? budgetPct(a / rev) : "N/A"}</span></span></div>`).join("")
+            || `<p class="help" style="margin:0">Aucune dépense.</p>`;
+        return `<details class="bud-goal"${budgetOpenBlocks.has(b) ? " open" : ""} data-bud-block="${b}">
+            <summary>
+              <div class="bud-line"><span><b>${label}</b> ${status}</span><span>${b === "save" ? budgetSigned(v) : budgetEur(v)}</span></div>
+              <span class="bud-bar bud-goal-bar"><i style="width:${width}%;background:${tone}"></i>${target != null ? `<em style="left:${target}%" title="Objectif ${target} %"></em>` : ""}</span>
+              <div class="bud-goal-sub"><span>${share === null ? "N/A" : budgetPct(share)} de tes revenus <span class="bud-goal-more">· détail</span></span><span>${target != null ? `objectif ${b === "save" ? "≥" : "≤"} ${target} %` : ""}</span></div>
+            </summary>
+            <div class="bud-goal-body">${body}</div>
+          </details>`;
       }).join("");
       const caps = (goal?.caps || []).map((c) => {
         const cap = budgetCapAmount(c, base), spent = budgetCapSpent(c, p), over = spent > cap + 1;
@@ -7079,7 +7112,7 @@
               <select data-c="unit" aria-label="Unité"><option value="eur"${c.unit !== "pct" ? " selected" : ""}>€ / mois</option><option value="pct"${c.unit === "pct" ? " selected" : ""}>% revenus</option></select>
               <button class="link-btn" data-bud-cap-del="${j}" aria-label="Retirer ce plafond">✕</button>
             </div>
-            ${r && c.cats?.length ? `<p class="help" style="margin:4px 0 0">Tu y dépenses en moyenne ${budgetEur(c.cats.reduce((a, k) => a + r.cat(k), 0))} par mois (${r.n} derniers mois complets).</p>` : ""}
+            ${r && c.cats?.length ? `<p class="help" style="margin:4px 0 0">Tu y as dépensé ${budgetEur(c.cats.reduce((a, k) => a + r.cat(k), 0))} ${r.when}.</p>` : ""}
             <div class="bud-capedit-cats">${cats.map((k) => `<label><input type="checkbox" data-c-cat="${escapeHtml(k)}"${c.cats?.includes(k) ? " checked" : ""}> ${escapeHtml(k)}</label>`).join("")}</div>
           </div>`).join("")}
           <button class="link-btn" data-bud-cap-add="${i}">+ Ajouter un plafond</button>
@@ -7087,11 +7120,11 @@
       };
       const kinds = cats.map((c) => {
         const k = d.kinds[c] || (BUDGET_NEEDS.has(c) ? "besoin" : "envie");
-        return `<label><span>${escapeHtml(c)}${r ? ` <small class="muted">${budgetEur(r.cat(c))}/mois</small>` : ""}</span><select data-bud-kind="${escapeHtml(c)}">
+        return `<label><span>${escapeHtml(c)}${r ? ` <small class="muted">${budgetEur(r.cat(c))}</small>` : ""}</span><select data-bud-kind="${escapeHtml(c)}">
           <option value="besoin"${k === "besoin" ? " selected" : ""}>Besoin</option><option value="envie"${k === "envie" ? " selected" : ""}>Envie</option></select></label>`;
       }).join("");
       return `<div class="bud-goals-edit">
-          ${r ? `<p class="help" style="margin:0 0 8px">Sur tes ${r.n} derniers mois complets : ${budgetEur(r.rev)} de revenus par mois, ${Math.round(r.needs)} % en besoins, ${Math.round(r.wants)} % en envies, ${Math.round(r.save)} % mis de côté. Les « toi : » sous chaque case viennent de là.</p>` : ""}
+          ${r ? `<p class="help" style="margin:0 0 8px">${r.when.replace(/^./, (c) => c.toUpperCase())} : ${budgetEur(r.rev)} de revenus, ${Math.round(r.needs)} % en besoins, ${Math.round(r.wants)} % en envies, ${Math.round(r.save)} % mis de côté. Les « toi : » sous chaque case viennent de là (change de mois avec les flèches en haut pour partir d'un autre).</p>` : ""}
           <p class="help" style="margin:0 0 8px">Un palier vaut à partir de son mois et jusqu'au suivant : par exemple un palier pour la période à deux loyers, un autre après.
             Repère classique : 50 % besoins, 30 % envies, 20 % épargne. Un plafond peut viser une ou plusieurs catégories, en euros ou en % des revenus.</p>
           ${d.phases.map(phase).join("")}
@@ -7335,6 +7368,11 @@
       return svg + (shown.some((m) => m.partial) ? `<p class="help" style="margin:4px 0 0">* mois incomplet</p>` : "");
     }
 
+    // Bloc de la vue d'ensemble déplié ou replié : retenu pour le prochain rendu (changement de mois, objectifs)
+    document.getElementById("budget").addEventListener("toggle", (e) => {
+      const b = e.target.dataset?.budBlock;
+      if (b) e.target.open ? budgetOpenBlocks.add(b) : budgetOpenBlocks.delete(b);
+    }, true);
     document.getElementById("budget").addEventListener("input", (e) => {
       // Total des trois % recalculé à la frappe
       const box = e.target.closest("[data-bud-phase]");
