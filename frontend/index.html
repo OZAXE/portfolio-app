@@ -707,6 +707,35 @@
     .bud-year small { display: block; font-size: 12px; color: var(--muted); }
     .bud-year.on { background: var(--card-2); }
     .bud-year.head { min-height: 0; padding-top: 0; padding-bottom: 2px; font-size: 12px; color: var(--muted); cursor: default; }
+    .bud-goal { margin-bottom: 12px; }
+    .bud-goal .bud-line b { font-weight: 600; }
+    .bud-goal-bar { position: relative; height: 6px; overflow: visible; }
+    .bud-goal-bar em { position: absolute; top: -3px; width: 2px; height: 12px; background: var(--text); margin-left: -1px; }
+    .bud-goal-sub { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--muted); margin-top: 4px; }
+    .bud-goal-caps { border-top: 1px solid var(--line); padding-top: 10px; display: grid; gap: 6px; }
+    .bud-goals-edit { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 10px; }
+    .bud-phase { border: 1px solid var(--line); border-radius: 6px; padding: 10px; margin-bottom: 8px; }
+    .bud-phase-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 14px; }
+    .bud-phase-pcts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
+    .bud-phase-pcts label { display: grid; gap: 2px; font-size: 13px; color: var(--muted); }
+    .bud-goals-edit input, .bud-goals-edit select { background: var(--card-2); border: 1px solid var(--line); color: var(--text); border-radius: 2px; font: inherit; font-size: 15px; padding: 6px; min-height: 36px; }
+    .bud-goals-edit input[type=number] { width: 4.2em; }
+    .bud-phase-caps { margin-top: 8px; font-size: 14px; }
+    .bud-phase-pcts small { font-size: 12px; color: var(--muted); }
+    .bud-tips { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 10px; }
+    .bud-tips ul { margin: 0; padding-left: 18px; display: grid; gap: 6px; font-size: 14px; }
+    .bud-h-sub { font-size: 13px; color: var(--muted); margin: 10px 0 4px; }
+    .bud-capedit { border-top: 1px solid var(--line); padding: 8px 0; }
+    .bud-capedit-row { display: grid; grid-template-columns: minmax(0, 1fr) 5.2em auto auto; gap: 6px; align-items: center; }
+    .bud-capedit-row input[type=text] { min-width: 0; width: 100%; }
+    .bud-capedit-row input[type=number] { width: 100%; }
+    .bud-capedit-row .link-btn { padding: 0 6px; }
+    .bud-capedit-cats { display: flex; flex-wrap: wrap; gap: 2px 12px; margin-top: 6px; font-size: 13px; }
+    .bud-capedit-cats label { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; }
+    .bud-phase-caps summary { cursor: pointer; color: var(--muted); min-height: 32px; display: flex; align-items: center; }
+    .bud-phase-caps label { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 3px 0; }
+    .bud-goals-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+    .bud-goals-actions .btn { margin-top: 0; }
     .bud-aside + .bud-aside { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 12px; }
 
     /* ===== DA « Relevé » (novembre 2026) =====
@@ -4665,6 +4694,15 @@
       const todo = (budget?.operations || []).filter((o) => o.kind === "a_categoriser").length;
       if (todo) items.push({ icon: "🧾", tone: "warn", go: "budget", key: `budget:${budget.sent}`, text: `${todo} opération${todo > 1 ? "s" : ""} à catégoriser dans ton budget`,
         sub: "À ranger dans Plus > Budget, d'un toucher" });
+      // Objectifs du budget dépassés le dernier mois relevé (masquable par bloc et par mois)
+      if (budget?.goals?.phases?.length && budget.operations?.length) {
+        const { months } = budgetMonths(), m = months.at(-1);
+        const over = budgetOverruns(m, months);
+        if (over.length) items.push({ icon: "🎯", tone: "warn", go: "budget", key: `budget-objectif:${m.key}:${over.map((o) => o.key).join(",")}`,
+          text: over.length === 1 ? `${over[0].label} : ${budgetEur(over[0].spent)} pour ${budgetEur(over[0].cap)} prévus en ${budgetMonthLabel(m.key)}`
+            : `${over.length} objectifs de budget dépassés en ${budgetMonthLabel(m.key)}`,
+          sub: over.length === 1 ? "Au-dessus de ton objectif, à voir dans Plus > Budget" : over.map((o) => o.label).join(", ") });
+      }
       const brief = freshBrief();
       if (brief) items.push({ icon: "📰", tone: "info", go: "briefs", key: `brief:${brief.id}`, text: "Nouveau brief à lire",
         sub: `Le point marchés de la semaine du ${briefWeek(brief)}` });
@@ -6746,6 +6784,7 @@
           ${budgetKpis(m, solde, rate)}
           <p class="bud-sentence">${sentence}</p>
         </div>
+        ${budgetGoalsHtml(m, { goal: budgetGoalFor(m.key), base: budgetGoalBase(m, months), partial: m.partial })}
         ${budgetCatsHtml(m, badge, () => "", "ce mois-ci")}
         <div class="card bud-chart">
           <div class="bud-h">Sur 12 mois</div>
@@ -6823,6 +6862,7 @@
           ${budgetKpis(full, solde, rate)}
           <p class="bud-sentence">${sentence}</p>
         </div>
+        ${budgetGoalsHtml(full, { goal: null, base: 0, partial: full.partial, year: true })}
         ${budgetCatsHtml(full, badge, perMonth, `en ${year}`)}
         <div class="card bud-chart">
           <div class="bud-h">Mois par mois</div>
@@ -6860,6 +6900,244 @@
             <div class="bud-led rate"><span>Mis de côté</span><b class="${signClass(rate)}">${rate === null ? "N/A" : budgetPct(rate)}</b></div>
           </div>`;
     }
+    // --- Objectifs du budget (novembre 2026, demande d'Enzo) : besoins / envies / épargne en % des revenus, fixés par
+    // l'utilisateur lui-même (clé budget_goals de Réglages, budget_goals.py), plus des plafonds par catégorie. Paliers
+    // datés : 65 / 15 / 20 tant qu'on paie deux loyers, 55 / 15 / 30 après la fin d'un bail.
+    // Épargne = ce qui reste des revenus (solde), les virements vers le Livret A étant des virements internes.
+    const BUDGET_NEEDS = new Set(["Logement", "Courses", "Transport", "Voiture", "Santé"]);
+    // Sous-catégories qui ne suivent pas leur catégorie : frais bancaires obligatoires, salle de sport facultative
+    const BUDGET_KIND_DEFAULTS = { "Abonnements|Frais banque": "besoin", "Santé|Sport/Fitness": "envie" };
+    const BUDGET_BLOCKS = [["needs", "Besoins", "besoin"], ["wants", "Envies", "envie"], ["save", "Épargne", null]];
+    let budgetGoalsEdit = null;  // brouillon de l'éditeur, null quand il est fermé
+
+    function budgetKindOf(o, kinds = budget.goals?.kinds || {}) {
+      const sub = `${o.category}|${o.subcategory || ""}`;
+      return kinds[sub] || BUDGET_KIND_DEFAULTS[sub] || kinds[o.category] || (BUDGET_NEEDS.has(o.category) ? "besoin" : "envie");
+    }
+    // Palier en vigueur un mois donné : le dernier commencé (aucun avant le premier palier)
+    const budgetGoalFor = (key) => (budget.goals?.phases || []).filter((ph) => ph.from <= key).at(-1) || null;
+    const budgetMonthLabel = (key) => monthLong.format(monthDate(key));
+    // Plafond d'une ou plusieurs catégories : en euros par mois (courses à 300 €) ou en % des revenus du mois
+    const budgetCapAmount = (c, base) => (c.unit === "eur" ? c.value : base * c.value / 100);
+    const budgetCapSpent = (c, p) => c.cats.reduce((a, k) => a + (p.cats[k] || 0), 0);
+
+    // Revenus servant à convertir les % en euros. Mois incomplet : le salaire n'est peut-être pas encore arrivé, on
+    // prend le plus grand des revenus déjà relevés et de la moyenne des 3 derniers mois complets.
+    function budgetGoalBase(m, months) {
+      if (!m.partial) return m.rev;
+      const ref = months.filter((x) => !x.partial).slice(-3);
+      return Math.max(m.rev, ref.length ? ref.reduce((a, x) => a + x.rev, 0) / ref.length : 0);
+    }
+    function budgetSplit(p) {
+      const t = { besoin: 0, envie: 0 };
+      for (const o of p.ops) if (BUDGET_SPENDING.has(o.kind)) t[budgetKindOf(o)] += o.amount;
+      return { needs: t.besoin, wants: t.envie, save: p.rev - p.dep };
+    }
+    // Dépassements du mois : blocs besoins / envies et plafonds par catégorie (l'épargne se juge en fin de mois)
+    function budgetOverruns(m, months) {
+      const goal = budgetGoalFor(m.key), base = budgetGoalBase(m, months);
+      if (!goal || base <= 0) return [];
+      const split = budgetSplit(m), out = [];
+      for (const [b, label] of BUDGET_BLOCKS.slice(0, 2)) {
+        const cap = base * goal[b] / 100;
+        if (split[b] > cap + 1) out.push({ key: b, label, spent: split[b], cap });
+      }
+      for (const c of goal.caps || []) {
+        const cap = budgetCapAmount(c, base), spent = budgetCapSpent(c, m);
+        if (spent > cap + 1) out.push({ key: `cap:${c.label}`, label: c.label, spent, cap });
+      }
+      return out;
+    }
+
+    // Repère des propositions : moyenne des 3 derniers mois complets (revenus, part de chaque bloc, dépense par catégorie)
+    function budgetRecent() {
+      const ref = budgetMonths().months.filter((x) => !x.partial).slice(-3);
+      if (!ref.length) return null;
+      const sum = budgetSum(ref), split = budgetSplit(sum), n = ref.length;
+      const share = (v) => (sum.rev > 0 ? v / sum.rev * 100 : null);
+      return { n, rev: sum.rev / n, needs: share(split.needs), wants: share(split.wants), save: share(split.save),
+        cat: (k) => (sum.cats[k] || 0) / n };
+    }
+    // Objectifs proposés d'après ces moyennes : besoins et envies arrondis, l'épargne prend le reste (jamais négative)
+    function budgetSuggested(r) {
+      const needs = Math.min(100, Math.max(0, Math.round(r.needs ?? 50)));
+      const wants = Math.min(100 - needs, Math.max(0, Math.round(r.wants ?? 30)));
+      return { needs, wants, save: 100 - needs - wants };
+    }
+
+    // Pistes pour améliorer les %, tirées des opérations d'un mois complet (3 au plus, ton prudent : des idées, pas des
+    // ordres). Ex. : 4 passages en fast-food pour 46 € -> « la diviser par deux libérerait ~23 € ».
+    function budgetTips(m, goal, base) {
+      if (m.partial || m.rev <= 0) return [];
+      const tips = [], split = budgetSplit(m), pts = (v) => `${(v / m.rev * 100).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} point${v / m.rev * 100 >= 2 ? "s" : ""}`;
+      const spend = m.ops.filter((o) => BUDGET_SPENDING.has(o.kind));
+      if (goal && base > 0) {
+        const want = base * goal.save / 100;
+        if (split.save < want - 1) tips.push(`Il manque <b>${budgetEur(want - split.save)}</b> pour ton objectif d'épargne. Le plus efficace : un virement automatique de ${budgetEur(want)} vers ton Livret A ou ton PEA le lendemain du salaire, puis vivre avec le reste (« se payer en premier »).`);
+        const needCap = base * goal.needs / 100;
+        if (split.needs > needCap + 1) {
+          const housing = m.cats.Logement || 0;
+          tips.push(`Tes besoins dépassent l'objectif de ${budgetEur(split.needs - needCap)}.${housing ? ` Le logement pèse à lui seul ${budgetPct(housing / m.rev)} de tes revenus : c'est le levier le plus lourd, mais il se joue sur la durée (fin d'un bail, aides au logement, colocation).` : ""} À court terme, les courses sont le besoin le plus pilotable.`);
+        }
+      }
+      // Sous-catégorie d'envie la plus chère : ce que rapporterait de la diviser par deux
+      const subs = {};
+      for (const o of spend) {
+        if (budgetKindOf(o) !== "envie" || o.kind === "a_categoriser") continue;
+        const k = o.subcategory || o.category;
+        (subs[k] ||= { total: 0, count: 0 }).total += o.amount;
+        subs[k].count += 1;
+      }
+      const top = Object.entries(subs).sort((a, b) => b[1].total - a[1].total)[0];
+      if (top && top[1].total >= 40) tips.push(`Ton envie la plus chère ce mois-ci : <b>${escapeHtml(top[0])}</b>, ${budgetEur(top[1].total)} en ${top[1].count} fois. La diviser par deux libérerait ~${budgetEur(top[1].total / 2)}, soit ${pts(top[1].total / 2)} d'épargne en plus.`);
+      // Petites dépenses : souvent invisibles une à une
+      const small = spend.filter((o) => o.amount < 15 && o.category !== "Logement");
+      const smallTotal = small.reduce((a, o) => a + o.amount, 0);
+      if (small.length >= 10) tips.push(`${small.length} petites dépenses de moins de 15 € pour <b>${budgetEur(smallTotal)}</b> au total : prises une à une elles ne se voient pas, regroupées elles font ${budgetPct(smallTotal / m.rev)} de tes revenus.`);
+      const subsCost = spend.filter((o) => o.category === "Abonnements" && budgetKindOf(o) === "envie").reduce((a, o) => a + o.amount, 0);
+      if (subsCost >= 15) tips.push(`Abonnements et jeux : ${budgetEur(subsCost)} ce mois-ci. Un tri de ce que tu n'utilises plus est un gain qui se répète tous les mois.`);
+      return tips.slice(0, 3);
+    }
+
+    // Vue d'ensemble : où partent les revenus (besoins, envies, épargne), face aux objectifs quand il y en a
+    function budgetGoalsHtml(p, opts) {
+      const { goal, base, partial, year } = opts;
+      const split = budgetSplit(p), rev = p.rev;
+      const rows = BUDGET_BLOCKS.map(([b, label]) => {
+        const v = split[b], share = rev > 0 ? v / rev : null;
+        const target = goal ? goal[b] : null, cap = goal && base > 0 ? base * target / 100 : null;
+        let status = "";
+        if (cap != null) {
+          if (b === "save") status = partial ? `<span class="muted">objectif ${budgetEur(cap)}</span>`
+            : v >= cap - 1 ? `<span class="pill good">Objectif atteint</span>` : `<span class="pill warn">${budgetEur(cap - v)} sous l'objectif</span>`;
+          else status = v > cap + 1 ? `<span class="pill warn">${budgetEur(v - cap)} au-dessus</span>`
+            : `<span class="muted">reste ${budgetEur(cap - v)}</span>`;
+        }
+        const width = rev > 0 ? Math.min(100, Math.max(0, v / rev * 100)) : 0;
+        const tone = b === "needs" ? "var(--text)" : b === "wants" ? "var(--accent)" : "var(--positive)";
+        return `<div class="bud-goal">
+            <div class="bud-line"><span><b>${label}</b> ${status}</span><span>${b === "save" ? budgetSigned(v) : budgetEur(v)}</span></div>
+            <span class="bud-bar bud-goal-bar"><i style="width:${width}%;background:${tone}"></i>${target != null ? `<em style="left:${target}%" title="Objectif ${target} %"></em>` : ""}</span>
+            <div class="bud-goal-sub"><span>${share === null ? "N/A" : budgetPct(share)} de tes revenus</span><span>${target != null ? `objectif ${b === "save" ? "≥" : "≤"} ${target} %` : ""}</span></div>
+          </div>`;
+      }).join("");
+      const caps = (goal?.caps || []).map((c) => {
+        const cap = budgetCapAmount(c, base), spent = budgetCapSpent(c, p), over = spent > cap + 1;
+        const detail = [c.unit === "pct" ? `${c.value} % des revenus` : "", c.cats.length > 1 || c.cats[0] !== c.label ? c.cats.join(" + ") : ""].filter(Boolean).join(" · ");
+        return `<div class="bud-goal">
+            <div class="bud-line"><span>${escapeHtml(c.label)}${detail ? ` <span class="muted">· ${escapeHtml(detail)}</span>` : ""}</span>
+              <span class="${over ? "negative" : ""}">${budgetEur(spent)} / ${budgetEur(cap)}</span></div>
+            <span class="bud-bar"><i style="width:${cap > 0 ? Math.min(100, spent / cap * 100) : 100}%;background:${over ? "var(--accent-neg)" : "var(--accent)"}"></i></span>
+          </div>`;
+      }).join("");
+      const next = !year && (budget.goals?.phases || []).find((ph) => ph.from > p.key);
+      let note;
+      if (year) note = "Sur l'année, d'après le classement de tes catégories. Les objectifs se suivent mois par mois.";
+      else if (!goal) note = next ? `Tes objectifs commencent en ${budgetMonthLabel(next.from)}.`
+        : "Fixe-toi une part de tes revenus pour chaque bloc : l'appli suit le mois et te prévient dans « À regarder » en cas de dépassement.";
+      else note = (partial ? `Mois en cours : objectifs en euros calculés sur ${budgetEur(base)} de revenus (ce qui est déjà arrivé, ou ta moyenne des derniers mois si c'est plus). ` : "")
+        + (next ? `Palier suivant en ${budgetMonthLabel(next.from)} : ${next.needs} / ${next.wants} / ${next.save}.` : "");
+      return `<div class="card bud-goals">
+          <div class="bud-h">Vue d'ensemble</div>
+          ${rows}
+          ${caps ? `<div class="bud-goal-caps"><div class="bud-goal-sub" style="margin-bottom:4px"><span>Plafonds</span></div>${caps}</div>` : ""}
+          ${note ? `<p class="help" style="margin:10px 0 0">${note}</p>` : ""}
+          ${(() => { const tips = year ? [] : budgetTips(p, goal, base); return tips.length ? `<div class="bud-tips"><div class="bud-goal-sub" style="margin-bottom:4px"><span>Pistes pour améliorer tes %</span></div><ul>${tips.map((t) => `<li>${t}</li>`).join("")}</ul></div>` : ""; })()}
+          ${year ? "" : `<button class="link-btn" data-bud-goals-edit>${budget.goals?.phases?.length ? "Modifier mes objectifs" : "Fixer mes objectifs"}</button>`}
+          ${budgetGoalsEdit ? budgetGoalsEditor() : ""}
+        </div>`;
+    }
+
+    // Éditeur : paliers (mois de départ, trois % qui font 100, plafonds), puis classement besoin / envie des catégories
+    function budgetGoalsDraft() {
+      const g = budget.goals || {};
+      const phases = g.phases?.length ? structuredClone(g.phases)
+        : [{ from: (budgetMonth || localISO(new Date()).slice(0, 7)), needs: 50, wants: 30, save: 20, caps: [] }];
+      return { phases, kinds: { ...(g.kinds || {}) }, error: "" };
+    }
+    function budgetSpendCategories() {
+      return [...new Set(budget.operations.filter((o) => o.kind === "depense").map((o) => o.category))].sort((a, b) => a.localeCompare(b, "fr"));
+    }
+    function budgetGoalsEditor() {
+      const d = budgetGoalsEdit, cats = budgetSpendCategories(), r = budgetRecent();
+      const recentPct = (b) => (r?.[b] == null ? "" : `<small>toi : ${Math.round(r[b])} %</small>`);
+      const phase = (ph, i) => {
+        const sum = ph.needs + ph.wants + ph.save;
+        return `<div class="bud-phase" data-bud-phase="${i}">
+          <div class="bud-phase-head"><label>À partir de <input type="month" data-f="from" value="${escapeHtml(ph.from)}"></label>
+            ${d.phases.length > 1 ? `<button class="link-btn" data-bud-phase-del="${i}">Retirer</button>` : ""}</div>
+          <div class="bud-phase-pcts">
+            ${BUDGET_BLOCKS.map(([b, label]) => `<label>${label}<span><input type="number" inputmode="numeric" min="0" max="100" data-f="${b}" value="${ph[b]}"> %</span>${recentPct(b)}</label>`).join("")}
+          </div>
+          <p class="help bud-phase-total ${sum === 100 ? "" : "negative"}" style="margin:4px 0 0">Total ${sum} %${sum === 100 ? "" : " : doit faire 100 %"}</p>
+          ${r ? `<button class="link-btn" data-bud-suggest="${i}">Partir de mes dépenses</button>` : ""}
+          <div class="bud-h-sub">Plafonds (facultatif)</div>
+          ${(ph.caps || []).map((c, j) => `<div class="bud-capedit" data-bud-cap="${j}">
+            <div class="bud-capedit-row">
+              <input type="text" data-c="label" value="${escapeHtml(c.label || "")}" placeholder="Nom (ex. Bouffe)" aria-label="Nom du plafond">
+              <input type="number" inputmode="decimal" min="0" step="any" data-c="value" value="${c.value ?? ""}" aria-label="Montant">
+              <select data-c="unit" aria-label="Unité"><option value="eur"${c.unit !== "pct" ? " selected" : ""}>€ / mois</option><option value="pct"${c.unit === "pct" ? " selected" : ""}>% revenus</option></select>
+              <button class="link-btn" data-bud-cap-del="${j}" aria-label="Retirer ce plafond">✕</button>
+            </div>
+            ${r && c.cats?.length ? `<p class="help" style="margin:4px 0 0">Tu y dépenses en moyenne ${budgetEur(c.cats.reduce((a, k) => a + r.cat(k), 0))} par mois (${r.n} derniers mois complets).</p>` : ""}
+            <div class="bud-capedit-cats">${cats.map((k) => `<label><input type="checkbox" data-c-cat="${escapeHtml(k)}"${c.cats?.includes(k) ? " checked" : ""}> ${escapeHtml(k)}</label>`).join("")}</div>
+          </div>`).join("")}
+          <button class="link-btn" data-bud-cap-add="${i}">+ Ajouter un plafond</button>
+        </div>`;
+      };
+      const kinds = cats.map((c) => {
+        const k = d.kinds[c] || (BUDGET_NEEDS.has(c) ? "besoin" : "envie");
+        return `<label><span>${escapeHtml(c)}${r ? ` <small class="muted">${budgetEur(r.cat(c))}/mois</small>` : ""}</span><select data-bud-kind="${escapeHtml(c)}">
+          <option value="besoin"${k === "besoin" ? " selected" : ""}>Besoin</option><option value="envie"${k === "envie" ? " selected" : ""}>Envie</option></select></label>`;
+      }).join("");
+      return `<div class="bud-goals-edit">
+          ${r ? `<p class="help" style="margin:0 0 8px">Sur tes ${r.n} derniers mois complets : ${budgetEur(r.rev)} de revenus par mois, ${Math.round(r.needs)} % en besoins, ${Math.round(r.wants)} % en envies, ${Math.round(r.save)} % mis de côté. Les « toi : » sous chaque case viennent de là.</p>` : ""}
+          <p class="help" style="margin:0 0 8px">Un palier vaut à partir de son mois et jusqu'au suivant : par exemple un palier pour la période à deux loyers, un autre après.
+            Repère classique : 50 % besoins, 30 % envies, 20 % épargne. Un plafond peut viser une ou plusieurs catégories, en euros ou en % des revenus.</p>
+          ${d.phases.map(phase).join("")}
+          <button class="link-btn" data-bud-phase-add>+ Ajouter un palier</button>
+          <details class="bud-phase-caps"><summary>Besoin ou envie ? (classement des catégories)</summary>
+            <p class="help" style="margin:4px 0 6px">Besoin : ce que tu ne peux pas couper (loyer, courses, transport). Envie : ce que tu choisis. Exceptions par défaut : frais bancaires en besoin, salle de sport en envie.</p>
+            ${kinds}</details>
+          ${d.error ? `<p class="help negative" style="margin:8px 0 0">${escapeHtml(d.error)}</p>` : ""}
+          <div class="bud-goals-actions"><button class="btn" data-bud-goals-save>Enregistrer</button><button class="btn more" data-bud-goals-cancel>Annuler</button></div>
+        </div>`;
+    }
+    // Relit le formulaire dans le brouillon (avant de redessiner, sinon la saisie en cours serait perdue)
+    function budgetGoalsRead() {
+      const root = document.querySelector("#budget .bud-goals-edit");
+      if (!root || !budgetGoalsEdit) return;
+      root.querySelectorAll("[data-bud-phase]").forEach((box) => {
+        const ph = budgetGoalsEdit.phases[Number(box.dataset.budPhase)];
+        ph.from = box.querySelector('[data-f="from"]').value;
+        for (const [b] of BUDGET_BLOCKS) ph[b] = Math.round(Number(box.querySelector(`[data-f="${b}"]`).value) || 0);
+        ph.caps = [...box.querySelectorAll("[data-bud-cap]")].map((c) => ({
+          label: c.querySelector('[data-c="label"]').value.trim(),
+          value: c.querySelector('[data-c="value"]').value === "" ? null : Number(c.querySelector('[data-c="value"]').value),
+          unit: c.querySelector('[data-c="unit"]').value,
+          cats: [...c.querySelectorAll("[data-c-cat]:checked")].map((x) => x.dataset.cCat),
+        }));
+      });
+      root.querySelectorAll("[data-bud-kind]").forEach((sel) => {
+        const c = sel.dataset.budKind, dflt = BUDGET_NEEDS.has(c) ? "besoin" : "envie";
+        if (sel.value === dflt) delete budgetGoalsEdit.kinds[c]; else budgetGoalsEdit.kinds[c] = sel.value;
+      });
+    }
+    async function budgetGoalsSave(btn) {
+      budgetGoalsRead();
+      const d = budgetGoalsEdit;
+      btn.disabled = true;
+      try {
+        const res = await apiSend("POST", "/budget/goals", { phases: d.phases, kinds: d.kinds });
+        budget.goals = res.goals;
+        budgetGoalsEdit = null;
+        renderAlertsList();
+      } catch (e) {
+        d.error = e.message;
+      }
+      renderBudget();
+    }
+
     // badge(k, total) : pastille de comparaison ; perMonth(k) : moyenne mensuelle sous le montant (vue Année)
     function budgetCatsHtml(p, badge, perMonth, when) {
       const cats = Object.entries(p.cats).filter(([, t]) => t > 0).sort((a, b) => b[1] - a[1]);
@@ -7057,12 +7335,55 @@
       return svg + (shown.some((m) => m.partial) ? `<p class="help" style="margin:4px 0 0">* mois incomplet</p>` : "");
     }
 
+    document.getElementById("budget").addEventListener("input", (e) => {
+      // Total des trois % recalculé à la frappe
+      const box = e.target.closest("[data-bud-phase]");
+      if (!box || !e.target.matches("[data-f]")) return;
+      const sum = BUDGET_BLOCKS.reduce((a, [b]) => a + (Math.round(Number(box.querySelector(`[data-f="${b}"]`).value) || 0)), 0);
+      const help = box.querySelector(".bud-phase-total");
+      help.textContent = `Total ${sum} %${sum === 100 ? "" : " : doit faire 100 %"}`;
+      help.classList.toggle("negative", sum !== 100);
+    });
     document.getElementById("budget").addEventListener("change", (e) => {
+      // Catégorie cochée sur un plafond : la moyenne dépensée affichée dessous suit
+      if (e.target.matches("[data-c-cat]")) { budgetGoalsRead(); return renderBudget(); }
       // Sous-catégories proposées selon la catégorie choisie
       const select = e.target.closest("[data-bud-cat]");
       if (select) select.parentElement.querySelector("[data-bud-sub]").setAttribute("list", select.selectedOptions[0]?.dataset.list || "");
     });
     document.getElementById("budget").addEventListener("click", (e) => {
+      // Objectifs : ouvrir / fermer l'éditeur, ajouter ou retirer un palier, enregistrer
+      if (e.target.closest("[data-bud-goals-edit]")) { budgetGoalsEdit = budgetGoalsEdit ? null : budgetGoalsDraft(); return renderBudget(); }
+      if (e.target.closest("[data-bud-goals-cancel]")) { budgetGoalsEdit = null; return renderBudget(); }
+      const goalsSave = e.target.closest("[data-bud-goals-save]");
+      if (goalsSave) return budgetGoalsSave(goalsSave);
+      const suggest = e.target.closest("[data-bud-suggest]");
+      if (suggest) {
+        budgetGoalsRead();
+        const r = budgetRecent();
+        if (r) Object.assign(budgetGoalsEdit.phases[Number(suggest.dataset.budSuggest)], budgetSuggested(r));
+        return renderBudget();
+      }
+      const capAdd = e.target.closest("[data-bud-cap-add]"), capDel = e.target.closest("[data-bud-cap-del]");
+      if (capAdd || capDel) {
+        budgetGoalsRead();
+        if (capAdd) budgetGoalsEdit.phases[Number(capAdd.dataset.budCapAdd)].caps.push({ label: "", value: null, unit: "eur", cats: [] });
+        else budgetGoalsEdit.phases[Number(capDel.closest("[data-bud-phase]").dataset.budPhase)].caps.splice(Number(capDel.dataset.budCapDel), 1);
+        return renderBudget();
+      }
+      const phaseDel = e.target.closest("[data-bud-phase-del]");
+      if (phaseDel || e.target.closest("[data-bud-phase-add]")) {
+        budgetGoalsRead();
+        const ph = budgetGoalsEdit.phases;
+        if (phaseDel) ph.splice(Number(phaseDel.dataset.budPhaseDel), 1);
+        else {
+          // Nouveau palier : mois suivant le dernier, mêmes valeurs pour partir d'une base
+          const last = ph.at(-1), d = monthDate(last.from);
+          d.setMonth(d.getMonth() + 1);
+          ph.push({ ...structuredClone(last), from: monthKey(d) });
+        }
+        return renderBudget();
+      }
       const save = e.target.closest("[data-bud-save]");
       if (save) return budgetSave(save.closest("[data-bud-todo]"));
       const sync = e.target.closest("[data-bud-sync]");
