@@ -7,6 +7,7 @@ En local : pip install playwright, puis python -m playwright install chromium (o
 Chart.js est téléchargé depuis jsDelivr ; sans accès (conteneur de dev), CHART_JS_PATH=.../chart.umd.js, sinon
 le test est ignoré en local."""
 
+import json
 import os
 import re
 from datetime import date, timedelta
@@ -540,3 +541,32 @@ def test_serveur_endormi_copie_affichee(app_page):
     assert page.inner_text("#realized-body") == realized
     assert pending, "l'appli aurait dû interroger l'API endormie"
     assert errors == [], f"erreurs JavaScript : {errors}"
+
+
+def test_se_deconnecter_de_cet_appareil(app_page):
+    """Appareil prêté : le bouton retire le code, la copie du portefeuille et les réglages qui disent ce que l'on
+    détient, mais garde l'apparence (thème, taille du texte)."""
+    page, errors, _ = app_page
+    page.wait_for_selector("#home-tiles .tile")  # copie du portefeuille enregistrée sur l'appareil
+    page.click("#tabbar [data-view=settings]")
+    page.click('#settings-home [data-spage="token"]')
+    assert page.is_hidden("#logout-card")  # pas de code mémorisé : rien à déconnecter
+    page.fill("#settings-token", "code-de-test")
+    page.click("#settings-token-save")
+    page.wait_for_selector("#logout-card:not([hidden])")
+    page.evaluate("Object.assign(settings, { theme: 'light', compare: ['AI.PA'], projection: { monthly: 300 } })")
+    old_tag = page.evaluate("tokenTag()")
+    page.click("#logout-device")
+    assert "confirmer" in page.inner_text("#logout-device")  # premier toucher : demande de confirmation
+    # Après la déconnexion, l'API refuse (comme en ligne sans code) : rien ne peut recréer les copies
+    page.route("https://portfolio-app-blvx.onrender.com/**", lambda route: route.fulfill(status=401, json={"detail": "Code d'accès manquant"}))
+    with page.expect_navigation():
+        page.click("#logout-device")
+    page.wait_for_selector("#tabbar")
+    stored = page.evaluate("""() => ({ s: JSON.parse(localStorage.getItem('portfolio-insights-settings')),
+        snap: localStorage.getItem('portfolio-insights-snapshot'), cache: localStorage.getItem('portfolio-insights-api-cache') })""")
+    # Seuls l'apparence et l'affichage survivent (hypothèses du DCF à null sur ce banc, réécrites par la page)
+    assert stored["s"]["theme"] == "light" and not stored["s"].get("token")
+    assert not {"compare", "projection", "readBriefs", "hiddenWatch"} & set(stored["s"])
+    assert stored["snap"] is None and (stored["cache"] is None or json.loads(stored["cache"])["tag"] != old_tag)
+    assert not errors, errors

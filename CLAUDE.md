@@ -812,6 +812,10 @@ TestClient par `page.route`. Créer le contexte avec `service_workers="block"`, 
   dans les journaux de Render (avant, le texte de l'exception, avec identifiants de Sheet, partait au téléphone).
   **Ouverture** : Chart.js chargé en fin de `<body>` (ne bloque plus l'affichage), polices Google gardées par le service
   worker (`FONTS_CACHE`, `crossorigin` sur la feuille de style), copie de la page servie après 1,5 s au lieu de 4 s.
+  **Se déconnecter de cet appareil** (Plus > Code d'accès, visible avec un code mémorisé, deux touchers) : `logoutDevice`
+  retire l'abonnement push du téléphone, les copies (`SNAPSHOT_KEY`, `API_CACHE_KEY`) et tous les réglages sauf ceux de
+  `LOGOUT_KEEP` (apparence et affichage). Tout nouveau réglage qui dit ce que l'on détient reste hors de cette liste ;
+  test `test_se_deconnecter_de_cet_appareil`.
 
 ## Pistes non faites
 
