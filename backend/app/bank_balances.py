@@ -25,6 +25,7 @@ from .budget_rules import parse_amount, parse_date
 from .notifications import get_setting, set_setting
 
 BALANCES_KEY = "bank_balances"
+BACKFILL_KEY = "bank_balances_backfill"
 SOLDE = re.compile(r"^\s*Solde au\s+(\d{2}/\d{2}/\d{4})", re.IGNORECASE)
 # Mots entiers : un titulaire « Marcel » ne doit pas passer pour un CEL
 ACCOUNT_WORDS = re.compile(r"\b(compte|livret|ldds?|lep|pel|cel|plan d'[ée]pargne)\b", re.IGNORECASE)
@@ -111,7 +112,29 @@ def refresh(sheet_id: str, exports: list[dict], download) -> dict | None:
         return None
     data = {"date": day, "source": source, "file": newest.get("name", ""), "accounts": accounts}
     set_setting(sheet_id, BALANCES_KEY, json.dumps(data, ensure_ascii=False))
+    from . import balances
+
+    balances.add_statement(sheet_id, accounts)  # historique (onglet Soldes, décembre 2026)
     return data
+
+
+def backfill(sheet_id: str, exports: list[dict], download, limit: int = 40) -> int | None:
+    """Une seule fois : relit les soldes de tous les relevés déjà déposés pour remplir l'historique de l'onglet Soldes
+    (demande d'Enzo, décembre 2026 : voir tout de suite l'évolution de ses livrets). Renvoie le nombre de points ajoutés,
+    ou None si c'est déjà fait. Un fichier illisible est passé (il n'a peut-être pas de soldes : anciens exports)."""
+    from . import balances
+
+    if get_setting(sheet_id, BACKFILL_KEY) or not exports:
+        return None
+    found = []
+    for f in sorted(exports, key=lambda f: f.get("modifiedTime") or "")[-limit:]:
+        try:
+            found += read_balances_file(download(f))
+        except Exception:
+            continue
+    added = balances.add_statement(sheet_id, found) if found else 0
+    set_setting(sheet_id, BACKFILL_KEY, "1")
+    return added
 
 
 def public(data: dict) -> dict:
