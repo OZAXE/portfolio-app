@@ -920,7 +920,10 @@
     .bud-cushion-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--line); margin-top: 12px; padding-top: 10px; }
     .bud-cushion-kpis div { display: grid; gap: 2px; padding: 0 8px; border-left: 1px solid var(--line); min-width: 0; }
     .bud-cushion-kpis div:first-child { padding-left: 0; border-left: 0; }
-    .bud-cushion-kpis span { font-size: 12px; color: var(--muted); }
+    .bud-cushion-kpis div > span { font-size: 12px; color: var(--muted); }
+    /* Montant masquable (span de budgetEur) dans le chiffre : même police que « /mois » */
+    .bud-cushion-kpis b * { font: inherit; color: inherit; }
+    .bud-inline-link { background: none; border: 0; padding: 0; font: inherit; color: var(--accent); text-decoration: underline; cursor: pointer; }
     .bud-cushion-kpis b { font-family: var(--serif); font-weight: 400; font-size: 16px; }
     .bud-cushion-big b { font-size: 30px; font-weight: 400; color: var(--positive); }
     .bud-cushion-big span { color: var(--muted); font-size: 14px; }
@@ -7632,10 +7635,11 @@
         ["Vers le livret", st.reached && plan.after_cushion === 0 ? "0 €" : `${budgetEur(toLivret)}/mois`],
         ["Ordre d'ETF", order ? `${budgetEur(order.amount)} / ${order.every} mois` : investMonthly > 0 ? `${budgetEur(investMonthly)}/mois` : "N/A"],
       ];
-      const refNames = st.ref.map((m) => monthAbbr(m.key)).join(", ");
+      // « août, sept., oct. » : sans le point final de l'abréviation, sinon « oct.. » en fin de phrase
+      const refNames = st.ref.map((m) => monthAbbr(m.key)).join(", ").replace(/\.$/, "");
       const needsLine = plan.needs_override != null
-        ? `Besoins retenus : <b>${budgetEur(st.needsBase)}/mois</b>, fixés à la main (moyenne de ${refNames} : ${budgetEur(st.needsAvg)}).`
-        : `Besoins retenus : <b>${budgetEur(st.needsBase)}/mois</b>, moyenne de ${refNames}. Mois inhabituels (caution, emménagement) ? Exclus-les ou fixe tes besoins à la main dans les réglages.`;
+        ? `Besoins retenus : <b>${budgetEur(st.needsBase)}/mois</b>, fixés à la main (moyenne de ${refNames} : ${budgetEur(st.needsAvg)}). <button type="button" class="bud-inline-link" data-plan-needs-edit>Modifier</button>`
+        : `Besoins retenus : <b>${budgetEur(st.needsBase)}/mois</b>, moyenne de ${refNames}. Mois inhabituels (caution, emménagement) ? Exclus-les ou <button type="button" class="bud-inline-link" data-plan-needs-edit>fixe tes besoins à la main</button>.`;
       return `<div class="card bud-cushion">
           <div class="bud-cushion-head">${head}${stress ? `<span class="pill warn">test de résistance</span>` : ""}</div>
           <div class="bud-cushion-big"><b class="serif">${st.covered == null ? "N/A" : months1(st.covered)}</b><span>/ ${months1(plan.cushion_months)} mois de besoins couverts</span></div>
@@ -7943,6 +7947,14 @@
       if (e.target.closest("[data-bud-goals-edit]")) { budgetGoalsEdit = budgetGoalsEdit ? null : budgetGoalsDraft(); return renderBudget(); }
       if (e.target.closest("[data-bud-goals-cancel]")) { budgetGoalsEdit = null; return renderBudget(); }
       // Plan d'épargne : mois exclus de la moyenne, changements prévus, périodes de répartition
+      // Lien « fixe tes besoins à la main » : ouvre les réglages du matelas et place le curseur dans le champ
+      if (e.target.closest("[data-plan-needs-edit]")) {
+        budgetOpenBlocks.add("plan");
+        renderBudget();
+        const field = document.querySelector('#budget [data-plan="needs_override"]');
+        if (field) { field.scrollIntoView({ block: "center" }); field.focus(); }
+        return;
+      }
       const exclude = e.target.closest("[data-plan-exclude]");
       if (exclude) {
         const plan = budgetPlanRead(), k = exclude.dataset.planExclude;

@@ -322,6 +322,7 @@ def test_parcours_des_cinq_onglets_sans_erreur(app_page):
     cushion = page.inner_text("#budget .bud-cushion")
     goal_month, real_month = page.evaluate("[2, 3].map((n) => budgetMonthLabel(addMonths(localISO(new Date()).slice(0, 7), n)))")
     assert "test de résistance" in cushion and goal_month.capitalize() in cushion and f"plein en {real_month}" in cushion
+    assert ".." not in cushion  # « moyenne de août, sept., oct. » sans double point
     # Besoins fixés à la main : 1 500 + 380 de test = 1 880 €/mois -> 2 700 / 1 880 = 1,4 mois. Le bloc ouvert reste
     # ouvert si la page se redessine aussitôt (enregistrement en cours), avant l'événement « toggle »
     assert page.evaluate("""() => { document.querySelector('#budget [data-bud-block="plan"] summary').click(); renderBudget();
@@ -333,6 +334,10 @@ def test_parcours_des_cinq_onglets_sans_erreur(app_page):
     page.fill('#budget [data-plan="needs_override"]', "")
     page.locator('#budget [data-plan="needs_override"]').blur()
     page.wait_for_function("document.querySelector('#budget .bud-cushion-big').textContent.includes('2,5')")
+    # Lien « fixe tes besoins à la main » du détail du calcul : réglages ouverts, curseur dans le champ
+    page.click('#budget .bud-cushion [data-plan-needs-edit]')
+    assert page.evaluate("""() => document.querySelector('#budget [data-bud-block="plan"]').open
+      && document.activeElement === document.querySelector('#budget [data-plan="needs_override"]')""")
     # Investissement : 750 x 30 % = 225 €/mois, sous un minimum de 300 € par ordre -> cumuler 2 mois
     page.fill('#budget [data-plan="order_min"]', "300")
     page.locator('#budget [data-plan="order_min"]').blur()
