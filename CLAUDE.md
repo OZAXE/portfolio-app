@@ -607,6 +607,9 @@ Pour voir le front sans backend : servir `frontend/` (`python -m http.server`) e
   épargne négative avant le salaire -> « à venir »). Un plafond d'une seule catégorie s'affiche aussi sur sa ligne dans le
   détail du bloc (« Courses 339 € / 300 € ») et un plafond dépassé marque son bloc : Enzo trouvait les plafonds « sans
   lien avec l'objectif final ».
+  Retour d'Enzo du 01/12/2026 (« gros pavé ») : la carte ne montre plus que les trois blocs (montant, barre, « 65 % / ≤ 60 % »
+  et l'écart à droite) ; plafonds (`data-bud-block="caps"`, résumé « 1 dépassé ») et tickets resto, puis explications et
+  pistes (`goalsmore`) sont repliés dessous.
 
 - **Plan d'épargne : livret et investissement (décembre 2026, demande d'Enzo).** L'objectif Épargne du budget (un reste :
   revenus − dépenses) est scindé en une part livret (matelas de sécurité) et une part investissement. Réglages dans

@@ -739,6 +739,9 @@
     .bud-phase-caps { margin-top: 8px; font-size: 14px; }
     .bud-phase-pcts small { font-size: 12px; color: var(--muted); }
     .bud-tips { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 10px; }
+    .bud-goals-fold .bud-tips { border-top: 0; margin-top: 6px; padding-top: 0; }
+    .bud-goals-fold .bud-goal-caps { border-top: 0; padding-top: 6px; }
+    .bud-fold-extra { font-weight: 400; color: var(--muted); margin-left: 4px; }
     .bud-tips ul { margin: 0; padding-left: 18px; display: grid; gap: 6px; font-size: 14px; }
     .bud-h-sub { font-size: 13px; color: var(--muted); margin: 10px 0 4px; }
     .bud-capedit { border-top: 1px solid var(--line); padding: 8px 0; }
@@ -7303,15 +7306,14 @@
         const target = goal ? goal[b] : null, cap = goal && base > 0 ? base * target / 100 : null;
         let status = "";
         if (cap != null) {
-          if (b === "save") status = partial ? `<span class="muted">objectif ${budgetEur(cap)}</span>`
-            : v >= cap - 1 ? `<span class="pill good">Objectif atteint</span>` : `<span class="pill warn">${budgetEur(cap - v)} sous l'objectif</span>`;
-          else status = v > cap + 1 ? `<span class="pill warn">${budgetEur(v - cap)} au-dessus</span>`
-            : `<span class="muted">reste ${budgetEur(cap - v)}</span>`;
+          if (b === "save") status = partial ? `visé ${budgetEur(cap)}`
+            : v >= cap - 1 ? `<span class="positive">atteint</span>` : `<span class="negative">${budgetEur(cap - v)} sous l'objectif</span>`;
+          else status = v > cap + 1 ? `<span class="negative">${budgetEur(v - cap)} au-dessus</span>` : `reste ${budgetEur(cap - v)}`;
         }
         // Plafonds dont les catégories sont dans ce bloc : un dépassement se voit sur le bloc même replié
         const capsOver = b === "save" ? 0 : (goal?.caps || []).filter((c) => c.cats.some((k) => budgetKindOf({ category: k, subcategory: "" }) === kindOf[b])
           && budgetCapSpent(c, p) > budgetCapAmount(c, base) + 1).length;
-        if (capsOver) status += ` <span class="pill warn">${capsOver} plafond${capsOver > 1 ? "s" : ""} dépassé${capsOver > 1 ? "s" : ""}</span>`;
+        if (capsOver) status += ` · <span class="negative">${capsOver} plafond${capsOver > 1 ? "s" : ""}</span>`;
         const width = rev > 0 ? Math.min(100, Math.max(0, v / rev * 100)) : 0;
         const tone = b === "needs" ? "var(--text)" : b === "wants" ? "var(--accent)" : "var(--positive)";
         // Détail dépliable : les catégories du bloc (pas les opérations), ou le calcul de l'épargne
@@ -7330,9 +7332,9 @@
             || `<p class="help" style="margin:0">Aucune dépense.</p>`;
         return `<details class="bud-goal"${budgetOpenBlocks.has(b) ? " open" : ""} data-bud-block="${b}">
             <summary>
-              <div class="bud-line"><span><b>${label}</b> ${status}</span><span>${b === "save" ? budgetSigned(v) : budgetEur(v)}</span></div>
+              <div class="bud-line"><span><b>${label}</b></span><span>${b === "save" ? budgetSigned(v) : budgetEur(v)}</span></div>
               <span class="bud-bar bud-goal-bar"><i style="width:${width}%;background:${tone}"></i>${target != null ? `<em style="left:${target}%" title="Objectif ${target} %"></em>` : ""}</span>
-              <div class="bud-goal-sub"><span>${share === null ? "N/A" : budgetPct(share)} de tes revenus <span class="bud-goal-more">· détail</span></span><span>${target != null ? `objectif ${b === "save" ? "≥" : "≤"} ${target} %` : ""}</span></div>
+              <div class="bud-goal-sub"><span>${share === null ? "N/A" : budgetPct(share)}${target != null ? ` / ${b === "save" ? "≥" : "≤"} ${target} %` : " des revenus"}</span><span>${status}</span></div>
             </summary>
             <div class="bud-goal-body">${body}</div>
           </details>`;
@@ -7354,12 +7356,20 @@
         : "Fixe-toi une part de tes revenus pour chaque bloc : l'appli suit le mois et te prévient dans « À regarder » en cas de dépassement.";
       else note = (partial ? `Mois en cours : objectifs en euros calculés sur ${budgetEur(base)} de revenus (ce qui est déjà arrivé, ou ta moyenne des derniers mois si c'est plus). ` : "")
         + (next ? `Palier suivant en ${budgetMonthLabel(next.from)} : ${next.needs} / ${next.wants} / ${next.save}.` : "");
+      // Retour d'Enzo (01/12/2026, « gros pavé ») : les trois blocs restent visibles, le reste (plafonds, tickets resto,
+      // explications, pistes) est replié en deux lignes dont le résumé dit l'essentiel (« 1 dépassé », « 2 pistes »)
+      const capsOver = (goal?.caps || []).filter((c) => budgetCapSpent(c, p) > budgetCapAmount(c, base) + 1).length;
+      const tips = year ? [] : budgetTips(p, goal, base);
+      const fold = (key, title, extra, inner) => `<details class="bud-plan bud-goals-fold"${budgetOpenBlocks.has(key) ? " open" : ""} data-bud-block="${key}">
+          <summary>${title}${extra ? ` <span class="bud-fold-extra">${extra}</span>` : ""}</summary>${inner}</details>`;
+      const capsFold = caps ? fold("caps", "Plafonds", capsOver ? `<span class="negative">${capsOver} dépassé${capsOver > 1 ? "s" : ""}</span>` : `${(goal.caps || []).length} respecté${goal.caps.length > 1 ? "s" : ""}`,
+        `<div class="bud-goal-caps"><p class="help" style="margin:0">Compris dans tes besoins et tes envies.</p>${caps}</div>`) : "";
+      const moreFold = note || tips.length ? fold("goalsmore", tips.length ? "Pistes et explications" : "Explications", tips.length ? `${tips.length} piste${tips.length > 1 ? "s" : ""}` : "",
+        `${note ? `<p class="help" style="margin:0">${note}</p>` : ""}${tips.length ? `<div class="bud-tips"><ul>${tips.map((t) => `<li>${t}</li>`).join("")}</ul></div>` : ""}`) : "";
       return `<div class="card bud-goals">
           <div class="bud-h">Vue d'ensemble</div>
           ${rows}
-          ${caps ? `<div class="bud-goal-caps"><div class="bud-goal-sub" style="margin-bottom:4px"><span>Plafonds (compris dans tes besoins et tes envies)</span></div>${caps}</div>` : ""}
-          ${note ? `<p class="help" style="margin:10px 0 0">${note}</p>` : ""}
-          ${(() => { const tips = year ? [] : budgetTips(p, goal, base); return tips.length ? `<div class="bud-tips"><div class="bud-goal-sub" style="margin-bottom:4px"><span>Pistes pour améliorer tes %</span></div><ul>${tips.map((t) => `<li>${t}</li>`).join("")}</ul></div>` : ""; })()}
+          ${capsFold}${moreFold}
           ${year ? "" : `<button class="link-btn" data-bud-goals-edit>${budget.goals?.phases?.length ? "Modifier mes objectifs" : "Fixer mes objectifs"}</button>`}
           ${budgetGoalsEdit ? budgetGoalsEditor() : ""}
         </div>`;
@@ -7606,7 +7616,7 @@
       return `<div class="bud-voucher">
           <label>Tickets resto ce mois-ci <span><input type="number" inputmode="decimal" min="0" step="0.01" data-plan-voucher="${p.key}" value="${v || ""}" placeholder="0" aria-label="Tickets resto du mois"> €</span></label>
           ${v > 0 ? `<div class="bud-line"><span>Alimentation totale</span><span>${budgetEur(card)} carte + ${budgetEur(v)} tickets = <b>${budgetEur(card + v)}</b></span></div>` : ""}
-          <p class="help" style="margin:2px 0 0">Pour info : n'entre ni dans tes besoins, ni dans tes revenus, ni dans ton épargne. Le plafond reste jugé sur la carte.</p>
+          <p class="help" style="margin:2px 0 0">Pour info, compté nulle part (le plafond reste jugé sur la carte).</p>
         </div>`;
     }
 

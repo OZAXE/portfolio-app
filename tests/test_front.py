@@ -290,8 +290,11 @@ def test_parcours_des_cinq_onglets_sans_erreur(app_page):
     page.click("#budget [data-bud-goals-save]")
     page.wait_for_function("!document.querySelector('#budget .bud-goals-edit')")
     goals = page.inner_text("#budget .bud-goals")
-    assert "Bouffe" in goals and "180 € / 150 €" in goals.replace("\u202f", " ").replace("\xa0", " ")
-    assert "Il manque" in page.inner_text("#budget .bud-tips") and "Modifier mes objectifs" in goals
+    assert "1 dépassé" in page.inner_text('#budget [data-bud-block="caps"] summary')  # plafond replié, dépassement visible
+    page.click('#budget [data-bud-block="caps"] summary')
+    caps = page.inner_text('#budget [data-bud-block="caps"]')
+    assert "Bouffe" in caps and "180 € / 150 €" in caps.replace("\u202f", " ").replace("\xa0", " ")
+    assert "Il manque" in page.text_content("#budget .bud-tips") and "Modifier mes objectifs" in goals
     # En haut du mois : besoins 720 € pour 600 visés, plafond 180 / 150, épargne 720 pour 750 -> 3 objectifs manqués ;
     # le plafond d'une seule catégorie apparaît aussi sur sa ligne dans le détail des besoins
     status = page.inner_text("#budget .bud-status")
@@ -302,6 +305,8 @@ def test_parcours_des_cinq_onglets_sans_erreur(app_page):
     save_block = page.inner_text('#budget [data-bud-block="save"] .bud-goal-body')
     assert "Visé : livret" in save_block and "Visé : investissement" in save_block and "Versé : investissement" in save_block
     # Tickets resto (plafond Bouffe qui contient Courses) : informatif, 180 € carte + 120 € tickets = 300 €
+    # Plafonds repliés sous les trois blocs (retour d'Enzo : « gros pavé »), le résumé dit s'ils sont respectés
+    assert page.evaluate("""document.querySelector('#budget [data-bud-block="caps"]').open""")  # reste ouvert
     page.fill("#budget [data-plan-voucher]", "120")
     page.locator("#budget [data-plan-voucher]").blur()
     page.wait_for_function("/Alimentation totale/.test(document.querySelector('#budget .bud-voucher').textContent)")
