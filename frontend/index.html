@@ -5085,11 +5085,12 @@
       await cachedLoad("/me", (me, fresh) => {
         userName = me.name || "";
         renderGreeting();
-        // Budget réservé à l'administrateur (l'API refuse aussi les autres) ; chargé tout de suite pour « À regarder »
-        document.getElementById("budget-entry").hidden = !me.admin;
+        // Budget ouvert à tous depuis décembre 2026 (avant : administrateur seulement) ; chargé tout de suite pour
+        // « À regarder ». Chacun ne voit que l'onglet Budget de son propre Sheet.
+        document.getElementById("budget-entry").hidden = false;
         if (!fresh) return;
         budget = null;
-        if (me.admin) loadBudget().then(renderAlertsList).catch(() => {});
+        loadBudget().then(renderAlertsList).catch(() => {});
       }, null, "both");
     }
 
@@ -6965,8 +6966,8 @@
     function renderBudget() {
       const el = document.getElementById("budget");
       if (!budget?.operations?.length) {
-        el.innerHTML = budgetDriveHtml() + `<div class="card"><p class="help" style="margin:0">Rien de reçu pour l'instant : dépose un export
-          Excel de ton compte dans ton dossier Drive, puis « Chercher les nouveaux relevés ».</p></div>`;
+        el.innerHTML = budgetDriveHtml() + `<div class="card"><p class="help" style="margin:0">Rien de reçu pour l'instant : dépose le relevé
+          de ton compte (export CSV ou Excel de ta banque) dans ton dossier Drive, puis « Chercher les nouveaux relevés ».</p></div>`;
         return;
       }
       const { months, last } = budgetMonths();
@@ -7769,8 +7770,11 @@
       const share = d.email ? `partage-le en <b>Lecteur</b> avec <code>${escapeHtml(d.email)}</code>` : "partage-le en Lecteur avec le compte de service de l'appli";
       if (!d.folder) return `<div class="card bud-drive">
           <div class="bud-h">Relevés depuis Google Drive</div>
-          <p class="help" style="margin:0 0 8px">Dépose les exports Excel de ton compte (CA&lt;date&gt;.xlsx) dans un dossier Drive, ${share}, puis colle ici son lien
-            (Partager &gt; Copier le lien). L'appli les lit chaque matin et chaque soir, sans ton PC.</p>
+          <p class="help" style="margin:0 0 8px">Crée un dossier dans <b>ton</b> Google Drive (le même compte que ton Sheet), ${share}, puis colle ici son lien
+            (Partager &gt; Copier le lien). Dépose-y les relevés de ton compte courant : export CSV ou Excel de n'importe quelle banque
+            (colonnes date, libellé et montant, ou débit / crédit), ou l'export Excel du Crédit Agricole. L'appli les lit chaque matin et chaque soir.</p>
+          <p class="help" style="margin:0 0 8px">Les opérations sont rangées dans l'onglet Budget de ton Sheet, nulle part ailleurs. Les enseignes courantes
+            sont reconnues ; le reste arrive « À catégoriser » et l'appli retient tes choix (« Toujours ainsi »).</p>
           <input type="text" id="bud-folder" placeholder="https://drive.google.com/drive/folders/…" autocomplete="off">
           <button class="btn" data-bud-folder>Enregistrer le dossier</button>
           ${budgetSyncMsg ? `<p class="help" style="margin:8px 0 0">${budgetSyncMsg}</p>` : ""}

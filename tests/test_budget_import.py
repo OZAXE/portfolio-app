@@ -276,3 +276,99 @@ def test_ancien_envoi_depuis_le_pc_refuse_une_fois_drive_configure(monkeypatch):
     monkeypatch.setattr(notifications, "get_setting", lambda s, k: "dossier" if k == "budget_folder" else None)
     response = TestClient(main.app).post("/budget/import", json={"operations": [{"date": "2026-10-01"}]})
     assert response.status_code == 400 and "Drive" in response.json()["detail"]
+
+
+# --- Budget ouvert aux amis (décembre 2026) : relevés de toutes les banques, dossier vérifié ---
+
+BOURSO_CSV = ("dateOp;dateVal;label;category;categoryParent;supplierFound;amount;comment\n"
+              "2026-11-03;2026-11-03;\"CARTE 01/11/26 LIDL CB*1234\";x;y;lidl;-23,45;\n"
+              "2026-11-05;2026-11-05;VIR SALAIRE NOVEMBRE;x;y;;\"1 850,00\";\n").encode("utf-8")
+
+
+def test_csv_avec_montant_signe():
+    # Montant négatif = dépense : 23,45 € chez Lidl ; positif = crédit : 1 850 € de salaire
+    lines = br.read_export_file(BOURSO_CSV)
+    assert [(l.day, l.amount, l.credit, l.generic) for l in lines] == [
+        (date(2026, 11, 3), 23.45, False, True), (date(2026, 11, 5), 1850.0, True, True)]
+
+
+def test_csv_debit_credit_en_windows_1252_avec_lignes_de_compte_au_dessus():
+    # En-tête à la 3e ligne (numéro de compte avant), accents en Windows-1252, débit et crédit dans deux colonnes
+    content = ("Compte courant;0001\n\nDate opération;Date valeur;Libellé;Débit;Crédit\n"
+               "03/11/2026;03/11/2026;CB SNCF;-45,00;\n04/11/2026;04/11/2026;VIR CAF;;120,00\n").encode("cp1252")
+    lines = br.read_export_file(content)
+    assert [(l.label, l.amount, l.credit) for l in lines] == [("CB SNCF", 45.0, False), ("VIR CAF", 120.0, True)]
+
+
+def test_csv_revolut_annulees_ignorees_et_frais_ajoutes():
+    # 12,50 € + 0,50 € de frais = 13 € ; l'opération REVERTED n'a pas eu lieu
+    content = ("Type,Product,Started Date,Completed Date,Description,Amount,Fee,Currency,State,Balance\n"
+               "CARD_PAYMENT,Current,2026-11-02 10:00:00,2026-11-03 09:00:00,Monoprix,-12.5,0.5,EUR,COMPLETED,100\n"
+               "TOPUP,Current,2026-11-02 10:00:00,,Top-up,50,0,EUR,REVERTED,100\n").encode()
+    lines = br.read_export_file(content)
+    assert [(l.day, l.label, l.amount, l.credit) for l in lines] == [(date(2026, 11, 3), "Monoprix", 13.0, False)]
+
+
+def test_excel_d_une_autre_banque():
+    book = openpyxl.Workbook()
+    for row in (["Relevé"], ["Date", "Description", "Montant"], ["04/11/2026", "PRLV SEPA EDF", -60.1]):
+        book.active.append(row)
+    buffer = io.BytesIO()
+    book.save(buffer)
+    lines = br.read_export_file(buffer.getvalue())
+    assert [(l.label, l.amount, l.credit, l.generic) for l in lines] == [("PRLV SEPA EDF", 60.1, False, True)]
+
+
+def test_fichier_sans_colonnes_reconnues():
+    with pytest.raises(ValueError, match="Date / Libellé / Montant"):
+        br.read_export_file(b"nom;prenom\nx;y\n")
+
+
+@pytest.mark.parametrize("label, key", [
+    ("CARTE 03/11/26 CARREFOUR CB*1234", "carrefour"),
+    ("PRLV SEPA FREE MOBILE", "free mobile"),
+    ("CB AMAZON PAYMENTS X1234", "amazon payments"),
+])
+def test_cle_d_un_libelle_d_une_autre_banque(label, key):
+    # Sans dates ni numéros de carte : « Toujours ainsi » reconnaît le même commerçant tous les mois
+    assert br.generic_key(label) == key
+
+
+def test_regles_de_depart_des_enseignes_courantes():
+    exact, patterns = br.compile_rules(br.DEFAULT_RULES)
+
+    def cat(label):
+        return br.categorize(br.Line(date(2026, 11, 3), label, 10, False, True), exact, patterns)
+    assert cat("CARTE 03/11/26 CARREFOUR CB*1234") == ("Courses", "")
+    assert cat("UBER EATS PARIS") == ("Restaurant/Bar", "")  # avant la règle Transport d'Uber
+    assert cat("UBER *TRIP") == ("Transport", "")
+    assert cat("VIR SALAIRE NOVEMBRE") == ("Revenus", "Salaire")
+    assert cat("BOULANGERIE INCONNUE") is None
+
+
+def test_synchronisation_d_un_ami_en_csv(sheet, monkeypatch):
+    # Pas de regles_budget.json : onglet des règles créé avec les règles de départ ; le CSV ne passe pas par les soldes
+    tabs, settings, drive = sheet
+    drive.files = {"c1": ("releve.csv", "2026-11-06T09:00:00Z", BOURSO_CSV)}
+    monkeypatch.setattr(bi.bank_balances, "refresh", lambda s, exports, fetch: pytest.fail("pas de soldes dans un CSV") if exports else None)
+    monkeypatch.setattr(bi.bank_balances, "backfill", lambda s, exports, fetch: None)
+    result = bi.sync("s", today=date(2026, 11, 6))
+    assert result["added"] == 2 and result["to_categorize"] == 0 and not result["errors"]
+    assert len(tabs["Règles budget"].rows) == 1 + len(br.DEFAULT_RULES)
+    assert tabs["Budget"].rows[-2][3:6] == ["Courses", "", "depense"]
+    assert tabs["Budget"].rows[-1][3:6] == ["Salaire", "", "revenu"]
+
+
+def test_dossier_d_un_autre_compte_refuse(monkeypatch):
+    # Le compte de service lit tous les dossiers qu'on lui partage : sans cette vérification, le lien du dossier d'Enzo
+    # suffirait à un ami pour importer ses relevés dans son propre Sheet
+    owners = {"sheet-ami": {"ami"}, "dossier-ami": {"ami"}, "dossier-enzo": {"enzo"}, "drive-partage": set()}
+    saved = {}
+    monkeypatch.setattr(bi, "owners_of", lambda file_id: owners[file_id])
+    monkeypatch.setattr(bi, "set_setting", lambda s, k, v: saved.__setitem__(k, v))
+    for folder in ("dossier-enzo", "drive-partage"):
+        with pytest.raises(OperationError, match="n'appartient pas"):
+            bi.set_folder("sheet-ami", f"https://drive.google.com/drive/folders/{folder}")
+    assert saved == {}
+    assert bi.set_folder("sheet-ami", "https://drive.google.com/drive/folders/dossier-ami") == "dossier-ami"
+    assert bi.set_folder("sheet-ami", "") is None  # oublier le dossier : pas de vérification

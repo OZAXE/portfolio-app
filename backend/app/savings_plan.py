@@ -44,12 +44,24 @@ DEFAULT_PLAN = {
     "after_cushion": 0,
     "cushion_months": 3,
     "excluded": [],
-    "stress": {"extra_needs": 0, "drop_income": False, "income_amount": 380},
-    "changes": [{"from": "2027-04", "target": "needs", "amount": -290, "label": "Fin d'un loyer"}],
+    "stress": {"extra_needs": 0, "drop_income": False, "income_amount": 0},
+    "changes": [],
     "order_min": 200,
     "meal_vouchers": {},
     "needs_override": None,
 }
+
+
+# Valeurs de départ propres à Enzo (administrateur) : un revenu de 380 € qui peut disparaître, la fin d'un des deux loyers
+# en avril 2027. Depuis que le budget est ouvert aux amis (décembre 2026), les autres partent d'un plan neutre.
+OWNER_DEFAULTS = {
+    "stress": {"extra_needs": 0, "drop_income": False, "income_amount": 380},
+    "changes": [{"from": "2027-04", "target": "needs", "amount": -290, "label": "Fin d'un loyer"}],
+}
+
+
+def default_plan(owner: bool = False) -> dict:
+    return json.loads(json.dumps({**DEFAULT_PLAN, **(OWNER_DEFAULTS if owner else {})}))
 
 
 def _number(value, label: str, low: float, high: float) -> float:
@@ -113,11 +125,11 @@ def _vouchers(raw) -> dict:
     return dict(sorted(out.items()))
 
 
-def clean_plan(payload: dict) -> dict:
+def clean_plan(payload: dict, owner: bool = False) -> dict:
     """Plan validé et complété par les valeurs par défaut (un champ absent garde sa valeur par défaut)."""
     if not isinstance(payload, dict):
         raise OperationError("Plan d'épargne invalide")
-    plan = json.loads(json.dumps(DEFAULT_PLAN))
+    plan = default_plan(owner)
     if "phases" in payload:
         plan["phases"] = _phases(payload["phases"])
     if "after_cushion" in payload:
@@ -137,7 +149,7 @@ def clean_plan(payload: dict) -> dict:
         plan["stress"] = {
             "extra_needs": _number(stress.get("extra_needs") or 0, "Besoins en plus", 0, MAX_AMOUNT),
             "drop_income": bool(stress.get("drop_income")),
-            "income_amount": _number(stress.get("income_amount", 380) or 0, "Revenu retiré", 0, MAX_AMOUNT),
+            "income_amount": _number(stress.get("income_amount", plan["stress"]["income_amount"]) or 0, "Revenu retiré", 0, MAX_AMOUNT),
         }
     if "changes" in payload:
         changes = payload["changes"] or []
@@ -154,24 +166,24 @@ def clean_plan(payload: dict) -> dict:
     return plan
 
 
-def read_plan(sheet_id: str) -> dict:
+def read_plan(sheet_id: str, owner: bool = False) -> dict:
     """Plan gardé, ou le plan par défaut (jamais réglé, ou valeur abîmée à la main dans le Sheet)."""
     text = get_setting(sheet_id, PLAN_KEY)
     if text:
         try:
-            return {**clean_plan(json.loads(text)), "saved": True}
+            return {**clean_plan(json.loads(text), owner), "saved": True}
         except (ValueError, OperationError, AttributeError, TypeError):
             pass
-    return {**clean_plan({}), "saved": False}
+    return {**clean_plan({}, owner), "saved": False}
 
 
-def save_plan(sheet_id: str, payload: dict) -> dict:
+def save_plan(sheet_id: str, payload: dict, owner: bool = False) -> dict:
     """Enregistre les champs envoyés par-dessus le plan gardé (le front peut n'envoyer que les tickets resto du mois)."""
-    current = read_plan(sheet_id)
+    current = read_plan(sheet_id, owner)
     current.pop("saved", None)
     patch = {k: v for k, v in (payload or {}).items() if k in DEFAULT_PLAN}
     if "meal_vouchers" in patch and isinstance(patch["meal_vouchers"], dict) and payload.get("merge_vouchers"):
         patch["meal_vouchers"] = {**current["meal_vouchers"], **patch["meal_vouchers"]}
-    plan = clean_plan({**current, **patch})
+    plan = clean_plan({**current, **patch}, owner)
     set_setting(sheet_id, PLAN_KEY, json.dumps(plan, ensure_ascii=False, separators=(",", ":")))
     return {**plan, "saved": True}

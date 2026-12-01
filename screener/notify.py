@@ -287,14 +287,19 @@ def send_alerts(users: list[dict], token: str, default_topic: str | None, screen
 
 
 def sync_budget(token: str, dry_run: bool) -> None:
-    """Relevés du compte courant déposés sur Drive -> onglet Budget de l'administrateur (budget_import.py), matin et
-    soir. Jamais bloquant pour les notifications ; journal sans nom de fichier ni montant (journaux GitHub publics)."""
+    """Relevés du compte courant déposés sur Drive -> onglet Budget de chaque utilisateur qui a configuré un dossier
+    (budget_import.py, route admin /budget/sync-all), matin et soir. Jamais bloquant pour les notifications ; journal sans
+    nom, fichier ni montant (journaux GitHub publics)."""
     if dry_run:
         return
     try:
-        result = api_post("/budget/sync", token, {})
-        log.info("budget : %d fichier(s) lu(s), %d opération(s) ajoutée(s), %d à catégoriser, %d fichier(s) illisible(s)",
-                 len(result.get("files", [])), result.get("added", 0), result.get("to_categorize", 0), len(result.get("errors", [])))
+        result = api_post("/budget/sync-all", token, {})
+        for i, r in enumerate(result.get("users", []), 1):
+            if r.get("failed"):
+                log.info("budget %d : échec", i)
+                continue
+            log.info("budget %d : %d fichier(s) lu(s), %d opération(s) ajoutée(s), %d à catégoriser, %d erreur(s)",
+                     i, r.get("files", 0), r.get("added", 0), r.get("to_categorize", 0), r.get("errors", 0))
     except requests.HTTPError as e:
         log.info("budget non synchronisé (%s)", e.response.status_code if e.response is not None else "?")
     except requests.RequestException:

@@ -26,8 +26,9 @@ from . import bank_balances
 from .briefs import DRIVE_API, DRIVE_SCOPES, BriefNotFoundError
 from .briefs import _get as _drive_get
 from .budget import BUDGET_HEADERS, BUDGET_TAB, parse_budget
-from .budget_rules import (RULE_KINDS, RULES_HEADERS, RULES_TAB, UNCATEGORIZED, Rule, budget_kind, budget_operation,
-                           categorize, compile_rules, extract_key, new_lines, op_key, read_export_file)
+from .budget_rules import (DEFAULT_RULES, RULE_KINDS, RULES_HEADERS, RULES_TAB, UNCATEGORIZED, Rule, budget_kind,
+                           budget_operation, categorize, compile_rules, extract_key, line_key, new_lines, op_key,
+                           read_export_file)
 from .notifications import _tab, get_setting, set_setting
 from .operations import OperationError
 
@@ -73,8 +74,26 @@ def folder_id_of(text: str) -> str:
     return folder
 
 
+def owners_of(file_id: str) -> set[str]:
+    """Identifiants Google des propriétaires d'un fichier ou dossier (vide dans un Drive partagé, sans propriétaire)."""
+    data = _get(f"{DRIVE_API}/{file_id}", fields="owners(permissionId)", supportsAllDrives="true").json()
+    return {o["permissionId"] for o in data.get("owners") or [] if o.get("permissionId")}
+
+
+def check_owner(sheet_id: str, folder: str) -> None:
+    """Le dossier doit appartenir au même compte Google que le Sheet de la personne (décembre 2026, budget ouvert aux
+    amis) : le compte de service lit tous les dossiers qu'on lui partage, donc sans cette vérification quelqu'un qui
+    aurait vu le lien du dossier d'un autre pourrait importer ses relevés bancaires dans son propre Sheet."""
+    folder_owners = owners_of(folder)
+    if not folder_owners or not folder_owners & owners_of(sheet_id):
+        raise OperationError("Ce dossier n'appartient pas au compte Google de ton Sheet : crée le dossier dans ton propre "
+                             "Drive (pas dans un Drive partagé), avec le même compte que ton Sheet")
+
+
 def set_folder(sheet_id: str, text: str | None) -> str | None:
     folder = folder_id_of(text) if (text or "").strip() else None
+    if folder:
+        check_owner(sheet_id, folder)
     set_setting(sheet_id, FOLDER_KEY, folder)
     return folder
 
@@ -95,7 +114,12 @@ def drive_files(folder: str) -> list[dict]:
 
 
 def is_export(f: dict) -> bool:
-    return f.get("mimeType") == GOOGLE_SHEET or (f.get("mimeType") == XLSX or f["name"].lower().endswith(".xlsx"))
+    """Excel (CA ou autre banque), Google Sheet converti par Drive, ou CSV (décembre 2026 : toutes les banques)."""
+    return is_excel(f) or f["name"].lower().endswith(".csv") or f.get("mimeType") == "text/csv"
+
+
+def is_excel(f: dict) -> bool:
+    return f.get("mimeType") in (GOOGLE_SHEET, XLSX) or f["name"].lower().endswith(".xlsx")
 
 
 def download(f: dict) -> bytes:
@@ -125,10 +149,11 @@ def read_rules(sheet_id: str, folder: str | None = None) -> list[Rule]:
 
 def seed_rules(sheet_id: str, folder: str) -> list[Rule]:
     """Première fois : crée l'onglet avec les règles de regles_budget.json s'il est dans le dossier (règles du PC
-    converties), sinon vide. Format : [{"type": "exacte" | "motif", "motif", "categorie", "sous_categorie"}, ...] ou la
+    converties), sinon les règles de départ (budget_rules.DEFAULT_RULES : enseignes courantes).
+    Format : [{"type": "exacte" | "motif", "motif", "categorie", "sous_categorie"}, ...] ou la
     forme courte [["exacte", "boulangerie du port", "Courses", "Boulangerie"], ...]."""
     seed = next((f for f in drive_files(folder) if f["name"] == SEED_FILE), None)
-    rules = []
+    rules = list(DEFAULT_RULES)
     if seed is not None:
         data = json.loads(download(seed).decode("utf-8"))
         rules = parse_rules([[r.get("type"), r.get("motif"), r.get("categorie"), r.get("sous_categorie", "")] if isinstance(r, dict)
@@ -180,12 +205,13 @@ def sync(sheet_id: str, folder: str | None = None, today: date | None = None) ->
         if f["id"] not in contents:
             contents[f["id"]] = download(f)
         return contents[f["id"]]
+    statements = [f for f in exports if is_excel(f)]  # soldes : seulement dans l'export Excel du CA, pas dans un CSV
     try:  # soldes des livrets et du compte (patrimoine) : une erreur ici ne bloque pas le budget
-        result["balances"] = bank_balances.refresh(sheet_id, exports, fetch) is not None
+        result["balances"] = bank_balances.refresh(sheet_id, statements, fetch) is not None
     except Exception as e:
         result["errors"].append(f"soldes des comptes : {e}")
     try:  # une fois : soldes des anciens relevés, pour l'historique de Plus > Soldes
-        backfilled = bank_balances.backfill(sheet_id, exports, fetch)
+        backfilled = bank_balances.backfill(sheet_id, statements, fetch)
         if backfilled is not None:
             result["balances_backfilled"] = backfilled
     except Exception as e:
@@ -208,7 +234,7 @@ def sync(sheet_id: str, folder: str | None = None, today: date | None = None) ->
         fresh = new_lines(lines, known)
         for line in fresh:
             op = budget_operation(line, categorize(line, exact, patterns))
-            rows.append(to_row(op, sent, extract_key(line.label)))
+            rows.append(to_row(op, sent, line_key(line)))
         result["files"].append({"name": f["name"], "read": len(lines), "added": len(fresh)})
         done[f["id"]] = f["modifiedTime"]
     if rows:

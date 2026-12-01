@@ -115,19 +115,24 @@ def test_envoi_vide_ou_illisible_refuse(monkeypatch):
         budget.replace_budget("s", {"operations": ops(1) + [{**OP, "kind": "?"}]})
 
 
-def test_routes_reservees_a_l_administrateur(monkeypatch):
+def test_budget_ouvert_aux_amis_sauf_outils_administrateur(monkeypatch):
+    # Décembre 2026 : le budget est ouvert à tous (chaque route ne touche que le Sheet du code d'accès) ; restent
+    # administrateur l'ancien envoi d'outputs.xlsx et la lecture de nuit de tous les utilisateurs
     from fastapi.testclient import TestClient
 
     from app import main
     from app.users import User
 
     monkeypatch.setattr(main, "resolve", lambda token: User("Ami", None, "s2", admin=False))
+    monkeypatch.setattr(main, "_sheet_call", lambda fn: {"ok": True})
+    monkeypatch.setattr(main, "_operation_call", lambda fn: {"ok": True})
     client = TestClient(main.app)
-    assert client.get("/budget").status_code == 403
     assert client.post("/budget/import", json={"operations": ops(1)}).status_code == 403
-    assert client.post("/budget/sync").status_code == 403
-    assert client.post("/budget/categorize", json={}).status_code == 403
-    assert client.post("/budget/folder", json={"folder": "x"}).status_code == 403
+    assert client.post("/budget/sync-all").status_code == 403
+    assert client.get("/budget").status_code == 200
+    for path, body in (("/budget/sync", {}), ("/budget/categorize", {}), ("/budget/folder", {"folder": "x"}),
+                       ("/budget/goals", {}), ("/budget/plan", {})):
+        assert client.post(path, json=body).status_code == 200, path
 
 
 # --- Lecture d'outputs.xlsx par le script d'envoi ---
