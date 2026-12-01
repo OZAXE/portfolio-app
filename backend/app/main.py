@@ -26,7 +26,8 @@ Endpoints prévus pour le MVP :
 - GET /prices/{ticker}      -> courbe de cours sur 10 ans affichée en tête de la fiche action
 - POST /history/snapshot    -> relevé quotidien de l'onglet Historique (job nocturne, admin)
 - GET /signup/info, POST /signup/start, /signup/finish -> inscription libre (signup.py)
-- GET /budget, POST /budget/goals (objectifs en % des revenus), POST /budget/import -> comptes du mois envoyés par scripts/envoyer_budget.py (admin)
+- GET /budget, POST /budget/goals (objectifs en % des revenus), POST /budget/plan (livret / investissement, matelas), POST /budget/import -> comptes du mois envoyés par scripts/envoyer_budget.py (admin)
+- GET /bank, POST /bank/balance, /bank/accounts -> soldes des comptes (relevés du CA + saisie manuelle, balances.py)
 - GET /briefs               -> liste des briefs hebdo (dossier Drive "Briefs")
 - GET /briefs/{id}          -> contenu HTML d'un brief
 - GET /briefs/read          -> briefs cochés « Lu » (onglet « Briefs lus » du Sheet)
@@ -880,6 +881,7 @@ def get_budget(user: User = Depends(require_admin)):
     from .budget import read_budget
     from .budget_goals import read_goals
     from .budget_import import FOLDER_KEY, service_account_email
+    from .savings_plan import read_plan
     from .notifications import get_setting
     from .realized import read_cash
 
@@ -891,6 +893,7 @@ def get_budget(user: User = Depends(require_admin)):
         result = read_budget(user.sheet_id, cash)
         result["drive"] = {"folder": get_setting(user.sheet_id, FOLDER_KEY), "email": service_account_email()}
         result["goals"] = read_goals(user.sheet_id)
+        result["plan"] = read_plan(user.sheet_id)
         return result
     return _sheet_call(build)
 
@@ -915,9 +918,36 @@ def set_budget_folder(payload: dict = Body(...), user: User = Depends(require_ad
 def get_bank(user: User = Depends(require_access)):
     """Soldes des comptes bancaires (livrets, compte courant) relevés dans le dernier export du CA (bank_balances.py).
     Vide tant qu'aucun relevé n'a été lu : le patrimoine reste alors placements + espèces + épargne saisie."""
-    from . import bank_balances
+    from . import balances
 
-    return _operation_call(lambda: bank_balances.public(bank_balances.stored(user.sheet_id)))
+    return _operation_call(lambda: balances.view(user.sheet_id))
+
+
+@app.post("/bank/balance")
+def post_bank_balance(payload: dict = Body(...), user: User = Depends(require_access)):
+    """Nouveau solde tapé à la main dans Plus > Soldes (balances.py) : {name, amount, date?}."""
+    from . import balances
+
+    return _operation_call(lambda: balances.add_manual(user.sheet_id, payload))
+
+
+@app.post("/bank/accounts")
+def post_bank_accounts(payload: dict = Body(...), user: User = Depends(require_access)):
+    """Liste des comptes suivis et rôle de chacun (matelas, épargne, courant, info, masque)."""
+    from . import balances
+
+    def run():
+        balances.save_accounts(user.sheet_id, payload.get("accounts"))
+        return balances.view(user.sheet_id)
+    return _operation_call(run)
+
+
+@app.post("/budget/plan")
+def set_budget_plan(payload: dict = Body(...), user: User = Depends(require_admin)):
+    """Plan d'épargne : répartition livret / investissement, matelas, test de résistance, tickets resto (savings_plan.py)."""
+    from .savings_plan import save_plan
+
+    return _operation_call(lambda: {"plan": save_plan(user.sheet_id, payload)})
 
 
 @app.post("/budget/sync")
