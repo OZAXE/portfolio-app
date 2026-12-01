@@ -234,8 +234,12 @@ def test_parcours_des_cinq_onglets_sans_erreur(app_page):
     balances_text = page.inner_text("#balances")
     assert "relevé CA" in balances_text and "Carte ticket resto" in balances_text and "pas encore de solde" in balances_text
     page.fill('#balances [data-bal="Livret A"] [data-bal-input]', "1200")
+    # La réponse de GET /bank peut arriver pendant la saisie et redessiner la liste : le champ doit rester rempli
+    page.evaluate("renderBalances()")
+    assert page.input_value('#balances [data-bal="Livret A"] [data-bal-input]') == "1200"
     page.click('#balances [data-bal="Livret A"] [data-bal-save]')
     page.wait_for_function("document.querySelector('#balances [data-bal=\"Livret A\"]').textContent.includes('mis à jour aujourd')")
+    assert page.input_value('#balances [data-bal="Livret A"] [data-bal-input]') == ""  # vidé une fois enregistré
     livret_a = page.inner_text('#balances [data-bal="Livret A"]')
     assert "1 200,00" in livret_a.replace("\u202f", " ") and "+200,00" in livret_a and "saisi" in livret_a
     page.fill('#balances [data-bal="Carte ticket resto"] [data-bal-input]', "84,20")

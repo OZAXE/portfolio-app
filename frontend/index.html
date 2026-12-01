@@ -2870,8 +2870,12 @@
       if (parts.length < 2 || p.total <= 0) return "";
       return `<div class="patri-bar" aria-hidden="true">${parts.map(([, v, c]) => `<i style="flex:${v} 1 0;background:${c}"></i>`).join("")}</div>`;
     }
+    // Une lecture partie avant un solde enregistré ne doit pas remettre l'ancien solde à son retour (ouverture de
+    // Plus > Soldes puis enregistrement aussitôt : la réponse de GET /bank arrivait après celle du POST sur la CI)
+    let bankVersion = 0;
     function loadBank(mode) {
-      return cachedLoad("/bank", (b) => { bankData = b; renderPatrimony(); renderBalances(); if (settingsPage === "budget" && budget) renderBudget(); }, () => {}, mode);
+      const version = bankVersion;
+      return cachedLoad("/bank", (b) => { if (version !== bankVersion) return; bankData = b; renderPatrimony(); renderBalances(); if (settingsPage === "budget" && budget) renderBudget(); }, () => {}, mode);
     }
     function renderPatrimony() {
       if (overview) renderSavings();
@@ -2930,6 +2934,10 @@
       const el = document.getElementById("balances");
       if (!el || balancesEdit) return;  // liste des comptes en cours de modification : ne pas écraser la saisie
       if (!bankData) { el.innerHTML = `<div class="status">Chargement…</div>`; return; }
+      // Saisie en cours gardée : la réponse de GET /bank arrive parfois pendant qu'on tape un solde (ouverture de la
+      // page), et redessiner la liste effaçait le champ (bouton Enregistrer alors sans effet, vu sur la CI)
+      const typed = Object.fromEntries([...el.querySelectorAll("[data-bal]")].map((r) => [r.dataset.bal, r.querySelector("[data-bal-input]")?.value]).filter(([, v]) => v));
+      const focused = document.activeElement?.closest?.("#balances [data-bal]")?.dataset.bal;
       const fmtDay = (d) => new Date(d + "T12:00:00").toLocaleDateString("fr-FR");
       const rows = bankAll().map((a) => {
         const diff = a.amount != null && a.previous ? a.amount - a.previous.amount : null;
@@ -2948,6 +2956,11 @@
         <div class="card bal-list">${rows || `<p class="help" style="margin:0">Aucun compte : ajoutes-en un.</p>`}</div>
         ${balancesMsg ? `<p class="help negative">${escapeHtml(balancesMsg)}</p>` : ""}
         <button class="link-btn" data-bal-edit>Gérer les comptes</button>`;
+      el.querySelectorAll("[data-bal]").forEach((r) => {
+        const input = r.querySelector("[data-bal-input]");
+        if (typed[r.dataset.bal]) input.value = typed[r.dataset.bal];
+        if (focused === r.dataset.bal) input.focus();
+      });
     }
     function renderBalancesEditor() {
       const d = balancesEdit;
@@ -2972,6 +2985,7 @@
       });
     }
     function balancesApply(res) {
+      bankVersion += 1;
       bankData = res;
       cacheResponse("/bank", res);
       renderPatrimony();
@@ -2983,7 +2997,7 @@
         const row = save.closest("[data-bal]"), input = row.querySelector("[data-bal-input]");
         if (input.value === "") return input.focus();
         save.disabled = true;
-        try { balancesMsg = ""; balancesApply(await apiSend("POST", "/bank/balance", { name: row.dataset.bal, amount: input.value })); }
+        try { balancesMsg = ""; const res = await apiSend("POST", "/bank/balance", { name: row.dataset.bal, amount: input.value }); input.value = ""; balancesApply(res); }
         catch (err) { balancesMsg = err.message; }
         return renderBalances();
       }
