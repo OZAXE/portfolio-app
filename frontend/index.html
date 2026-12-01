@@ -7932,6 +7932,13 @@
       if (select) select.parentElement.querySelector("[data-bud-sub]").setAttribute("list", select.selectedOptions[0]?.dataset.list || "");
     });
     document.getElementById("budget").addEventListener("click", (e) => {
+      // Bloc déplié retenu dès le toucher : l'événement « toggle » arrive après coup, et si la page vient d'être
+      // redessinée entre-temps (enregistrement du plan en cours), il part d'un élément retiré et se perdait
+      const summary = e.target.closest("details[data-bud-block] > summary");
+      if (summary) {
+        const block = summary.parentElement.dataset.budBlock;
+        if (summary.parentElement.open) budgetOpenBlocks.delete(block); else budgetOpenBlocks.add(block);
+      }
       // Objectifs : ouvrir / fermer l'éditeur, ajouter ou retirer un palier, enregistrer
       if (e.target.closest("[data-bud-goals-edit]")) { budgetGoalsEdit = budgetGoalsEdit ? null : budgetGoalsDraft(); return renderBudget(); }
       if (e.target.closest("[data-bud-goals-cancel]")) { budgetGoalsEdit = null; return renderBudget(); }

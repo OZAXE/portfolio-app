@@ -322,8 +322,10 @@ def test_parcours_des_cinq_onglets_sans_erreur(app_page):
     cushion = page.inner_text("#budget .bud-cushion")
     goal_month, real_month = page.evaluate("[2, 3].map((n) => budgetMonthLabel(addMonths(localISO(new Date()).slice(0, 7), n)))")
     assert "test de résistance" in cushion and goal_month.capitalize() in cushion and f"plein en {real_month}" in cushion
-    # Besoins fixés à la main : 1 500 + 380 de test = 1 880 €/mois -> 2 700 / 1 880 = 1,4 mois
-    page.click('#budget [data-bud-block="plan"] summary')
+    # Besoins fixés à la main : 1 500 + 380 de test = 1 880 €/mois -> 2 700 / 1 880 = 1,4 mois. Le bloc ouvert reste
+    # ouvert si la page se redessine aussitôt (enregistrement en cours), avant l'événement « toggle »
+    assert page.evaluate("""() => { document.querySelector('#budget [data-bud-block="plan"] summary').click(); renderBudget();
+      return document.querySelector('#budget [data-bud-block="plan"]').open; }""")
     page.fill('#budget [data-plan="needs_override"]', "1500")
     page.locator('#budget [data-plan="needs_override"]').blur()
     page.wait_for_function("document.querySelector('#budget .bud-cushion-big').textContent.includes('1,4')")
