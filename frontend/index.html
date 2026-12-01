@@ -3,6 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <!-- Politique de sécurité (décembre 2026, audit) : si un texte venu de Yahoo, Google ou du Sheet échappait un jour à
+       escapeHtml, un script injecté ne pourrait ni charger de code d'ailleurs ni envoyer le code d'accès (gardé dans
+       localStorage) à un autre serveur que l'API et GitHub. Scripts et requêtes : liste fermée ; images, polices et styles
+       ouverts en https, car le brief (iframe srcdoc) hérite de cette politique et peut citer ses propres images.
+       'unsafe-inline' reste nécessaire : toute l'appli est un script dans la page. Tout nouvel hôte appelé par fetch ou
+       nouveau script externe s'ajoute ici (vérifié par tests/test_garde_fous.py). -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; connect-src 'self' https://portfolio-app-blvx.onrender.com https://raw.githubusercontent.com https://cdn.jsdelivr.net; img-src 'self' data: blob: https:; style-src 'self' 'unsafe-inline' https:; font-src 'self' data: https:; frame-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
   <title>Portfolio Insights</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" id="app-favicon" href="icon-192.png" />
@@ -10,11 +17,8 @@
   <meta name="theme-color" content="#1f1e1b" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap" />
-  <!-- Empreinte (SRI) : si jsDelivr servait un autre fichier (CDN piraté), le navigateur refuserait de l'exécuter. Sans elle, ce
-       script aurait accès au code d'accès gardé sur l'appareil. chart.umd.js du paquet npm (déjà minifié, immuable), pas
-       chart.umd.min.js que jsDelivr fabrique lui-même et pourrait changer. -->
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.js" integrity="sha384-G436+Z2nlA8+PNoeRvWdxKbvOf8E/y+lYxqht2iBwNHTQDV5CJr3+AGVj8fGZi5t" crossorigin="anonymous"></script>
+  <!-- crossorigin : réponse lisible par le service worker, qui garde les polices sur l'appareil (ouverture sans réseau) -->
+  <link rel="stylesheet" crossorigin="anonymous" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap" />
   <style>
     /* DA « Relevé » (novembre 2026, choisie par Enzo parmi trois maquettes) : une appli qui se lit comme un relevé de
        banque privée. Papier crème ou presque noir chaud, encre, filets fins à la place des cartes, chiffres importants
@@ -1555,6 +1559,11 @@
     </button>
   </nav>
 
+  <!-- Chargé juste avant le script de l'appli (seul à s'en servir) plutôt que dans <head> : la page s'affiche sans
+       attendre ses 205 Ko (décembre 2026). Empreinte (SRI) : si jsDelivr servait un autre fichier (CDN piraté), le navigateur refuserait de l'exécuter. Sans elle, ce
+       script aurait accès au code d'accès gardé sur l'appareil. chart.umd.js du paquet npm (déjà minifié, immuable), pas
+       chart.umd.min.js que jsDelivr fabrique lui-même et pourrait changer. -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.js" integrity="sha384-G436+Z2nlA8+PNoeRvWdxKbvOf8E/y+lYxqht2iBwNHTQDV5CJr3+AGVj8fGZi5t" crossorigin="anonymous"></script>
   <script>
     const API_BASE_URL = "https://portfolio-app-blvx.onrender.com";
 

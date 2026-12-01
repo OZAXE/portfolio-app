@@ -6,10 +6,13 @@
 const SHELL_CACHE = "shell-v4";  // v4 : Chart.js passé à chart.umd.js (empreinte SRI dans index.html)
 const DATA_CACHE = "data-v1";
 const PREFS_CACHE = "prefs-v1";  // apparence choisie dans Réglages (écrite par la page)
+const FONTS_CACHE = "fonts-v1";  // polices Google (Inter, Newsreader) : sans elles, l'affichage attendait le réseau
 const ICONS = ["barres", "courbe", "anneau", "euro", "clair", "violet"];
 const CHART_JS = "https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.js";
 const SHELL = ["./", "manifest.json", "icon-192.png", "icon-512.png"];
-const PAGE_TIMEOUT_MS = 4000;
+// 1,5 s (4 s avant décembre 2026) : sur un mauvais réseau, l'appli installée restait 4 s sur un écran vide avant de
+// montrer sa copie ; la version en ligne remplace la copie en arrière-plan pour l'ouverture suivante
+const PAGE_TIMEOUT_MS = 1500;
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(SHELL_CACHE)
@@ -21,7 +24,7 @@ self.addEventListener("install", (event) => {
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => ![SHELL_CACHE, DATA_CACHE, PREFS_CACHE].includes(k)).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => ![SHELL_CACHE, DATA_CACHE, PREFS_CACHE, FONTS_CACHE].includes(k)).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
@@ -53,6 +56,21 @@ function cacheFirst(request, cacheName) {
   }));
 }
 
+// Copie gardée servie tout de suite, réseau en arrière-plan pour la fois suivante ; sans copie, le réseau
+function staleWhileRevalidate(request, cacheName) {
+  const network = fetch(request).then((response) => {
+    if (response.ok) {
+      const copy = response.clone();
+      caches.open(cacheName).then((cache) => cache.put(request, copy));
+    }
+    return response;
+  });
+  return caches.match(request).then((hit) => {
+    if (hit) { network.catch(() => {}); return hit; }
+    return network;
+  });
+}
+
 // Manifest de l'appli installée : icône et couleur de fond choisies dans Réglages > Apparence
 async function manifestWithPrefs(request) {
   const response = await networkFirst(request, SHELL_CACHE);
@@ -81,6 +99,10 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(networkFirst(request, SHELL_CACHE));
   } else if (url.href === CHART_JS) {
     event.respondWith(cacheFirst(request, SHELL_CACHE));  // version figée dans l'adresse : ne change jamais
+  } else if (url.hostname === "fonts.gstatic.com") {
+    event.respondWith(cacheFirst(request, FONTS_CACHE));  // fichiers de police : adresse propre à chaque version
+  } else if (url.hostname === "fonts.googleapis.com") {
+    event.respondWith(staleWhileRevalidate(request, FONTS_CACHE));  // feuille de style : copie tout de suite, mise à jour derrière
   } else if (url.hostname === "raw.githubusercontent.com" && url.pathname.includes("/screener-data/")) {
     event.respondWith(networkFirst(request, DATA_CACHE));  // screener, super investisseurs... de la dernière nuit
   }

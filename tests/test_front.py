@@ -37,7 +37,19 @@ def launch_browser(pw):
 
 @pytest.fixture
 def app_page(monkeypatch):
-    """Page de l'appli ouverte sur le faux portefeuille ; renvoie (page, erreurs JS, appels à l'API)."""
+    """Page de l'appli ouverte sur le faux portefeuille ; renvoie (page, erreurs JS, appels à l'API).
+    CSP de la page ignorée ici : les page.wait_for_function("...") du parcours évaluent un texte dans la page, ce que
+    la CSP interdit (pas de 'unsafe-eval'). Elle est vérifiée à part par test_csp_respectee (strict_page)."""
+    yield from _open_app(monkeypatch, bypass_csp=True)
+
+
+@pytest.fixture
+def strict_page(monkeypatch):
+    """Même page, CSP appliquée comme sur le téléphone."""
+    yield from _open_app(monkeypatch, bypass_csp=False)
+
+
+def _open_app(monkeypatch, bypass_csp):
     try:
         from playwright.sync_api import sync_playwright
     except ImportError:
@@ -55,17 +67,33 @@ def app_page(monkeypatch):
     with sync_playwright() as pw:
         browser = launch_browser(pw)
         # Service worker bloqué : sinon il sert screener.json avant l'aiguillage du test
-        context = browser.new_context(service_workers="block", viewport={"width": 390, "height": 844}, locale="fr-FR")
+        context = browser.new_context(service_workers="block", bypass_csp=bypass_csp, viewport={"width": 390, "height": 844}, locale="fr-FR")
         page = context.new_page()
         page.set_default_timeout(20000)
         errors, api_calls = [], []
         page.on("pageerror", lambda e: errors.append(str(e)))
+        # Requête ou script refusé par la CSP de la page (Chromium l'écrit dans la console) : compté comme une erreur
+        page.on("console", lambda m: errors.append(m.text) if "Content Security Policy" in m.text else None)
         front_bench.route_all(page, client, api_calls, chart)
         page.goto(url)
         page.wait_for_selector("#home-content:not([hidden])")
         yield page, errors, api_calls
         browser.close()
     server.shutdown()
+
+
+def test_csp_respectee(strict_page):
+    page, errors, api_calls = strict_page
+    # Chaque onglet charge ses données (API, screener, Chart.js) : une adresse oubliée dans la CSP serait refusée
+    # par le navigateur et écrite dans la console, que la fixture compte comme une erreur
+    page.wait_for_selector("#total-value")
+    for view in ["portfolio", "market", "suivi", "settings", "home"]:
+        page.click(f"#tabbar [data-view={view}]")
+        page.wait_for_timeout(400)
+    page.click("#tabbar [data-view=portfolio]")
+    page.wait_for_selector("canvas")
+    assert page.evaluate("typeof Chart") == "function"  # Chart.js chargé malgré la CSP
+    assert api_calls and not errors, errors
 
 
 def visible_count(page, selector):

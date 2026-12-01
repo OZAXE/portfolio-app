@@ -91,3 +91,45 @@ def test_chart_js_charge_avec_une_empreinte():
     url = re.search(r'src="([^"]+chart[^"]+)"', html).group(1)
     worker = (ROOT / "frontend" / "service-worker.js").read_text(encoding="utf-8")
     assert f'const CHART_JS = "{url}"' in worker  # le service worker garde la même copie que la page
+
+
+# --- Messages d'erreur sans détail interne ---
+
+def test_erreur_google_sans_detail_interne(monkeypatch, caplog):
+    from fastapi.testclient import TestClient
+
+    def boom(sheet_id):
+        raise RuntimeError("APIError 500 spreadsheets/1AbCsecretId123 backend-internal-host")
+    monkeypatch.setattr(main, "resolve", lambda token: main.users_config.User("Test", "t", "sheet"))
+    monkeypatch.setattr(main, "get_watchlist", boom)
+    response = TestClient(main.app).get("/watchlist", headers={"X-Access-Token": "t"})
+    detail = response.json()["detail"]
+    # La personne voit une phrase et une référence ; l'identifiant et l'hôte restent dans les journaux de Render
+    assert response.status_code == 500 and detail.startswith("Erreur Google Sheet (réf. ")
+    assert "secretId" not in detail and "backend-internal-host" in caplog.text
+    assert detail[-7:-1] in caplog.text  # même référence des deux côtés
+
+
+# --- Politique de sécurité du front (CSP) ---
+
+def _csp() -> dict:
+    html = (ROOT / "frontend" / "index.html").read_text(encoding="utf-8")
+    content = re.search(r'<meta http-equiv="Content-Security-Policy" content="([^"]+)"', html).group(1)
+    return {part.split()[0]: part.split()[1:] for part in content.split(";") if part.strip()}
+
+
+def test_csp_scripts_et_requetes_en_liste_fermee():
+    csp = _csp()
+    assert csp["object-src"] == ["'none'"] and csp["base-uri"] == ["'self'"]
+    # Scripts : la page et Chart.js seulement ; jamais « https: » ni « * » qui rendraient la règle inutile
+    assert csp["script-src"] == ["'self'", "'unsafe-inline'", "https://cdn.jsdelivr.net"]
+    assert not {"*", "https:", "http:"} & set(csp["connect-src"])
+
+
+def test_csp_couvre_chaque_hote_appele_par_le_front():
+    html = (ROOT / "frontend" / "index.html").read_text(encoding="utf-8")
+    allowed = set(_csp()["connect-src"])
+    # Hôtes des constantes d'adresse lues par fetch (API, données du screener sur GitHub) : oublier d'en ajouter un
+    # à la CSP casserait la rubrique en ligne sans aucune erreur visible pendant les tests unitaires
+    hosts = set(re.findall(r'const [A-Z_]+_URL\s*=\s*"(https://[^/"]+)', html))
+    assert hosts and hosts <= allowed, hosts - allowed
