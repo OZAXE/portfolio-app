@@ -11,6 +11,8 @@ matelas) et ce qu'il simule (test de résistance) ; les calculs (mois couverts, 
   la part du palier). Exemple d'Enzo : 70/30 jusqu'au matelas, puis 0/100.
 - `cushion_months` : cible du matelas en mois de besoins (2 ou 3 pour Enzo, de 1 à 12 acceptés).
 - `excluded` : mois écartés de la moyenne des besoins (octobre 2026 : caution et frais d'agence).
+- `needs_override` : besoins mensuels fixés à la main (None = moyenne des mois de référence). Ajouté le 01/12/2026 :
+  les 3 derniers mois d'Enzo (août à octobre, emménagement à Paris) donnaient 3 087 € de besoins pour ~1 600 € réels.
 - `stress` : besoins ajoutés chaque mois (fin de la prise en charge par les parents : ~138 €), interrupteur qui retire
   un revenu (380 € de virement des parents) ; `changes` : ajustements datés des besoins ou des revenus (−290 € de besoins
   dès avril 2027, fin d'un des deux loyers).
@@ -46,6 +48,7 @@ DEFAULT_PLAN = {
     "changes": [{"from": "2027-04", "target": "needs", "amount": -290, "label": "Fin d'un loyer"}],
     "order_min": 200,
     "meal_vouchers": {},
+    "needs_override": None,
 }
 
 
@@ -145,6 +148,9 @@ def clean_plan(payload: dict) -> dict:
         plan["order_min"] = _number(payload["order_min"] or 0, "Minimum par ordre", 0, MAX_AMOUNT)
     if "meal_vouchers" in payload:
         plan["meal_vouchers"] = _vouchers(payload["meal_vouchers"] or {})
+    if "needs_override" in payload:
+        value = payload["needs_override"]
+        plan["needs_override"] = None if value in (None, "", 0) else _number(value, "Besoins mensuels", 1, MAX_AMOUNT)
     return plan
 
 

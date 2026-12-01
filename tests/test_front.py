@@ -234,8 +234,12 @@ def test_parcours_des_cinq_onglets_sans_erreur(app_page):
     balances_text = page.inner_text("#balances")
     assert "relevé CA" in balances_text and "Carte ticket resto" in balances_text and "pas encore de solde" in balances_text
     page.fill('#balances [data-bal="Livret A"] [data-bal-input]', "1200")
+    # La réponse de GET /bank peut arriver pendant la saisie et redessiner la liste : le champ doit rester rempli
+    page.evaluate("renderBalances()")
+    assert page.input_value('#balances [data-bal="Livret A"] [data-bal-input]') == "1200"
     page.click('#balances [data-bal="Livret A"] [data-bal-save]')
     page.wait_for_function("document.querySelector('#balances [data-bal=\"Livret A\"]').textContent.includes('mis à jour aujourd')")
+    assert page.input_value('#balances [data-bal="Livret A"] [data-bal-input]') == ""  # vidé une fois enregistré
     livret_a = page.inner_text('#balances [data-bal="Livret A"]')
     assert "1 200,00" in livret_a.replace("\u202f", " ") and "+200,00" in livret_a and "saisi" in livret_a
     page.fill('#balances [data-bal="Carte ticket resto"] [data-bal-input]', "84,20")
@@ -313,14 +317,26 @@ def test_parcours_des_cinq_onglets_sans_erreur(app_page):
     page.wait_for_function("!document.querySelector('#budget [data-plan-change]')")
     page.fill('#budget [data-plan="extra_needs"]', "380")
     page.locator('#budget [data-plan="extra_needs"]').blur()
-    page.wait_for_function("document.querySelector('#budget .bud-cushion').textContent.includes('2,5 mois')")
+    page.wait_for_function("document.querySelector('#budget .bud-cushion-big').textContent.includes('2,5')")
+    page.click('#budget [data-bud-block="calc"] summary')
     cushion = page.inner_text("#budget .bud-cushion")
-    assert "test de résistance" in cushion and "dans 2 mois" in cushion and "dans 3 mois" in cushion
+    goal_month, real_month = page.evaluate("[2, 3].map((n) => budgetMonthLabel(addMonths(localISO(new Date()).slice(0, 7), n)))")
+    assert "test de résistance" in cushion and goal_month.capitalize() in cushion and f"plein en {real_month}" in cushion
+    # Besoins fixés à la main : 1 500 + 380 de test = 1 880 €/mois -> 2 700 / 1 880 = 1,4 mois. Le bloc ouvert reste
+    # ouvert si la page se redessine aussitôt (enregistrement en cours), avant l'événement « toggle »
+    assert page.evaluate("""() => { document.querySelector('#budget [data-bud-block="plan"] summary').click(); renderBudget();
+      return document.querySelector('#budget [data-bud-block="plan"]').open; }""")
+    page.fill('#budget [data-plan="needs_override"]', "1500")
+    page.locator('#budget [data-plan="needs_override"]').blur()
+    page.wait_for_function("document.querySelector('#budget .bud-cushion-big').textContent.includes('1,4')")
+    assert "fixés à la main" in page.inner_text("#budget .bud-cushion")
+    page.fill('#budget [data-plan="needs_override"]', "")
+    page.locator('#budget [data-plan="needs_override"]').blur()
+    page.wait_for_function("document.querySelector('#budget .bud-cushion-big').textContent.includes('2,5')")
     # Investissement : 750 x 30 % = 225 €/mois, sous un minimum de 300 € par ordre -> cumuler 2 mois
-    page.click('#budget [data-bud-block="plan"] summary')
     page.fill('#budget [data-plan="order_min"]', "300")
     page.locator('#budget [data-plan="order_min"]').blur()
-    page.wait_for_function("document.querySelector('#budget .bud-cushion').textContent.includes('tous les 2 mois')")
+    page.wait_for_function("document.querySelector('#budget .bud-cushion-kpis').textContent.includes('/ 2 mois')")
     # Mois de référence : un mois exclu sort de la moyenne (le plan est gardé côté serveur)
     page.click("#budget [data-plan-exclude] >> nth=-1")
     page.wait_for_selector("#budget .bud-chip.off")
