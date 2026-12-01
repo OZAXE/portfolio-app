@@ -176,9 +176,9 @@ _ledgers_lock = threading.Lock()
 def read_ledger(sheet_id: str) -> Ledger:
     with _ledgers_lock:
         cached = _ledgers.get(sheet_id)
-    if cached and cached[1] == sheets.cache_generation() and time.time() - cached[0] < sheets.CACHE_SECONDS:
+    if cached and cached[1] == sheets.cache_generation(sheet_id) and time.time() - cached[0] < sheets.CACHE_SECONDS:
         return cached[2]
-    generation = sheets.cache_generation()
+    generation = sheets.cache_generation(sheet_id)
     ledger = _parse_ledger(sheet_id)
     with _ledgers_lock:
         _ledgers[sheet_id] = (time.time(), generation, ledger)

@@ -6,6 +6,8 @@ Configuration sur Render, variable d'environnement USERS_JSON :
     [{"name": "Enzo", "token": "...", "sheet_id": "...", "admin": true, "briefs_folder": "..."},
      {"name": "Paul", "token": "...", "sheet_id": "..."}]
 
+ROBOT_TOKEN (facultatif) : code des tâches de nuit, limité à leurs routes (voir robot()).
+
 Sans USERS_JSON, un seul utilisateur : le propriétaire, avec APP_ACCESS_TOKEN, SHEET_ID et
 BRIEFS_FOLDER. Sans code d'accès du tout, l'API refuse tout, sauf ALLOW_OPEN_API=1 (installation,
 essai en local) : une variable effacée par erreur sur Render ne doit pas ouvrir les portefeuilles.
@@ -25,6 +27,7 @@ class User:
     admin: bool = False
     briefs_folder: str | None = None
     token_hash: str | None = None  # comptes créés par inscription libre (signup.py) : empreinte seulement
+    robot: bool = False  # tâches de nuit (ROBOT_TOKEN) : seulement les routes du job nocturne, aucun Sheet à lui
 
 
 def load_users() -> list[User]:
@@ -57,12 +60,29 @@ def open_api_allowed() -> bool:
     return os.environ.get("ALLOW_OPEN_API") == "1"
 
 
+# Code des tâches de nuit (GitHub Actions), décembre 2026 (audit) : avant, elles utilisaient le code administrateur, qui
+# ouvre tout le compte d'Enzo (portefeuille, budget, soldes, saisie d'opérations). Si un journal public le laissait fuiter,
+# tout devenait lisible. Le code robot n'ouvre que les routes du job nocturne (require_robot dans main.py). Au moins
+# 24 caractères : un code court serait devinable malgré la limite de 30 essais par heure.
+ROBOT_MIN_LENGTH = 24
+
+
+def robot() -> User | None:
+    token = os.environ.get("ROBOT_TOKEN") or ""
+    if len(token) < ROBOT_MIN_LENGTH:
+        return None
+    return User(name="Robot", token=token, sheet_id="", robot=True)
+
+
 def resolve(token: str | None) -> User | None:
     """Utilisateur correspondant au code d'accès (comparaison à temps constant)."""
     if not access_protected():
         return USERS[0] if open_api_allowed() else None
     if not token:
         return None
+    bot = robot()
+    if bot and secrets.compare_digest(token, bot.token):
+        return bot
     for user in admins():
         if user.token and secrets.compare_digest(token, user.token):
             return user

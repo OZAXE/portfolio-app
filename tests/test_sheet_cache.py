@@ -83,3 +83,37 @@ def test_quota_exceeded_is_retried(client):
     client.quota_errors = 9
     with pytest.raises(APIError):
         client.request("get", "https://sheets/v4/autre")
+
+
+ENZO = "https://sheets.googleapis.com/v4/spreadsheets/sheetEnzo123"
+PAUL = "https://sheets.googleapis.com/v4/spreadsheets/sheetPaul456"
+
+
+def test_ecriture_d_un_ami_ne_vide_que_son_sheet(client):
+    # Paul saisit une opération : les lectures d'Enzo restent en cache et sa Perf. n'est pas recalculée
+    client.request("get", f"{ENZO}/values/Opérations")
+    client.request("get", f"{PAUL}/values/Opérations")
+    enzo_gen, paul_gen = sheets.cache_generation("sheetEnzo123"), sheets.cache_generation("sheetPaul456")
+    client.request("post", f"{PAUL}/values/Opérations:append")
+    client.request("get", f"{ENZO}/values/Opérations")  # gardée : pas d'appel
+    client.request("get", f"{PAUL}/values/Opérations")  # relue
+    assert [(m, sheets.sheet_of(e)) for m, e in client.calls] == [
+        ("get", "sheetEnzo123"), ("get", "sheetPaul456"), ("post", "sheetPaul456"), ("get", "sheetPaul456")]
+    assert sheets.cache_generation("sheetEnzo123") == enzo_gen
+    assert sheets.cache_generation("sheetPaul456") != paul_gen
+
+
+def test_ecriture_hors_sheet_vide_tout(client):
+    # Une écriture Drive (copie du modèle, partage) ne dit pas quel Sheet elle touche : tout est oublié
+    client.request("get", f"{ENZO}/values/Titres")
+    before = sheets.cache_generation("sheetEnzo123")
+    client.request("post", "https://www.googleapis.com/drive/v3/files/abc/copy")
+    client.request("get", f"{ENZO}/values/Titres")
+    assert [m for m, _ in client.calls] == ["get", "post", "get"]
+    assert sheets.cache_generation("sheetEnzo123") != before
+
+
+def test_sheet_lu_dans_l_adresse():
+    assert sheets.sheet_of(f"{PAUL}:batchUpdate") == "sheetPaul456"
+    assert sheets.sheet_of(f"{PAUL}/values/R%C3%A9glages!A1") == "sheetPaul456"
+    assert sheets.sheet_of("https://www.googleapis.com/drive/v3/files/abc") is None
