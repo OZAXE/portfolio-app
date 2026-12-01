@@ -76,3 +76,11 @@ def test_les_taches_de_nuit_preferent_le_code_robot(monkeypatch):
     assert notify.robot_token() == "code-admin"  # secours tant que le secret n'est pas créé
     monkeypatch.setenv("ROBOT_ACCESS_TOKEN", ROBOT_CODE)
     assert notify.robot_token() == ROBOT_CODE
+
+
+def test_espace_colle_avec_le_code_robot_ignore(monkeypatch):
+    # Code collé dans Render avec un retour à la ligne (copié depuis un message) : reconnu quand même
+    monkeypatch.setenv("ROBOT_TOKEN", ROBOT_CODE + " \n")
+    monkeypatch.setattr(users, "USERS", [ADMIN])
+    monkeypatch.setattr(users, "members", lambda refresh=False: [])
+    assert users.resolve(ROBOT_CODE).robot

@@ -68,7 +68,9 @@ ROBOT_MIN_LENGTH = 24
 
 
 def robot() -> User | None:
-    token = os.environ.get("ROBOT_TOKEN") or ""
+    # Espaces et retours à la ligne retirés : un code copié depuis un message en garde souvent un, invisible dans Render
+    # (premier essai d'Enzo le 01/12/2026 refusé en 401)
+    token = "".join((os.environ.get("ROBOT_TOKEN") or "").split())
     if len(token) < ROBOT_MIN_LENGTH:
         return None
     return User(name="Robot", token=token, sheet_id="", robot=True)

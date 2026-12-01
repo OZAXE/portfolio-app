@@ -14,6 +14,7 @@ jobs:
           ROBOT: ${{ secrets.ROBOT_ACCESS_TOKEN }}
           ADMIN: ${{ secrets.APP_ACCESS_TOKEN }}
         run: |
+          ROBOT=$(printf '%s' "$ROBOT" | tr -d '[:space:]')  # espace collé avec le code : retiré, comme dans l'API
           TOKEN="${ROBOT:-$ADMIN}"
           if [ -z "$TOKEN" ]; then echo "Secrets ROBOT_ACCESS_TOKEN et APP_ACCESS_TOKEN vides"; exit 1; fi
           for i in $(seq 1 12); do curl -sf --max-time 60 https://portfolio-app-blvx.onrender.com/health >/dev/null && break; sleep 10; done

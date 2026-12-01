@@ -59,7 +59,8 @@ EVENT_TAGS = {"sous-évaluée": "moneybag", "baisse": "chart_with_downwards_tren
 def robot_token() -> str | None:
     """Code des tâches de nuit : ROBOT_ACCESS_TOKEN (limité à leurs routes, audit de décembre 2026), sinon l'ancien code
     administrateur APP_ACCESS_TOKEN, gardé en secours le temps de configurer le nouveau secret."""
-    return os.environ.get("ROBOT_ACCESS_TOKEN") or os.environ.get("APP_ACCESS_TOKEN")
+    token = "".join((os.environ.get("ROBOT_ACCESS_TOKEN") or "").split())  # espace collé avec le code : retiré
+    return token or os.environ.get("APP_ACCESS_TOKEN")
 
 
 def api_get(path: str, token: str):
