@@ -157,7 +157,7 @@ def _recent(hits: dict[str, list[float]], ip: str, window: float = 3600) -> int:
 
 
 # Chaque code d'accès correspond à un utilisateur et à son propre Google Sheet (voir users.py)
-def require_access(request: Request, x_access_token: str | None = Header(default=None)) -> User:
+def authenticate(request: Request, x_access_token: str | None = Header(default=None)) -> User:
     ip = client_ip(request)
     if _recent(_bad_codes, ip) >= BAD_CODE_LIMIT:
         raise HTTPException(status_code=429, detail="Trop de codes faux : réessaie dans une heure.")
@@ -169,9 +169,23 @@ def require_access(request: Request, x_access_token: str | None = Header(default
     return user
 
 
+def require_access(user: User = Depends(authenticate)) -> User:
+    """Un utilisateur et son Sheet. Le code robot n'en a pas : refusé partout sauf sur les routes du job nocturne."""
+    if user.robot:
+        raise HTTPException(status_code=403, detail="Code des tâches de nuit : réservé à leurs routes")
+    return user
+
+
 def require_admin(user: User = Depends(require_access)) -> User:
     if not user.admin:
         raise HTTPException(status_code=403, detail="Réservé à l'administrateur de l'appli")
+    return user
+
+
+def require_robot(user: User = Depends(authenticate)) -> User:
+    """Routes du job nocturne (screener/notify.py, snapshot.py, etf_fees.py, followed.py) : code robot ou administrateur."""
+    if not (user.robot or user.admin):
+        raise HTTPException(status_code=403, detail="Réservé aux tâches de nuit de l'appli")
     return user
 
 
@@ -182,7 +196,7 @@ def health():
 
 
 @app.get("/me")
-def me(user: User = Depends(require_access)):
+def me(user: User = Depends(authenticate)):  # aussi le code robot : check-token.yml vérifie qu'il est reconnu
     return {"name": user.name, "admin": user.admin, "briefs": bool(user.briefs_folder)}
 
 
@@ -617,7 +631,7 @@ def get_stats(benchmark: str = "world", stored: bool = False, user: User = Depen
         # Inutile quand le calcul est déjà en mémoire : le front le redemande aussitôt sans stored.
         return load_stats(user.sheet_id, benchmark) or {"stored_at": None, "result": None}
     # Recalculé après chaque opération saisie (génération du cache des Sheets) et chaque jour
-    key = (user.sheet_id, benchmark, sheets.cache_generation(), date.today())
+    key = (user.sheet_id, benchmark, sheets.cache_generation(user.sheet_id), date.today())
     cached = _stats_cache.get(key)
     if cached and time.monotonic() - cached[0] < PERFORMANCE_CACHE_SECONDS:
         return cached[1]
@@ -641,7 +655,7 @@ def get_index(user: User = Depends(require_access)):
     from . import sheets
     from .stats import index_summary
 
-    key = (user.sheet_id, sheets.cache_generation(), date.today())
+    key = (user.sheet_id, sheets.cache_generation(user.sheet_id), date.today())
     cached = _index_cache.get(key)
     # Gardé 10 min comme la variation du jour : le dernier point suit les cours de l'onglet Positions
     if cached and time.monotonic() - cached[0] < DAILY_CACHE_SECONDS:
@@ -668,7 +682,7 @@ def get_line(ticker: str, envelope: str, user: User = Depends(require_access)):
     if envelope.upper() not in ("PEA", "CTO"):
         raise HTTPException(status_code=400, detail="Enveloppe inconnue (PEA ou CTO)")
     # Gardé 10 min comme la variation du jour : la valeur actuelle suit les cours de l'onglet Positions
-    key = (user.sheet_id, ticker, envelope.upper(), sheets.cache_generation(), date.today())
+    key = (user.sheet_id, ticker, envelope.upper(), sheets.cache_generation(user.sheet_id), date.today())
     cached = _line_cache.get(key)
     if cached and time.monotonic() - cached[0] < DAILY_CACHE_SECONDS:
         return cached[1]
@@ -718,7 +732,7 @@ def get_daily(user: User = Depends(require_access)):
     from .daily import portfolio_daily
     from .sheets import cache_generation
 
-    key = (user.sheet_id, cache_generation())
+    key = (user.sheet_id, cache_generation(user.sheet_id))
     cached = _daily_cache.get(key)
     if cached and time.monotonic() - cached[0] < DAILY_CACHE_SECONDS:
         return cached[1]
@@ -967,7 +981,7 @@ def sync_budget(user: User = Depends(require_access)):
     return _operation_call(run)
 
 
-@app.post("/budget/sync-all", dependencies=[Depends(require_admin)])
+@app.post("/budget/sync-all", dependencies=[Depends(require_robot)])
 def sync_all_budgets():
     """Passage du matin et du soir (notify.py) : relevés de chaque utilisateur qui a configuré un dossier Drive. Réponse
     sans nom ni montant (journaux GitHub publics) : un compte par utilisateur, numéroté."""
@@ -1119,7 +1133,7 @@ def _target_user(name) -> User:
 
 # Réservé au job nocturne : notification de l'appli à un utilisateur (screener/notify.py, snapshot.py).
 # Envoyée d'ici et pas du job : la clé privée VAPID ne vit que sur Render
-@app.post("/notifications/send", dependencies=[Depends(require_admin)])
+@app.post("/notifications/send", dependencies=[Depends(require_robot)])
 def send_notification(payload: dict = Body(...)):
     from .push import send_push
 
@@ -1131,7 +1145,7 @@ def send_notification(payload: dict = Body(...)):
     return _push_or_error(lambda: send_push(target.sheet_id, title, message, url, payload.get("tag")))
 
 
-@app.post("/notifications/brief-sent", dependencies=[Depends(require_admin)])
+@app.post("/notifications/brief-sent", dependencies=[Depends(require_robot)])
 def brief_announced(payload: dict = Body(...)):
     from .notifications import set_setting
 
@@ -1167,7 +1181,7 @@ def _new_brief(u: User) -> dict | None:
 
 
 # Réservé au job nocturne (code du propriétaire) : de quoi calculer les alertes de chaque utilisateur
-@app.get("/notifications/users", dependencies=[Depends(require_admin)])
+@app.get("/notifications/users", dependencies=[Depends(require_robot)])
 def notification_users():
     from .notifications import get_topic, list_price_alerts
 
@@ -1230,14 +1244,14 @@ def signup_finish(request: Request, payload: dict = Body(...)):
 
 
 # Frais courants des ETF détenus : état privé du job nocturne (screener/etf_fees.py), jamais publié
-@app.get("/admin/etf-fees", dependencies=[Depends(require_admin)])
+@app.get("/admin/etf-fees", dependencies=[Depends(require_robot)])
 def get_etf_fees():
     from .etf_fees_store import read_fee_state
 
     return _sheet_call(read_fee_state)
 
 
-@app.post("/admin/etf-fees", dependencies=[Depends(require_admin)])
+@app.post("/admin/etf-fees", dependencies=[Depends(require_robot)])
 def save_etf_fees(payload: dict = Body(...)):
     from .etf_fees_store import write_fee_state
 
@@ -1260,7 +1274,7 @@ def post_history_rebuild(payload: dict = Body(default={}), user: User = Depends(
 
 
 # Relevé quotidien de l'onglet Historique de chaque utilisateur (job nocturne, code du propriétaire)
-@app.post("/history/snapshot", dependencies=[Depends(require_admin)])
+@app.post("/history/snapshot", dependencies=[Depends(require_robot)])
 def history_snapshot(day: str):
     from datetime import date
 
@@ -1283,7 +1297,7 @@ def history_snapshot(day: str):
 
 
 # Récap du samedi matin (screener/notify.py --morning) : semaine et année jusqu'au relevé du vendredi `day`
-@app.get("/notifications/weekly", dependencies=[Depends(require_admin)])
+@app.get("/notifications/weekly", dependencies=[Depends(require_robot)])
 def notification_weekly(day: str):
     from datetime import date
 
@@ -1304,7 +1318,7 @@ def notification_weekly(day: str):
     return result
 
 
-@app.post("/notifications/triggered", dependencies=[Depends(require_admin)])
+@app.post("/notifications/triggered", dependencies=[Depends(require_robot)])
 def mark_alerts_triggered(payload: dict = Body(...)):
     from datetime import date
 

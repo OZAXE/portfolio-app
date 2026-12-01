@@ -1,4 +1,4 @@
-# Vérifie que le secret APP_ACCESS_TOKEN est bien reconnu par l'API (n'affiche que le nom d'utilisateur :
+# Vérifie que le code des tâches de nuit (ROBOT_ACCESS_TOKEN, sinon APP_ACCESS_TOKEN) est bien reconnu par l'API (n'affiche que le nom d'utilisateur :
 # les logs d'un repo public sont visibles de tous, aucune donnée personnelle ne doit y apparaître)
 name: Vérifie le code d'accès
 
@@ -11,9 +11,11 @@ jobs:
     steps:
       - name: Appelle /me avec le secret
         env:
-          TOKEN: ${{ secrets.APP_ACCESS_TOKEN }}
+          ROBOT: ${{ secrets.ROBOT_ACCESS_TOKEN }}
+          ADMIN: ${{ secrets.APP_ACCESS_TOKEN }}
         run: |
-          if [ -z "$TOKEN" ]; then echo "Secret APP_ACCESS_TOKEN vide"; exit 1; fi
+          TOKEN="${ROBOT:-$ADMIN}"
+          if [ -z "$TOKEN" ]; then echo "Secrets ROBOT_ACCESS_TOKEN et APP_ACCESS_TOKEN vides"; exit 1; fi
           for i in $(seq 1 12); do curl -sf --max-time 60 https://portfolio-app-blvx.onrender.com/health >/dev/null && break; sleep 10; done
           code=$(curl -s -o me.json -w "%{http_code}" --max-time 60 -H "X-Access-Token: $TOKEN" https://portfolio-app-blvx.onrender.com/me)
           if [ "$code" != "200" ]; then echo "Code refusé par l'API (HTTP $code)"; exit 1; fi

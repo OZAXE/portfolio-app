@@ -132,20 +132,38 @@ def google_credentials(scopes: list[str]) -> Credentials:
 # Un chargement de page lance une dizaine d'appels en parallèle, qui rouvrent chacun le Sheet et relisent
 # les mêmes onglets. Les lectures identiques sont donc partagées pendant CACHE_SECONDS, une seule part
 # quand plusieurs arrivent en même temps, et toute écriture vide le cache (données toujours à jour).
+# Par Sheet depuis décembre 2026 (audit, budget ouvert aux amis) : avant, une opération saisie par un ami vidait les
+# lectures de tout le monde et faisait recalculer la Perf. de chacun (5 ans de cours Yahoo), alors que le quota est commun.
+# Une écriture qui ne vise pas un Sheet précis (Drive : copie, partage) vide encore tout, par prudence.
 CACHE_SECONDS = 30
 RETRY_WAITS = (5, 10, 20)  # quota dépassé : la limite est par minute, on patiente plutôt qu'échouer
-_cache: dict = {}
+SHEET_IN_URL = re.compile(r"/spreadsheets/([A-Za-z0-9_-]+)")
+_cache: dict = {}  # (adresse, paramètres) -> (instant, réponse) ; le Sheet se lit dans l'adresse
 _key_locks: dict = {}
 _cache_lock = threading.Lock()
-_generation = [0]
+_epoch = [0]  # écritures qui vident tout
+_generations: dict[str, int] = {}  # écritures par Sheet
 _neutral = threading.local()
 
 
-def clear_sheet_cache(bump: bool = True) -> None:
+def sheet_of(endpoint: str) -> str | None:
+    """Identifiant du Sheet visé par une adresse de l'API Sheets, None pour une autre API (Drive)."""
+    match = SHEET_IN_URL.search(str(endpoint))
+    return match.group(1) if match else None
+
+
+def clear_sheet_cache(bump: bool = True, sheet_id: str | None = None) -> None:
+    """Oublie les lectures gardées : celles d'un seul Sheet, ou toutes sans `sheet_id`."""
     with _cache_lock:
-        _cache.clear()
+        if sheet_id is None:
+            _cache.clear()
+            if bump:
+                _epoch[0] += 1
+            return
+        for key in [k for k in _cache if sheet_of(k[0]) == sheet_id]:
+            del _cache[key]
         if bump:
-            _generation[0] += 1
+            _generations[sheet_id] = _generations.get(sheet_id, 0) + 1
 
 
 @contextmanager
@@ -159,9 +177,13 @@ def neutral_writes():
         _neutral.on = False
 
 
-def cache_generation() -> int:
-    """Change à chaque écriture : clé des résultats calculés à partir des lectures en cache."""
-    return _generation[0]
+def cache_generation(sheet_id: str | None = None):
+    """Change à chaque écriture : clé des résultats calculés à partir des lectures en cache. Avec `sheet_id`, ne change
+    qu'aux écritures dans ce Sheet (ou à une écriture qui vide tout) ; sans, à toute écriture."""
+    with _cache_lock:
+        if sheet_id is None:
+            return _epoch[0] + sum(_generations.values())
+        return (_epoch[0], _generations.get(sheet_id, 0))
 
 
 class CachedHTTPClient(HTTPClient):
@@ -177,10 +199,10 @@ class CachedHTTPClient(HTTPClient):
     def request(self, method, endpoint, params=None, data=None, json=None, files=None, headers=None):
         kwargs = dict(params=params, data=data, json=json, files=files, headers=headers)
         if method.lower() != "get":
-            bump = not getattr(_neutral, "on", False)
-            clear_sheet_cache(bump)
+            bump, target = not getattr(_neutral, "on", False), sheet_of(endpoint)
+            clear_sheet_cache(bump, target)
             response = self._send(method, endpoint, **kwargs)
-            clear_sheet_cache(bump)
+            clear_sheet_cache(bump, target)
             return response
         key = (endpoint, repr(sorted(params.items()) if isinstance(params, dict) else params))
         with _cache_lock:

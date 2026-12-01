@@ -20,7 +20,7 @@ from zoneinfo import ZoneInfo
 import requests
 
 from night_report import add_detail
-from notify import API_URL, api_get, market_day  # noqa: F401 (market_day : aussi lu par les tests)
+from notify import API_URL, api_get, market_day, robot_token  # noqa: F401 (market_day : aussi lu par les tests)
 
 log = logging.getLogger("snapshot")
 
@@ -31,9 +31,9 @@ def main():
     parser.add_argument("--day", help="jour du relevé (AAAA-MM-JJ), par défaut le dernier jour de bourse")
     args = parser.parse_args()
 
-    token = os.environ.get("APP_ACCESS_TOKEN")
+    token = robot_token()
     if not token:
-        log.info("secret APP_ACCESS_TOKEN absent : pas de relevé")
+        log.info("secrets ROBOT_ACCESS_TOKEN et APP_ACCESS_TOKEN absents : pas de relevé")
         return
     day = date.fromisoformat(args.day) if args.day else market_day(datetime.now(ZoneInfo("Europe/Paris")))
     if day is None:

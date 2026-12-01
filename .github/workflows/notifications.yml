@@ -68,7 +68,8 @@ jobs:
       - name: Envoie les notifications
         if: steps.deja.outputs.skip != '1'
         env:
-          APP_ACCESS_TOKEN: ${{ secrets.APP_ACCESS_TOKEN }}
+          ROBOT_ACCESS_TOKEN: ${{ secrets.ROBOT_ACCESS_TOKEN }}  # code robot (audit de décembre 2026)
+          APP_ACCESS_TOKEN: ${{ secrets.APP_ACCESS_TOKEN }}  # ancien code administrateur, en secours tant que le robot n'est pas configuré
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
         run: |
           if [ "$PASSAGE" = "soir" ]; then

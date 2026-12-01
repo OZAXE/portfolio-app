@@ -795,6 +795,14 @@ TestClient par `page.route`. Créer le contexte avec `service_workers="block"`, 
   courbes et fondamentaux plafonnés (`_remember`) ; ticker de `/news` validé ; Chart.js chargé avec son empreinte SRI
   (`chart.umd.js` du paquet npm : `chart.umd.min.js` est fabriqué par jsDelivr et pourrait changer), tout nouveau script
   externe doit en avoir une (`tests/test_garde_fous.py`) ; pypdf 6.21.4 (18 failles connues en 6.19.0).
+  Suite validée par Enzo le jour même : **cache des lectures et génération par Sheet** (`sheets.sheet_of`, lu dans l'adresse
+  de l'API ; `cache_generation(sheet_id)` dans les clés de Perf., indice, ligne, variation du jour et `read_ledger`) : avant,
+  une saisie d'un ami vidait les lectures de tous et relançait la Perf. de chacun ; une écriture Drive (sans Sheet) vide
+  encore tout. **Code robot** (`ROBOT_TOKEN` sur Render, secret `ROBOT_ACCESS_TOKEN` sur GitHub, au moins 24 caractères,
+  procédure `docs/code-robot.md`) : routes du job nocturne en `require_robot` (robot ou admin), `require_access` le refuse
+  partout ailleurs, `/me` l'accepte (check-token.yml) ; scripts par `notify.robot_token()` avec repli sur
+  `APP_ACCESS_TOKEN`. `/admin/sheet/setup` reste admin (une migration lit un autre Sheet). Toute nouvelle route appelée par
+  un job de nuit passe en `require_robot`.
 
 ## Pistes non faites
 

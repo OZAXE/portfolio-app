@@ -17,7 +17,7 @@ import os
 from datetime import date, timedelta
 from pathlib import Path
 
-from notify import api_get, api_post
+from notify import api_get, api_post, robot_token
 
 REFRESH_DAYS = 30
 
@@ -43,9 +43,9 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--data-dir", default="data")
     args = parser.parse_args()
-    token = os.environ.get("APP_ACCESS_TOKEN")
+    token = robot_token()
     if not token:
-        log.info("secret APP_ACCESS_TOKEN absent : frais des ETF non mis à jour")
+        log.info("secrets ROBOT_ACCESS_TOKEN et APP_ACCESS_TOKEN absents : frais des ETF non mis à jour")
         return
 
     # Ancien fichier public : supprimé de la branche screener-data

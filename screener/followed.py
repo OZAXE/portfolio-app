@@ -74,7 +74,8 @@ def previous_entries(previous: dict[str, dict], universe: set[str]) -> list[dict
 
 
 def load_followed(previous: dict[str, dict], universe: set[str]) -> list[dict]:
-    token = os.environ.get("APP_ACCESS_TOKEN")
+    # Comme notify.robot_token (importé seulement au besoin, comme api_get) : code robot, sinon l'ancien code administrateur
+    token = os.environ.get("ROBOT_ACCESS_TOKEN") or os.environ.get("APP_ACCESS_TOKEN")
     if token:
         try:
             from notify import api_get
