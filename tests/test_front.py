@@ -222,9 +222,29 @@ def test_parcours_des_cinq_onglets_sans_erreur(app_page):
         page.wait_for_selector(f'.spage[data-page="{name}"]:not([hidden])')
         if name == "patrimoine":
             savings = page.inner_text("#savings")
-            assert "Livret Jeune" in savings and "remplacé par le relevé" in savings and "Patrimoine total" in savings
+            assert "Livret Jeune" in savings and "remplacé par ce solde" in savings and "Patrimoine total" in savings
+            assert "mis à jour il y a 2 jours" in savings
         page.go_back()
         page.wait_for_selector("#settings-home:not([hidden])")
+
+    # Plus > Soldes : comptes du relevé du CA et comptes par défaut ; un solde tapé remplace le relevé (plus récent),
+    # la variation se lit face au relevé ; la carte ticket resto n'entre pas dans le patrimoine
+    page.click('#settings-home [data-spage="soldes"]')
+    page.wait_for_selector("#balances .bal-row")
+    balances_text = page.inner_text("#balances")
+    assert "relevé CA" in balances_text and "Carte ticket resto" in balances_text and "pas encore de solde" in balances_text
+    page.fill('#balances [data-bal="Livret A"] [data-bal-input]', "1200")
+    page.click('#balances [data-bal="Livret A"] [data-bal-save]')
+    page.wait_for_function("document.querySelector('#balances [data-bal=\"Livret A\"]').textContent.includes('mis à jour aujourd')")
+    livret_a = page.inner_text('#balances [data-bal="Livret A"]')
+    assert "1 200,00" in livret_a.replace("\u202f", " ") and "+200,00" in livret_a and "saisi" in livret_a
+    page.fill('#balances [data-bal="Carte ticket resto"] [data-bal-input]', "84,20")
+    page.press('#balances [data-bal="Carte ticket resto"] [data-bal-input]', "Enter")
+    page.wait_for_function("document.querySelector('#balances [data-bal=\"Carte ticket resto\"]').textContent.includes('84,20')")
+    page.go_back()
+    page.wait_for_selector("#settings-home:not([hidden])")
+    # Patrimoine : 6 346,80 + 1 200 + 1 500 + 400 = 9 446,80 € (la carte ticket resto n'y est pas)
+    assert "9 446,80" in page.inner_text("#home-patrimony").replace("\u202f", " ")
 
     # Plus > Notifications : le bouton d'activation apparaît quand le serveur a sa clé VAPID (Chromium a PushManager)
     # Chromium sans écran répond toujours « denied » : on simule un téléphone qui n'a pas encore été interrogé
@@ -273,6 +293,64 @@ def test_parcours_des_cinq_onglets_sans_erreur(app_page):
     status = page.inner_text("#budget .bud-status")
     assert "3 objectifs manqués" in status and "Bouffe" in status and "120 %" in status  # 180 / 150
     assert "180 € / 150 €" in page.inner_text('#budget [data-bud-block="needs"] .bud-goal-body').replace("\u202f", " ").replace("\xa0", " ")
+    # Bloc Épargne : répartition visée livret / investissement et versements réels
+    page.click('#budget [data-bud-block="save"] summary')
+    save_block = page.inner_text('#budget [data-bud-block="save"] .bud-goal-body')
+    assert "Visé : livret" in save_block and "Visé : investissement" in save_block and "Versé : investissement" in save_block
+    # Tickets resto (plafond Bouffe qui contient Courses) : informatif, 180 € carte + 120 € tickets = 300 €
+    page.fill("#budget [data-plan-voucher]", "120")
+    page.locator("#budget [data-plan-voucher]").blur()
+    page.wait_for_function("/Alimentation totale/.test(document.querySelector('#budget .bud-voucher').textContent)")
+    assert "= 300" in page.inner_text("#budget .bud-voucher")
+    assert "48 %" in page.inner_text('#budget [data-bud-block="needs"]')  # besoins inchangés
+    # Matelas : Livret A 1 200 + Livret Jeune 1 500 = 2 700 €. Changement daté par défaut retiré (dépend du jour),
+    # besoins 720 + 380 de test = 1 100 €/mois -> 2 700 / 1 100 = 2,45 mois, cible 3 mois = 3 300 €.
+    # Objectif 50 % de 1 500 € x 70 % = 525 €/mois : 3 225 puis 3 750 -> 2 mois. Réel : (720 - 380) x 70 % = 238 €/mois
+    # : 2 938, 3 176, 3 414 -> 3 mois.
+    assert "de besoins couverts" in page.inner_text("#budget .bud-cushion")
+    page.click('#budget [data-bud-block="stress"] summary')
+    page.click("#budget [data-plan-change-del]")
+    page.wait_for_function("!document.querySelector('#budget [data-plan-change]')")
+    page.fill('#budget [data-plan="extra_needs"]', "380")
+    page.locator('#budget [data-plan="extra_needs"]').blur()
+    page.wait_for_function("document.querySelector('#budget .bud-cushion').textContent.includes('2,5 mois')")
+    cushion = page.inner_text("#budget .bud-cushion")
+    assert "test de résistance" in cushion and "dans 2 mois" in cushion and "dans 3 mois" in cushion
+    # Investissement : 750 x 30 % = 225 €/mois, sous un minimum de 300 € par ordre -> cumuler 2 mois
+    page.click('#budget [data-bud-block="plan"] summary')
+    page.fill('#budget [data-plan="order_min"]', "300")
+    page.locator('#budget [data-plan="order_min"]').blur()
+    page.wait_for_function("document.querySelector('#budget .bud-cushion').textContent.includes('tous les 2 mois')")
+    # Mois de référence : un mois exclu sort de la moyenne (le plan est gardé côté serveur)
+    page.click("#budget [data-plan-exclude] >> nth=-1")
+    page.wait_for_selector("#budget .bud-chip.off")
+    # Calculs purs (valeurs d'Enzo, à la main) : 3 023,76 € de livrets, 1 600 € de besoins, 20 % de 2 517 € épargnés
+    # dont 70 % pour le livret = 352,38 €/mois. Cible 3 mois = 4 800 €, 3 930 € dès avril (−290 €) : 3 376,14 ;
+    # 3 728,52 ; 4 080,90 ; 4 433,28 ; 4 785,66 en avril >= 3 930 -> avril, 5 mois. Sans la baisse : 5 138,04 en mai.
+    calc = page.evaluate("""() => {
+      const base = { ...PLAN_DEFAULT, changes: [{ from: "2027-04", target: "needs", amount: -290 }] };
+      const save = () => 2517 * 0.20;
+      return {
+        april: projectCushion({ balance: 3023.76, start: "2026-12", needs: 1600, plan: base, refEnd: "2026-11", monthlySave: save }),
+        may: projectCushion({ balance: 3023.76, start: "2026-12", needs: 1600, plan: { ...base, changes: [] }, refEnd: "2026-11", monthlySave: save }),
+        full: projectCushion({ balance: 5000, start: "2026-12", needs: 1600, plan: base, refEnd: "2026-11", monthlySave: save }),
+        never: projectCushion({ balance: 0, start: "2026-12", needs: 1600, plan: base, refEnd: "2026-11", monthlySave: () => 0 }),
+        covered: cushionCovered(3023.76, 1600),
+        order: etfOrderPlan(2517 * 0.20 * 0.30, 200), noOrder: etfOrderPlan(279, 200),
+        shift: planShift({ ...base, stress: { extra_needs: 138, drop_income: true, income_amount: 380 } }, "2027-04", "2026-11"),
+        before: planShift({ ...base, changes: [{ from: "2026-10", target: "needs", amount: -290 }] }, "2026-12", "2026-11"),
+        shares: [livretShare({ ...base, phases: [{ from: "2000-01", livret: 70 }, { from: "2027-04", livret: 50 }] }, "2027-05", false),
+                 livretShare(base, "2027-05", true), livretShare({ ...base, after_cushion: null }, "2027-05", true)],
+      };
+    }""")
+    assert calc["april"] == {"already": False, "key": "2027-04", "months": 5}
+    assert calc["may"] == {"already": False, "key": "2027-05", "months": 6}
+    assert calc["full"]["already"] is True and calc["never"]["key"] is None
+    assert round(calc["covered"], 2) == 1.89  # 3 023,76 / 1 600
+    assert calc["order"]["every"] == 2 and round(calc["order"]["amount"], 2) == 302.04 and calc["noOrder"] is None  # 151,02 x 2
+    assert calc["shift"] == {"needs": -152, "revenue": -380}  # +138 − 290 de besoins, −380 de revenus
+    assert calc["before"] == {"needs": 0, "revenue": 0}  # baisse d'octobre déjà dans les moyennes
+    assert calc["shares"] == [50, 0, 70]
     page.click("#budget details.bud-cat >> nth=0")
     page.click("#budget [data-bud-ops] >> nth=0")
     assert "Agence Immo" in page.inner_text("#budget .bud-ops >> nth=0")
