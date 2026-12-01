@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parent.parent
 FRONT = ROOT / "frontend"
 SCREENER_SAMPLE = Path(__file__).parent / "fixtures" / "screener_sample.json"
 API_HOST = "portfolio-app-blvx.onrender.com"
-CHART_JS_URL = "https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"  # celle de index.html
+CHART_JS_URL = "https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.js"  # celle de index.html (empreinte SRI vérifiée par le navigateur)
 
 # Cours simulés (dernier cours, devise, taux en euros) des trois titres du faux portefeuille
 PRICES = {"AI.PA": (180.0, "EUR", 1.0), "AAPL": (230.0, "USD", 0.86), "MC.PA": (600.0, "EUR", 1.0)}
@@ -367,7 +367,7 @@ def route_all(page, client, api_calls: list, chart: bytes):
                                  headers={"content-type": r.headers.get("content-type", "application/json"),
                                           "access-control-allow-origin": "*"})
         if "chart.umd" in url:
-            return route.fulfill(body=chart, content_type="application/javascript")
+            return route.fulfill(body=chart, content_type="application/javascript", headers={"access-control-allow-origin": "*"})
         if url.endswith("screener-data/screener.json"):
             return route.fulfill(body=screener, content_type="application/json", headers={"access-control-allow-origin": "*"})
         if url.startswith("http://127.0.0.1"):

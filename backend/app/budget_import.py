@@ -38,6 +38,11 @@ SEED_FILE = "regles_budget.json"  # règles de départ (migration depuis le PC),
 XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 GOOGLE_SHEET = "application/vnd.google-apps.spreadsheet"  # export converti par Drive à l'envoi depuis le téléphone
 MAX_FILES_PER_SYNC = 20
+# Un relevé du CA sur un an pèse ~60 Ko : au-delà de 5 Mo, ce n'est pas un relevé, et le télécharger en mémoire pourrait
+# faire tomber le serveur (512 Mo pour tous). Un Google Sheet natif n'a pas de taille : contrôlé après l'export (que Google
+# limite de toute façon à 10 Mo).
+MAX_EXPORT_BYTES = 5_000_000
+TOO_BIG = "fichier trop volumineux (5 Mo au plus) : exporte une période plus courte"
 MAX_REMEMBERED = 300
 FOLDER_ID = re.compile(r"^[A-Za-z0-9_-]{10,100}$")
 
@@ -103,7 +108,7 @@ def drive_files(folder: str) -> list[dict]:
     files, token = [], None
     while True:
         params = {"q": f"'{folder}' in parents and trashed = false",
-                  "fields": "nextPageToken, files(id, name, mimeType, modifiedTime)", "pageSize": 200, "orderBy": "createdTime"}
+                  "fields": "nextPageToken, files(id, name, mimeType, modifiedTime, size)", "pageSize": 200, "orderBy": "createdTime"}
         if token:
             params["pageToken"] = token
         data = _get(DRIVE_API, **params).json()
@@ -123,9 +128,15 @@ def is_excel(f: dict) -> bool:
 
 
 def download(f: dict) -> bytes:
+    if int(f.get("size") or 0) > MAX_EXPORT_BYTES:  # refusé avant d'être téléchargé
+        raise ValueError(TOO_BIG)
     if f.get("mimeType") == GOOGLE_SHEET:
-        return _get(f"{DRIVE_API}/{f['id']}/export", mimeType=XLSX).content
-    return _get(f"{DRIVE_API}/{f['id']}", alt="media").content
+        content = _get(f"{DRIVE_API}/{f['id']}/export", mimeType=XLSX).content
+    else:
+        content = _get(f"{DRIVE_API}/{f['id']}", alt="media").content
+    if len(content) > MAX_EXPORT_BYTES:
+        raise ValueError(TOO_BIG)
+    return content
 
 
 # --- Règles (onglet « Règles budget ») ---

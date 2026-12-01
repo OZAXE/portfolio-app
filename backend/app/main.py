@@ -205,6 +205,7 @@ def get_portfolio(user: User = Depends(require_access)):
 FINANCIALS_CACHE_SECONDS = 3 * 3600
 ANALYSIS_WORKERS = 4  # requêtes Yahoo en parallèle (davantage déclenche leur limite de débit)
 _financials_cache: dict[str, tuple[float, object]] = {}
+FINANCIALS_CACHE_MAX = 500  # fondamentaux d'une action : quelques Ko, plafond contre un remplissage de la mémoire
 
 
 def cached_financials(ticker: str):
@@ -214,7 +215,7 @@ def cached_financials(ticker: str):
         return copy.deepcopy(cached[1])
     cf = fetch_company_financials(ticker)
     if not cf.raw_error:
-        _financials_cache[key] = (time.monotonic(), copy.deepcopy(cf))
+        _remember(_financials_cache, key, (time.monotonic(), copy.deepcopy(cf)), FINANCIALS_CACHE_MAX)
     return cf
 
 
@@ -1373,6 +1374,18 @@ def get_position_chart(ticker: str, user: User = Depends(require_access)):
 # ouverture de la fiche. Gardée 6 h ; les échecs (ticker inconnu, Yahoo muet) ne sont pas gardés
 PRICES_CACHE_SECONDS = 6 * 3600
 _prices_cache: dict[str, tuple[float, dict]] = {}
+# Une courbe de 10 ans (plus le mensuel d'avant) pèse plusieurs centaines de Ko en mémoire : sans plafond, quelqu'un qui
+# ouvrirait des centaines de fiches (ou un script avec un code d'accès) remplirait les 512 Mo du serveur gratuit, partagés
+# par tous les utilisateurs. 150 courbes couvrent largement les positions et watchlists de tout le monde.
+PRICES_CACHE_MAX = 150
+
+
+def _remember(cache: dict, key, value, limit: int) -> None:
+    """Range une entrée dans un cache en mémoire en retirant d'abord les plus anciennes au-delà de `limit`."""
+    cache.pop(key, None)  # remise en dernière position (la plus récente)
+    while len(cache) >= limit:
+        cache.pop(next(iter(cache)))
+    cache[key] = value
 
 
 # --- Actualités d'une action (Google Actualités, sinon Yahoo), gardées 1 h ---
@@ -1384,7 +1397,7 @@ _news_cache: dict[tuple[str, str], tuple[float, dict]] = {}
 def get_news(ticker: str, name: str = ""):
     from .news import fetch_news
 
-    key = (ticker.strip().upper(), name.strip())
+    key = (_checked_ticker(ticker), name.strip()[:100])  # comme /prices : pas n'importe quelle chaîne vers Google
     cached = _news_cache.get(key)
     if cached and time.monotonic() - cached[0] < NEWS_CACHE_SECONDS:
         return cached[1]
@@ -1410,5 +1423,5 @@ def get_prices(ticker: str):
         raise HTTPException(status_code=404, detail=str(e))
     except Exception as e:  # Yahoo injoignable ou réponse inattendue : la fiche reste utilisable sans courbe
         raise HTTPException(status_code=502, detail=f"Cours indisponibles : {e}")
-    _prices_cache[ticker] = (time.monotonic(), result)
+    _remember(_prices_cache, ticker, (time.monotonic(), result), PRICES_CACHE_MAX)
     return result
