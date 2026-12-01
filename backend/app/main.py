@@ -875,9 +875,11 @@ def delete_journal(ticker: str, user: User = Depends(require_access)):
     return _operation_call(lambda: delete_entry(user.sheet_id, _checked_ticker(ticker)))
 
 
-# --- Budget : comptes du mois envoyés par la tâche mensuelle d'Enzo (onglet Budget, budget.py), admin seulement ---
+# --- Budget : relevés du compte courant (onglet Budget de chaque Sheet, budget.py). Réservé à Enzo jusqu'en décembre 2026,
+# ouvert depuis à tous : chaque route ne lit et n'écrit que le Sheet du code d'accès, le dossier Drive est vérifié
+# (budget_import.check_owner). Seul l'ancien envoi d'outputs.xlsx depuis le PC d'Enzo reste administrateur. ---
 @app.get("/budget")
-def get_budget(user: User = Depends(require_admin)):
+def get_budget(user: User = Depends(require_access)):
     from .budget import read_budget
     from .budget_goals import read_goals
     from .budget_import import FOLDER_KEY, service_account_email
@@ -893,13 +895,13 @@ def get_budget(user: User = Depends(require_admin)):
         result = read_budget(user.sheet_id, cash)
         result["drive"] = {"folder": get_setting(user.sheet_id, FOLDER_KEY), "email": service_account_email()}
         result["goals"] = read_goals(user.sheet_id)
-        result["plan"] = read_plan(user.sheet_id)
+        result["plan"] = read_plan(user.sheet_id, owner=user.admin)
         return result
     return _sheet_call(build)
 
 
 @app.post("/budget/goals")
-def set_budget_goals(payload: dict = Body(...), user: User = Depends(require_admin)):
+def set_budget_goals(payload: dict = Body(...), user: User = Depends(require_access)):
     """Objectifs du budget en % des revenus (paliers datés, plafonds par catégorie, classement besoins / envies)."""
     from .budget_goals import save_goals
 
@@ -907,7 +909,7 @@ def set_budget_goals(payload: dict = Body(...), user: User = Depends(require_adm
 
 
 @app.post("/budget/folder")
-def set_budget_folder(payload: dict = Body(...), user: User = Depends(require_admin)):
+def set_budget_folder(payload: dict = Body(...), user: User = Depends(require_access)):
     """Dossier Drive où Enzo dépose les exports du Crédit Agricole (lien ou identifiant, vide pour l'oublier)."""
     from .budget_import import set_folder
 
@@ -943,15 +945,15 @@ def post_bank_accounts(payload: dict = Body(...), user: User = Depends(require_a
 
 
 @app.post("/budget/plan")
-def set_budget_plan(payload: dict = Body(...), user: User = Depends(require_admin)):
+def set_budget_plan(payload: dict = Body(...), user: User = Depends(require_access)):
     """Plan d'épargne : répartition livret / investissement, matelas, test de résistance, tickets resto (savings_plan.py)."""
     from .savings_plan import save_plan
 
-    return _operation_call(lambda: {"plan": save_plan(user.sheet_id, payload)})
+    return _operation_call(lambda: {"plan": save_plan(user.sheet_id, payload, owner=user.admin)})
 
 
 @app.post("/budget/sync")
-def sync_budget(user: User = Depends(require_admin)):
+def sync_budget(user: User = Depends(require_access)):
     """Lit les nouveaux relevés du dossier Drive (bouton de Plus > Budget, et notify.py matin et soir)."""
     from .briefs import DriveAccessError
     from .budget_import import sync
@@ -964,8 +966,28 @@ def sync_budget(user: User = Depends(require_admin)):
     return _operation_call(run)
 
 
+@app.post("/budget/sync-all", dependencies=[Depends(require_admin)])
+def sync_all_budgets():
+    """Passage du matin et du soir (notify.py) : relevés de chaque utilisateur qui a configuré un dossier Drive. Réponse
+    sans nom ni montant (journaux GitHub publics) : un compte par utilisateur, numéroté."""
+    from .budget_import import FOLDER_KEY, sync
+    from .notifications import get_setting
+
+    result = []
+    for u in users_config.all_users():
+        try:
+            if not get_setting(u.sheet_id, FOLDER_KEY):
+                continue
+            r = sync(u.sheet_id)
+            result.append({"files": len(r["files"]), "added": r["added"], "to_categorize": r["to_categorize"],
+                           "errors": len(r["errors"])})
+        except Exception:
+            result.append({"failed": True})
+    return {"users": result}
+
+
 @app.post("/budget/categorize")
-def categorize_budget(payload: dict = Body(...), user: User = Depends(require_admin)):
+def categorize_budget(payload: dict = Body(...), user: User = Depends(require_access)):
     from .budget_import import categorize_operation
 
     return _operation_call(lambda: categorize_operation(user.sheet_id, payload))

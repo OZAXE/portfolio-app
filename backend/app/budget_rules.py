@@ -28,7 +28,8 @@ TYPES = sorted(["Virement en votre faveur", "Virement émis", "Annul. opé. déb
                 "Avoir", "Remise de chèque", "Retrait", "Paiement de coupons"], key=len, reverse=True)
 DATE_RE = re.compile(r"\d{1,2}[-/]\d{1,2}([-/]\d{2,4})?")
 TRAILING_DATE = re.compile(r"\s+\d{1,2}/\d{1,2}$")  # « boulangerie du port 23/12 » -> « boulangerie du port »
-DATE_FORMATS = ("%d/%m/%Y", "%d/%m/%y", "%d-%m-%Y", "%Y-%m-%d", "%d.%m.%Y")
+DATE_FORMATS = ("%d/%m/%Y", "%d/%m/%y", "%d-%m-%Y", "%Y-%m-%d", "%d.%m.%Y", "%Y-%m-%d %H:%M:%S", "%Y-%m-%d %H:%M",
+                "%d/%m/%Y %H:%M:%S", "%d/%m/%Y %H:%M", "%Y/%m/%d")
 
 # Onglets d'outputs.xlsx -> catégorie affichée dans l'appli (envoyer_budget.py faisait la même conversion)
 DISPLAY = {"Restaurant-Bar": "Restaurant/Bar", "Sante": "Santé"}
@@ -53,6 +54,7 @@ class Line:
     label: str  # libellé brut, retours à la ligne compris (la clé ne lit que la première ligne)
     amount: float
     credit: bool
+    generic: bool = False  # lu par read_generic (autre banque que le CA) : clé du libellé par generic_key
 
 
 # --- Clé du libellé (reprise de update_suivi.py) ---
@@ -113,11 +115,33 @@ def clean_key(key: str) -> str:
     return TRAILING_DATE.sub("", _squash(key))
 
 
+# Préfixes et morceaux sans nom des libellés des autres banques (BoursoBank « CARTE 03/11/26 CARREFOUR CB*1234 »,
+# Société Générale « PRLV SEPA FREE MOBILE », « VIR INST RE ... »)
+GENERIC_PREFIX = re.compile(r"^(paiement par carte|achat cb|carte|cb|prlv sepa|prlv|prelevement|vir sepa inst|vir inst|"
+                            r"vir sepa|virement sepa|virement|vir|retrait dab|retrait|avoir)\b[\s:.-]*", re.IGNORECASE)
+GENERIC_JUNK = re.compile(r"\bcb\*?\s?\d+|\bx\d{3,}|\*\d{3,}|\d{4,}|\b\d{1,2}[/.-]\d{1,2}([/.-]\d{2,4})?\b", re.IGNORECASE)
+
+
+def generic_key(label: str) -> str:
+    """Clé d'un libellé d'une autre banque : sans le type d'opération, les dates ni les numéros de carte, pour qu'une
+    règle « Toujours ainsi » reconnaisse le même commerçant tous les mois.
+    « CARTE 03/11/26 CARREFOUR CB*1234 » -> « carrefour » ; « PRLV SEPA FREE MOBILE » -> « free mobile »."""
+    text = label.split("\n")[0].strip()
+    for _ in range(2):  # « VIR SEPA » puis « CARTE » derrière un premier préfixe
+        text = GENERIC_PREFIX.sub("", text).strip()
+    text = _squash(GENERIC_JUNK.sub(" ", text)).strip(" -:.*")
+    return text[:40].strip() or extract_key(label)
+
+
+def line_key(line: "Line") -> str:
+    return generic_key(line.label) if line.generic else extract_key(line.label)
+
+
 # --- Catégorie ---
 
 def categorize(line: Line, exact: dict[str, Rule], patterns: list[tuple[re.Pattern, Rule]]) -> tuple[str, str] | None:
     """(catégorie, sous-catégorie), ou None si aucune règle ne reconnaît l'opération."""
-    rule = exact.get(extract_key(line.label))
+    rule = exact.get(line_key(line))
     if rule is None:
         rule = next((r for regex, r in patterns if regex.search(line.label)), None)
     if rule is None:
@@ -217,15 +241,135 @@ def read_export(rows) -> list[Line]:
 
 
 def read_export_file(content: bytes) -> list[Line]:
+    """Export Excel (CA d'abord, sinon colonnes reconnues par read_generic) ou fichier CSV de n'importe quelle banque."""
     import io
 
+    if not content.startswith(b"PK"):  # un .xlsx est une archive zip ; le reste est lu comme du texte CSV
+        return read_generic(csv_rows(content))
     import openpyxl
 
     book = openpyxl.load_workbook(io.BytesIO(content), read_only=True, data_only=True)
     try:
-        return read_export(book.worksheets[0].iter_rows(values_only=True))
+        rows = list(book.worksheets[0].iter_rows(values_only=True))
     finally:
         book.close()
+    try:
+        return read_export(rows)
+    except ValueError:
+        return read_generic(rows)
+
+
+# --- Lecture d'un relevé d'une autre banque (décembre 2026 : budget ouvert aux amis) ---
+
+def csv_rows(content: bytes) -> list[list[str]]:
+    """Lignes d'un CSV : UTF-8 (avec ou sans BOM) sinon Windows-1252 (exports français à accents), séparateur deviné
+    parmi ; , et tabulation (le plus fréquent sur les premières lignes)."""
+    import csv
+    import io
+
+    try:
+        text = content.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        text = content.decode("cp1252", errors="replace")
+    head = text.splitlines()[:30]
+    delimiter = max(";,\t", key=lambda d: sum(line.count(d) for line in head))
+    return [row for row in csv.reader(io.StringIO(text), delimiter=delimiter)]
+
+
+def _norm(value) -> str:
+    """« Date de l'opération » -> « datedeloperation », « Montant (EUR) » -> « montanteur »."""
+    import unicodedata
+
+    text = unicodedata.normalize("NFKD", str(value or "")).encode("ascii", "ignore").decode().lower()
+    return re.sub(r"[^a-z0-9]", "", text)
+
+
+# Noms de colonnes vus dans les exports (BoursoBank, Société Générale, BNP, Fortuneo, Revolut, N26...), par priorité
+DATE_COLUMNS = ("dateoperation", "datedeloperation", "dateop", "date", "bookingdate", "completeddate", "starteddate",
+                "datecomptable", "datedecomptabilisation", "datevaleur", "datedevaleur", "valuedate")
+LABEL_COLUMNS = ("libelle", "libelleoperation", "libelledeloperation", "label", "description", "intitule", "payee",
+                 "beneficiaire", "merchant", "partnername", "nomdutiers", "detaildelecriture", "detail", "operation",
+                 "communication", "motif")
+AMOUNT_COLUMNS = ("montant", "montantoperation", "montantdeloperation", "montanteur", "montanteuros", "amount",
+                  "amounteur", "somme", "valeur")
+SKIPPED_STATES = ("reverted", "pending", "declined", "failed", "annule", "enattente", "refuse")
+
+
+def _column(names: list[str], choices: tuple[str, ...], contains: tuple[str, ...] = ()) -> int | None:
+    for choice in choices:
+        if choice in names:
+            return names.index(choice)
+    return next((i for i, n in enumerate(names) if n and any(c in n for c in contains)), None)
+
+
+def generic_columns(row) -> dict | None:
+    """Rôle des colonnes d'une ligne d'en-tête, ou None si ce n'en est pas une (date, libellé et montant, ou débit
+    et crédit séparés, sont obligatoires)."""
+    names = [_norm(v) for v in row]
+    cols = {"date": _column(names, DATE_COLUMNS, ("date",)),
+            "label": _column(names, LABEL_COLUMNS, ("libell", "descri")),
+            "amount": _column(names, AMOUNT_COLUMNS, ("montant", "amount")),
+            "debit": _column(names, ("debit", "debiteuros", "debiteur"), ("debit",)),
+            "credit": _column(names, ("credit", "crediteuros", "crediteur"), ("credit",)),
+            "fee": _column(names, ("fee", "fees", "frais")),
+            "state": _column(names, ("state", "statut", "etat", "status"))}
+    if cols["date"] is None or cols["label"] is None or cols["date"] == cols["label"]:
+        return None
+    if cols["amount"] is None and (cols["debit"] is None or cols["credit"] is None):
+        return None
+    return cols
+
+
+def read_generic(rows) -> list[Line]:
+    """Opérations d'un relevé d'une banque quelconque : une ligne d'en-tête (cherchée dans les 40 premières) avec une
+    date, un libellé et un montant signé (« -12,50 ») ou des colonnes Débit / Crédit. Les lignes annulées ou en attente
+    (colonne State de Revolut) et les montants nuls sont ignorés ; les frais d'une colonne Fee sont ajoutés."""
+    rows = [list(r) for r in rows]
+    found = next(((i, c) for i, row in enumerate(rows[:40]) if (c := generic_columns(row))), None)
+    if found is None:
+        raise ValueError("colonnes Date / Libellé / Montant introuvables : exporte le relevé en CSV ou en Excel depuis ta banque")
+    start, cols = found
+
+    def cell(row, role):
+        i = cols[role]
+        return row[i] if i is not None and i < len(row) else None
+    lines = []
+    for row in rows[start + 1:]:
+        day, label = parse_date(cell(row, "date")), " ".join(str(cell(row, "label") or "").split())
+        if day is None or not label:
+            continue
+        if cols["state"] is not None and _norm(cell(row, "state")) in SKIPPED_STATES:
+            continue
+        if cols["amount"] is not None:
+            signed = parse_amount(cell(row, "amount"))
+        else:
+            debit, credit = parse_amount(cell(row, "debit")), parse_amount(cell(row, "credit"))
+            signed = credit if credit else (-abs(debit) if debit else None)
+        if signed is None or signed == 0:
+            continue
+        signed -= abs(parse_amount(cell(row, "fee")) or 0)
+        lines.append(Line(day, label, round(abs(signed), 2), signed > 0, generic=True))
+    return lines
+
+
+# Règles de départ d'un nouvel utilisateur (aucune règle à lui) : les enseignes les plus courantes, pour que le premier
+# mois ne soit pas entièrement « À catégoriser ». Modifiables dans l'onglet « Règles budget » de son Sheet ; ses règles
+# « Toujours ainsi » (exactes) passent avant ces motifs.
+DEFAULT_RULES = [
+    Rule("motif", r"\b(salaire|paie|remuneration)\b", "Revenus", "Salaire"),
+    Rule("motif", r"\b(caf|apl)\b", "Revenus", "Aides"),
+    Rule("motif", r"\b(carrefour|leclerc|auchan|lidl|aldi|intermarche|monoprix|franprix|super u|hyper u|casino|picard|"
+                  r"biocoop|naturalia|grand frais|netto|cora)\b", "Courses", ""),
+    Rule("motif", r"\b(uber ?eats|deliveroo|just ?eat|mcdo|mc donald|mcdonald|burger king|kfc|starbucks|restaurant|"
+                  r"brasserie|pizz)", "Restaurant/Bar", ""),
+    Rule("motif", r"\b(sncf|ouigo|trainline|ratp|navigo|uber|bolt|blablacar|tcl|tisseo|transdev|keolis|lime)\b", "Transport", ""),
+    Rule("motif", r"\b(esso|shell|avia|station|carburant|peage|vinci autoroutes|sanef|aprr|indigo|parking)\b", "Voiture", ""),
+    Rule("motif", r"\b(loyer|edf|engie|eau de|veolia|assurance habitation)\b", "Logement", ""),
+    Rule("motif", r"\b(pharmacie|doctolib|medecin|dentiste|mutuelle|ameli|cpam)\b", "Santé", ""),
+    Rule("motif", r"\b(netflix|spotify|deezer|disney|prime video|amazon prime|canal\+?|youtube|apple\.com|icloud|"
+                  r"free mobile|sfr|bouygues|sosh|orange)\b", "Abonnements", ""),
+    Rule("motif", r"\b(amazon|fnac|darty|decathlon|zara|h ?& ?m|ikea|leroy merlin|vinted|shein)\b", "Shopping", ""),
+]
 
 
 # --- Dédoublonnage ---

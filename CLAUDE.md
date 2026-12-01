@@ -642,6 +642,27 @@ Pour voir le front sans backend : servir `frontend/` (`python -m http.server`) e
   historique. **Pas de rappel ni de notification** (choix d'Enzo) : seulement « mis à jour il y a n jours » (`daysAgo`),
   aussi sur l'Accueil et Épargne et patrimoine (l'ancien « dépose un relevé plus récent » en rouge a disparu).
 
+- **Budget ouvert aux amis (décembre 2026, demande d'Enzo).** Toutes les routes `/budget*` passent de `require_admin` à
+  `require_access` (chacune ne touche que le Sheet du code d'accès) ; restent administrateur `/budget/import` (ancien envoi
+  d'`outputs.xlsx`) et `/budget/sync-all` (passage matin et soir de `notify.py` sur chaque utilisateur qui a un dossier,
+  journal numéroté sans nom). Entrée Plus > Budget affichée pour tous. Garde-fous :
+  - **dossier vérifié** (`budget_import.check_owner`) : le dossier doit avoir un propriétaire commun avec le Sheet (Drive
+    `owners.permissionId`), sinon le lien du dossier d'Enzo suffirait à un ami pour importer ses relevés. Drive partagé
+    (sans propriétaire) refusé. Vérifié seulement à l'enregistrement du lien (le dossier d'Enzo, déjà réglé, n'est pas revérifié) ;
+  - **toutes les banques** (`budget_rules.read_generic`) : CSV (UTF-8 ou Windows-1252, séparateur deviné) ou Excel autre que
+    le CA ; ligne d'en-tête cherchée dans les 40 premières, colonnes reconnues par nom normalisé (`DATE_COLUMNS`,
+    `LABEL_COLUMNS`, `AMOUNT_COLUMNS`, ou Débit / Crédit ; State de Revolut, Fee ajouté). L'export Excel du CA passe
+    toujours d'abord par `read_export`. Clé des libellés des autres banques par `generic_key` (sans préfixe CARTE / PRLV
+    SEPA, dates ni numéros de carte : « CARTE 03/11/26 CARREFOUR CB*1234 » -> « carrefour »), `Line.generic`, `line_key` ;
+    formats testés sur des extraits au format BoursoBank, Société Générale, Fortuneo, Revolut, à confirmer sur de vrais fichiers ;
+  - **règles de départ** (`DEFAULT_RULES`, enseignes courantes) écrites dans l'onglet « Règles budget » d'un nouvel
+    utilisateur sans `regles_budget.json` ; Enzo a déjà son onglet, inchangé ;
+  - **plan d'épargne neutre** : `savings_plan.OWNER_DEFAULTS` (fin de loyer en avril 2027, revenu de 380 €) seulement pour
+    l'administrateur (`owner=user.admin`) ; les autres partent sans ajustement ;
+  - soldes des comptes (`bank_balances`) lus seulement dans les fichiers Excel (le CSV n'en a pas).
+  Point de confiance dit à Enzo : la clé du compte de service peut techniquement lire les relevés des amis (comme leur
+  portefeuille). Briefs perso et outils de maintenance restent administrateur.
+
 - **Briefs hebdo (octobre 2026).** `briefs.py` lit le dossier Drive de l'utilisateur (`briefs_folder` de
   `USERS_JSON`, `PUBLIC_BRIEFS_FOLDER` pour les amis et inscrits), compte de service en `drive.readonly`. Brief = `.html`
   / `.htm` dont le nom contient une date valide ; nom = **date de publication** (samedi), le front en déduit « Semaine

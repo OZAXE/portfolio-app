@@ -9,15 +9,22 @@ from app.operations import OperationError
 
 
 def test_plan_par_defaut_70_30_puis_tout_en_investissement():
-    plan = savings_plan.clean_plan({})
+    plan = savings_plan.clean_plan({}, owner=True)
     assert plan["phases"] == [{"from": "2000-01", "livret": 70}]
     assert plan["after_cushion"] == 0 and plan["cushion_months"] == 3 and plan["order_min"] == 200
     assert plan["stress"] == {"extra_needs": 0, "drop_income": False, "income_amount": 380}
     assert plan["changes"] == [{"from": "2027-04", "target": "needs", "amount": -290, "label": "Fin d'un loyer"}]
 
 
+def test_plan_par_defaut_d_un_ami_sans_les_loyers_d_enzo():
+    # Budget ouvert aux amis : ni la fin du loyer de Poitiers (avril 2027) ni le revenu de 380 € qui peut disparaître
+    plan = savings_plan.clean_plan({})
+    assert plan["changes"] == [] and plan["stress"]["income_amount"] == 0
+    assert plan["phases"] == [{"from": "2000-01", "livret": 70}]
+
+
 def test_plan_complet_nettoye():
-    plan = savings_plan.clean_plan({
+    plan = savings_plan.clean_plan(owner=True, payload={
         "phases": [{"from": "2027-04", "livret": "50"}, {"from": "2026-12", "livret": 70}],
         "after_cushion": None, "cushion_months": "2", "excluded": ["2026-10", "2026-10"],
         "stress": {"extra_needs": "138", "drop_income": 1},
