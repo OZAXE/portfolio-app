@@ -3,11 +3,11 @@
 // réseau, ou s'il met trop de temps à répondre, la dernière copie est servie.
 // Les appels à l'API ne passent pas par ici : le dernier portefeuille est gardé par la page elle-même.
 
-const SHELL_CACHE = "shell-v3";
+const SHELL_CACHE = "shell-v4";  // v4 : Chart.js passé à chart.umd.js (empreinte SRI dans index.html)
 const DATA_CACHE = "data-v1";
 const PREFS_CACHE = "prefs-v1";  // apparence choisie dans Réglages (écrite par la page)
 const ICONS = ["barres", "courbe", "anneau", "euro", "clair", "violet"];
-const CHART_JS = "https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js";
+const CHART_JS = "https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.js";
 const SHELL = ["./", "manifest.json", "icon-192.png", "icon-512.png"];
 const PAGE_TIMEOUT_MS = 4000;
 

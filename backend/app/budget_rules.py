@@ -21,6 +21,7 @@ import re
 from collections import Counter
 from dataclasses import dataclass
 from datetime import date, datetime
+from itertools import islice
 
 # Préfixes de type d'opération du CA, du plus long au plus court (« Prélèvement carte » avant « Prélèvement »)
 TYPES = sorted(["Virement en votre faveur", "Virement émis", "Annul. opé. débitrices", "Prélèvement carte",
@@ -240,19 +241,44 @@ def read_export(rows) -> list[Line]:
     return lines
 
 
+# Garde-fous de lecture (décembre 2026, budget ouvert aux amis) : le serveur gratuit de Render n'a que 512 Mo pour tout le
+# monde. Un .xlsx est une archive zip : 2 Mo compressés peuvent cacher des centaines de Mo de XML (« bombe zip »), et un
+# relevé démesuré ferait tomber l'appli pour tous les utilisateurs. Un vrai relevé du CA sur un an : ~900 lignes, 60 Ko.
+MAX_ROWS = 20_000
+MAX_XLSX_UNPACKED = 50_000_000
+TOO_LONG = f"fichier trop long (plus de {MAX_ROWS} lignes) : exporte une période plus courte"
+
+
+def open_workbook(content: bytes):
+    """Classeur openpyxl en lecture seule, refusé si l'archive décompressée dépasse MAX_XLSX_UNPACKED (taille déclarée
+    de chaque fichier de l'archive, que zipfile ne laisse pas dépasser à la lecture)."""
+    import io
+    import zipfile
+
+    import openpyxl
+
+    try:
+        unpacked = sum(i.file_size for i in zipfile.ZipFile(io.BytesIO(content)).infolist())
+    except zipfile.BadZipFile:
+        raise ValueError("fichier Excel illisible")
+    if unpacked > MAX_XLSX_UNPACKED:
+        raise ValueError("fichier Excel trop volumineux une fois décompressé")
+    return openpyxl.load_workbook(io.BytesIO(content), read_only=True, data_only=True)
+
+
 def read_export_file(content: bytes) -> list[Line]:
     """Export Excel (CA d'abord, sinon colonnes reconnues par read_generic) ou fichier CSV de n'importe quelle banque."""
     import io
 
     if not content.startswith(b"PK"):  # un .xlsx est une archive zip ; le reste est lu comme du texte CSV
         return read_generic(csv_rows(content))
-    import openpyxl
-
-    book = openpyxl.load_workbook(io.BytesIO(content), read_only=True, data_only=True)
+    book = open_workbook(content)
     try:
-        rows = list(book.worksheets[0].iter_rows(values_only=True))
+        rows = list(islice(book.worksheets[0].iter_rows(values_only=True), MAX_ROWS + 1))
     finally:
         book.close()
+    if len(rows) > MAX_ROWS:
+        raise ValueError(TOO_LONG)
     try:
         return read_export(rows)
     except ValueError:
@@ -273,7 +299,10 @@ def csv_rows(content: bytes) -> list[list[str]]:
         text = content.decode("cp1252", errors="replace")
     head = text.splitlines()[:30]
     delimiter = max(";,\t", key=lambda d: sum(line.count(d) for line in head))
-    return [row for row in csv.reader(io.StringIO(text), delimiter=delimiter)]
+    rows = list(islice(csv.reader(io.StringIO(text), delimiter=delimiter), MAX_ROWS + 1))
+    if len(rows) > MAX_ROWS:
+        raise ValueError(TOO_LONG)
+    return rows
 
 
 def _norm(value) -> str:

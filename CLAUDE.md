@@ -787,6 +787,14 @@ TestClient par `page.route`. Créer le contexte avec `service_workers="block"`, 
   d'inscription par IP sur le dernier `X-Forwarded-For` (placement de Render non vérifié), messages d'erreur avec
   le texte des exceptions. Toute nouvelle insertion dans `innerHTML` d'un texte venu de Yahoo, Google ou du Sheet passe par
   `escapeHtml`.
+  Troisième passage (décembre 2026, budget ouvert aux amis) : aucune fuite entre utilisateurs trouvée (Sheet toujours
+  tiré du code, caches des lectures Google rangés par adresse donc par Sheet, briefs servis seulement depuis le dossier de
+  l'utilisateur, dossier du budget vérifié par propriétaire). Corrigé : un seul serveur de 512 Mo sert tout le monde, donc
+  relevés Drive de plus de 5 Mo refusés avant téléchargement (`MAX_EXPORT_BYTES`), archives Excel de plus de 50 Mo une
+  fois décompressées refusées (`open_workbook`, bombe zip), 20 000 lignes au plus (`MAX_ROWS`) ; caches en mémoire des
+  courbes et fondamentaux plafonnés (`_remember`) ; ticker de `/news` validé ; Chart.js chargé avec son empreinte SRI
+  (`chart.umd.js` du paquet npm : `chart.umd.min.js` est fabriqué par jsDelivr et pourrait changer), tout nouveau script
+  externe doit en avoir une (`tests/test_garde_fous.py`) ; pypdf 6.21.4 (18 failles connues en 6.19.0).
 
 ## Pistes non faites
 

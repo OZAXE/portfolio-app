@@ -11,7 +11,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap" />
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js" crossorigin="anonymous"></script>
+  <!-- Empreinte (SRI) : si jsDelivr servait un autre fichier (CDN piraté), le navigateur refuserait de l'exécuter. Sans elle, ce
+       script aurait accès au code d'accès gardé sur l'appareil. chart.umd.js du paquet npm (déjà minifié, immuable), pas
+       chart.umd.min.js que jsDelivr fabrique lui-même et pourrait changer. -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.js" integrity="sha384-G436+Z2nlA8+PNoeRvWdxKbvOf8E/y+lYxqht2iBwNHTQDV5CJr3+AGVj8fGZi5t" crossorigin="anonymous"></script>
   <style>
     /* DA « Relevé » (novembre 2026, choisie par Enzo parmi trois maquettes) : une appli qui se lit comme un relevé de
        banque privée. Papier crème ou presque noir chaud, encre, filets fins à la place des cartes, chiffres importants

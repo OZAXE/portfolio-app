@@ -75,13 +75,13 @@ def read_balances(rows) -> list[dict]:
 
 
 def read_balances_file(content: bytes) -> list[dict]:
-    import io
+    from itertools import islice
 
-    import openpyxl
+    from .budget_rules import MAX_ROWS, open_workbook
 
-    book = openpyxl.load_workbook(io.BytesIO(content), read_only=True, data_only=True)
+    book = open_workbook(content)  # mêmes garde-fous que la lecture des opérations (bombe zip)
     try:
-        return read_balances(book.worksheets[0].iter_rows(values_only=True))
+        return read_balances(islice(book.worksheets[0].iter_rows(values_only=True), MAX_ROWS))
     finally:
         book.close()
 
