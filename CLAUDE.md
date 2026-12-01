@@ -281,7 +281,7 @@ Pour voir le front sans backend : servir `frontend/` (`python -m http.server`) e
   - Super investisseurs : mêmes lignes que le Marché (`investorRow`), fonds en cartes dépliables ;
   - mode discret : des points (« •••• € ») à la place du flou, préférés par Enzo. Tout montant affiché doit
     passer par `eur.format` ou `hideable(texte, masque)` pour être masqué ;
-  - l'appli installée sert sa dernière copie si le réseau met plus de 4 s (`service-worker.js`) : juste après
+  - l'appli installée sert sa dernière copie si le réseau met plus de 1,5 s (`service-worker.js`) : juste après
     une mise en ligne, fermer et rouvrir l'appli pour voir la nouvelle version.
   Pour tester le front : servir `frontend/`, intercepter l'API (réponses générées avec les fonctions du backend)
   et le screener avec Playwright, comme décrit dans « Commandes ».
@@ -803,6 +803,15 @@ TestClient par `page.route`. Créer le contexte avec `service_workers="block"`, 
   partout ailleurs, `/me` l'accepte (check-token.yml) ; scripts par `notify.robot_token()` avec repli sur
   `APP_ACCESS_TOKEN`. `/admin/sheet/setup` reste admin (une migration lit un autre Sheet). Toute nouvelle route appelée par
   un job de nuit passe en `require_robot`.
+  Fin de l'audit (décembre 2026, validé par Enzo) : **CSP** en `<meta>` dans `index.html` (scripts : la page et jsDelivr ;
+  requêtes : API, raw.githubusercontent, jsDelivr ; images, styles et polices ouverts en https car le brief en `srcdoc` en
+  hérite ; `'unsafe-inline'` obligé par le script unique). Tout nouvel hôte appelé par `fetch` s'y ajoute :
+  `test_csp_couvre_chaque_hote_appele_par_le_front` (constantes `*_URL`) et `test_csp_respectee` (page avec CSP, toute
+  violation dans la console = échec ; le reste du parcours tourne en `bypass_csp`, car `wait_for_function("...")` évalue un
+  texte). **Erreurs Google** : `internal_error` renvoie « message (réf. a1b2c3) » et écrit le détail avec la même référence
+  dans les journaux de Render (avant, le texte de l'exception, avec identifiants de Sheet, partait au téléphone).
+  **Ouverture** : Chart.js chargé en fin de `<body>` (ne bloque plus l'affichage), polices Google gardées par le service
+  worker (`FONTS_CACHE`, `crossorigin` sur la feuille de style), copie de la page servie après 1,5 s au lieu de 4 s.
 
 ## Pistes non faites
 

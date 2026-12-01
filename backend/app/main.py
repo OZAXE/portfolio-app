@@ -63,6 +63,20 @@ logging.basicConfig(level=logging.INFO, format="%(levelname)s:     %(name)s - %(
 
 app = FastAPI(title="Portfolio Insights API")
 
+
+log = logging.getLogger("app.main")
+
+
+def internal_error(status: int, message: str, error: Exception) -> HTTPException:
+    """Erreur inattendue : le détail (texte de Google ou de Yahoo, qui peut contenir des identifiants de Sheet ou des
+    adresses internes) va dans les journaux de Render, la personne voit une phrase simple et une référence courte pour
+    retrouver la ligne (audit de décembre 2026). Exemple : « Erreur de lecture du Google Sheet (réf. 3f9a1c) »."""
+    import secrets as _secrets
+
+    ref = _secrets.token_hex(3)
+    log.error("réf. %s : %s : %s", ref, message, error, exc_info=error)
+    return HTTPException(status_code=status, detail=f"{message} (réf. {ref})")
+
 # Taille maximale d'une requête. imports.py limite à 60 fichiers de 2 Mo, mais seulement une fois la requête
 # lue : 120 Mo en base64 font 160 Mo de JSON, de quoi faire tomber l'instance gratuite de Render (512 Mo) pour
 # tout le monde. 30 Mo laissent passer un vrai import (un relevé Boursorama en PDF : ~100 Ko, un export CSV
@@ -206,7 +220,7 @@ def _load_positions(user: User):
     except SheetNotConfiguredError as e:
         raise HTTPException(status_code=503, detail=f"Google Sheet non configuré : {e}")
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Erreur de lecture du Google Sheet : {e}")
+        raise internal_error(500, "Erreur de lecture du Google Sheet", e)
 
 
 @app.get("/portfolio")
@@ -309,7 +323,7 @@ def get_portfolio_overview(user: User = Depends(require_access)):
     except SheetNotConfiguredError as e:
         raise HTTPException(status_code=503, detail=f"Google Sheet non configuré : {e}")
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Erreur de lecture du Google Sheet : {e}")
+        raise internal_error(500, "Erreur de lecture du Google Sheet", e)
     fill_sectors(overview.holdings, _screener_profiles())
 
     by_envelope = defaultdict(list)
@@ -354,7 +368,7 @@ def _briefs_errors(call):
     except BriefNotFoundError as e:
         raise HTTPException(status_code=404, detail=str(e))
     except Exception as e:
-        raise HTTPException(status_code=502, detail=f"Erreur de lecture du dossier Briefs : {e}")
+        raise internal_error(502, "Erreur de lecture du dossier Briefs", e)
 
 
 # Les briefs parlent de ton portefeuille : même code d'accès que les positions
@@ -409,7 +423,7 @@ def _sheet_call(call):
     except Exception as e:
         if "PERMISSION_DENIED" in str(e) or "403" in str(e):
             raise HTTPException(status_code=403, detail="Le compte de service doit être Éditeur du Google Sheet pour modifier la watchlist")
-        raise HTTPException(status_code=500, detail=f"Erreur Google Sheet : {e}")
+        raise internal_error(500, "Erreur Google Sheet", e)
 
 
 def _checked_ticker(ticker: str) -> str:
@@ -1218,7 +1232,7 @@ def _signup_call(request: Request, call):
     except SheetNotConfiguredError as e:
         raise HTTPException(status_code=503, detail=f"Compte de service non configuré : {e}")
     except Exception as e:
-        raise HTTPException(status_code=502, detail=f"Écriture dans le Sheet impossible (partagé en Éditeur ?) : {e}")
+        raise internal_error(502, "Écriture dans le Sheet impossible (partagé en Éditeur ?)", e)
 
 
 @app.get("/signup/info")
@@ -1436,6 +1450,6 @@ def get_prices(ticker: str):
     except ValueError as e:
         raise HTTPException(status_code=404, detail=str(e))
     except Exception as e:  # Yahoo injoignable ou réponse inattendue : la fiche reste utilisable sans courbe
-        raise HTTPException(status_code=502, detail=f"Cours indisponibles : {e}")
+        raise internal_error(502, "Cours indisponibles", e)
     _remember(_prices_cache, ticker, (time.monotonic(), result), PRICES_CACHE_MAX)
     return result
