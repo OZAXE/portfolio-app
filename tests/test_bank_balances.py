@@ -6,6 +6,7 @@ import json
 
 import openpyxl
 
+from app import balances
 from app import bank_balances as bb
 from app import budget_import as bi
 
@@ -59,6 +60,7 @@ def test_relu_seulement_quand_le_dernier_releve_change(monkeypatch):
         return files[f["id"]]
     monkeypatch.setattr(bb, "get_setting", lambda s, k: settings.get(k))
     monkeypatch.setattr(bb, "set_setting", lambda s, k, v: settings.__setitem__(k, v))
+    monkeypatch.setattr(balances, "add_statement", lambda s, accounts: len(accounts))  # historique : test_balances.py
     listing = [{"id": "b", "name": "CA20261115.xlsx", "modifiedTime": "2026-11-15T10:00:00Z"},
                {"id": "a", "name": "CA20261130.xlsx", "modifiedTime": "2026-11-30T14:00:00Z"}]
     assert bb.refresh("s", listing, download)["date"] == "2026-11-30"  # le plus récent seulement
@@ -72,6 +74,7 @@ def test_relu_seulement_quand_le_dernier_releve_change(monkeypatch):
 
 def test_synchronisation_du_budget_garde_les_soldes(monkeypatch):
     settings = {"budget_folder": "dossier", "budget_files": json.dumps({"a": "2026-11-30T14:00:00Z"})}
+    monkeypatch.setattr(balances, "add_statement", lambda s, accounts: len(accounts))
     for module in (bi, bb):
         monkeypatch.setattr(module, "get_setting", lambda s, k: settings.get(k))
         monkeypatch.setattr(module, "set_setting", lambda s, k, v: settings.__setitem__(k, v))

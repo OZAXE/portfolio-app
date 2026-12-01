@@ -608,6 +608,33 @@ Pour voir le front sans backend : servir `frontend/` (`python -m http.server`) e
   détail du bloc (« Courses 339 € / 300 € ») et un plafond dépassé marque son bloc : Enzo trouvait les plafonds « sans
   lien avec l'objectif final ».
 
+- **Plan d'épargne : livret et investissement (décembre 2026, demande d'Enzo).** L'objectif Épargne du budget (un reste :
+  revenus − dépenses) est scindé en une part livret (matelas de sécurité) et une part investissement. Réglages dans
+  `savings_plan.py` (clé `savings_plan` de Réglages, `POST /budget/plan`, renvoyé par `GET /budget` dans `plan`, admin) :
+  périodes datées de part du livret (70 % par défaut), part après le matelas (`after_cushion`, 0 = tout en investissement,
+  None = garder), cible en mois de besoins (3), mois exclus de la moyenne, test de résistance (besoins en plus, revenu retiré
+  de 380 €), changements datés (−290 € de besoins dès avril 2027), minimum par ordre d'ETF (200 €, règle Boursorama donnée
+  par Enzo, non vérifiée), tickets resto par mois. Calculs dans le front, fonctions pures testées dans `test_front.py`
+  (`page.evaluate`) : `cushionRefMonths` (3 derniers mois complets non exclus), `planShift` (un changement commencé avant les
+  mois de référence est ignoré : déjà dans les moyennes), `cushionCovered`, `projectCushion` (mois par mois, cible = mois de
+  besoins du mois, donc plus basse après la fin d'un loyer), `etfOrderPlan` (sous le minimum : un ordre tous les n mois),
+  `livretShare`. Carte « Matelas de sécurité » sous la vue d'ensemble (`budgetCushionHtml`) : date estimée **d'après
+  l'objectif d'épargne** du palier (choix d'Enzo ; les besoins en plus se prennent alors sur les envies), et en petit au
+  rythme réel des 3 mois (rev − dep, ajusté du test). Bloc Épargne : visé livret / investissement, versé = virements
+  « Investissement » du relevé + variation des soldes des livrets (`livretSavedIn` : un virement interne n'a pas de sens
+  dans l'onglet Budget, montant toujours positif). Tickets resto (`budgetVoucherHtml`) : informatifs, à côté du plafond
+  qui contient Courses (sinon dans le détail des besoins), jamais dans revenus / besoins / épargne.
+- **Soldes des comptes (décembre 2026, demande d'Enzo).** `balances.py`, onglet « Soldes » (date, compte, solde, source
+  relevé / manuel, ajouté le), une ligne par relevé ; **le plus récent gagne**, quelle que soit la source. Les relevés du CA
+  y écrivent (`bank_balances.refresh` -> `add_statement`, sans doublon) ; les anciens relevés du dossier sont relus une fois
+  (`backfill`, clé `bank_balances_backfill`) ; la clé `bank_balances` reste lue comme un point « relevé ». Rôles (clé
+  `balance_accounts`, défaut : Livret A et Livret Jeune matelas, Compte courant courant, Carte ticket resto info) :
+  matelas et epargne dans le patrimoine (livrets), courant dans le patrimoine, info compté nulle part (ni patrimoine), masque.
+  Routes `GET /bank` (tous), `POST /bank/balance`, `POST /bank/accounts`. Page Plus > Soldes (`renderBalances`, en tête de
+  « Mon patrimoine ») : nouveau solde par compte (champ texte, virgule acceptée), variation depuis le relevé précédent,
+  historique. **Pas de rappel ni de notification** (choix d'Enzo) : seulement « mis à jour il y a n jours » (`daysAgo`),
+  aussi sur l'Accueil et Épargne et patrimoine (l'ancien « dépose un relevé plus récent » en rouge a disparu).
+
 - **Briefs hebdo (octobre 2026).** `briefs.py` lit le dossier Drive de l'utilisateur (`briefs_folder` de
   `USERS_JSON`, `PUBLIC_BRIEFS_FOLDER` pour les amis et inscrits), compte de service en `drive.readonly`. Brief = `.html`
   / `.htm` dont le nom contient une date valide ; nom = **date de publication** (samedi), le front en déduit « Semaine

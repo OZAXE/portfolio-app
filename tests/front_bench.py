@@ -104,6 +104,18 @@ class FakeWorksheet:
         self.rows.append(list(row))
         sheets.clear_sheet_cache()
 
+    def append_rows(self, rows, **k):
+        for row in rows:
+            self.append_row(row)
+
+    def update_cell(self, row, col, value):
+        from app import sheets
+        while len(self.rows) < row:
+            self.rows.append([])
+        self.rows[row - 1] = list(self.rows[row - 1]) + [""] * max(0, col - len(self.rows[row - 1]))
+        self.rows[row - 1][col - 1] = value
+        sheets.clear_sheet_cache()
+
 
 class FakeSheet:
     id = "s"

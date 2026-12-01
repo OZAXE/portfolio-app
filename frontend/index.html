@@ -908,6 +908,39 @@
     .tile { padding: 14px 14px 10px; }
     .tile + .tile { padding-left: 14px; }
     nav.tabbar { border-top: 1px solid var(--line); }
+
+    /* Plan d'épargne, matelas de sécurité et soldes (décembre 2026) : mêmes filets et commandes que le budget */
+    .bud-split { display: grid; gap: 4px; border-top: 1px solid var(--line); margin-top: 6px; padding-top: 6px; }
+    .bud-voucher { display: grid; gap: 4px; margin-top: 6px; font-size: 13px; }
+    .bud-voucher label, .bud-plan-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 14px; min-height: 40px; }
+    .bud-voucher input, .bud-plan input, .bud-plan select, .bal-form input, .bal-edit input, .bal-edit select { background: var(--card-2); border: 1px solid var(--line); color: var(--text); border-radius: 2px; font: inherit; font-size: 15px; padding: 6px; min-height: 36px; }
+    .bud-voucher input, .bud-plan input[type=number] { width: 5.5em; }
+    .bud-cushion-big { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+    .bud-cushion-big b { font-size: 30px; font-weight: 400; color: var(--positive); }
+    .bud-cushion-big span { color: var(--muted); font-size: 14px; }
+    .bud-cushion-bar { height: 8px; margin-top: 6px; }
+    .bud-cushion-when { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 10px; }
+    .bud-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+    .bud-chip { background: transparent; border: 1px solid var(--line); color: var(--muted); border-radius: 2px; font: inherit; font-size: 13px; min-height: 32px; padding: 0 10px; cursor: pointer; }
+    .bud-chip.on { color: var(--text); border-color: var(--text); font-weight: 600; }
+    .bud-chip.off { text-decoration: line-through; opacity: 0.6; }
+    details.bud-plan { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 6px; }
+    details.bud-plan summary { cursor: pointer; min-height: 40px; display: flex; align-items: center; font-size: 14px; }
+    .bud-plan-change { display: grid; grid-template-columns: minmax(0, 1fr) auto 5.5em auto; gap: 6px; align-items: center; margin-bottom: 8px; }
+    .bud-plan-change input[type=text] { grid-column: 1 / -1; width: 100%; }
+    .bud-plan-change input[type=month] { min-width: 0; width: 100%; }
+    .bal-row { padding: 12px 0; border-top: 1px solid var(--line); display: grid; gap: 6px; }
+    .bal-row:first-child { border-top: 0; padding-top: 0; }
+    .bal-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: start; }
+    .bud-cushion-split { font-size: 14px; margin: 10px 0 0; }
+    .bal-amt { text-align: right; font-variant-numeric: tabular-nums; }
+    .bal-amt b { font-family: var(--serif); font-weight: 400; font-size: 20px; }
+    .bal-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+    .bal-form input { width: 100%; min-width: 0; }
+    .bal-form .btn { margin-top: 0; }
+    .bal-hist summary { cursor: pointer; color: var(--muted); font-size: 13px; min-height: 32px; display: flex; align-items: center; }
+    .bal-edit-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 6px; align-items: center; margin-bottom: 8px; }
+    .bal-edit-row input { width: 100%; min-width: 0; }
   </style>
   <script>
     const APP_ICONS = [["barres", "Barres"], ["courbe", "Courbe"], ["anneau", "Anneau"], ["euro", "Euro"], ["clair", "Clair"], ["violet", "Violet"]];
@@ -1271,6 +1304,7 @@
         </div>
       </div>
       <div class="group-title">Mon patrimoine</div><div class="group">
+        <button class="setting" data-spage="soldes"><span class="ic" style="background:#3f7d5a"><svg viewBox="0 0 24 24"><path d="M4 7h16v12H4z"/><path d="M4 11h16M8 15h3"/></svg></span><span style="min-width:0"><span class="t">Soldes</span><span class="d">Livrets, compte courant, carte ticket resto : mets à jour un solde</span></span><span class="chev" aria-hidden="true">›</span></button>
         <button class="setting" data-spage="patrimoine"><span class="ic" style="background:#0d9488"><svg viewBox="0 0 24 24"><path d="M3 10l9-6 9 6M5 10v9h14v-9M9 19v-5h6v5"/></svg></span><span style="min-width:0"><span class="t">Épargne et patrimoine</span><span class="d">Placements, livrets, compte courant, assurance-vie : tout ton patrimoine</span></span><span class="chev" aria-hidden="true">›</span></button>
         <button class="setting" data-spage="projection"><span class="ic" style="background:#7c3aed"><svg viewBox="0 0 24 24"><path d="M4 19V5M4 19h16M7 15l4-5 3 3 6-7"/></svg></span><span style="min-width:0"><span class="t">Projection</span><span class="d">Ce que pourrait devenir ton épargne</span></span><span class="chev" aria-hidden="true">›</span></button>
         <button class="setting" data-spage="goals"><span class="ic" style="background:#22c55e"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/></svg></span><span style="min-width:0"><span class="t">Objectifs et rééquilibrage</span><span class="d">Poches, allocation cible et ordres pour y revenir</span></span><span class="chev" aria-hidden="true">›</span></button>
@@ -1312,6 +1346,10 @@
         <div class="stock-top"><button class="back" data-spage-back aria-label="Retour">‹</button><strong class="spage-title">Objectifs et rééquilibrage</strong></div>
         <p class="help needs-portfolio" hidden>Ton portefeuille n'est pas encore chargé : saisis ton code d'accès (Plus &gt; Code d'accès) ou attends la fin du chargement.</p>
         <div class="card" id="allocation"></div>
+      </div>
+      <div class="spage" data-page="soldes" hidden>
+        <div class="stock-top"><button class="back" data-spage-back aria-label="Retour">‹</button><strong class="spage-title">Soldes</strong></div>
+        <div id="balances"><div class="status">Chargement…</div></div>
       </div>
       <div class="spage" data-page="budget" hidden>
         <div class="stock-top"><button class="back" data-spage-back aria-label="Retour">‹</button><strong class="spage-title">Budget</strong></div>
@@ -2781,17 +2819,28 @@
     const SAVINGS_LABELS = { Livret: "Livrets", "Assurance-vie": "Assurance-vie", PER: "Plan épargne retraite", Autre: "Autres" };
     const STALE_DAYS = 90;
     let savingsDraft = null;
-    // Soldes des comptes relevés dans le dernier export du CA (route /bank, bank_balances.py) : Livret A, Livret Jeune,
-    // compte courant. Une ligne d'épargne saisie à la main du même livret est remplacée par le relevé (comptée une fois).
+    // Soldes des comptes (route /bank, balances.py) : relevés du CA et soldes tapés dans Plus > Soldes, le plus récent
+    // gagne. Rôle de chaque compte : matelas et epargne (livrets, dans le patrimoine), courant (compte courant), info
+    // (carte ticket resto : comptée nulle part), masque. Une ligne d'épargne saisie à la main du même livret est
+    // remplacée par ce solde (comptée une fois).
     let bankData = null;
-    const BANK_STALE_DAYS = 35;
     const plainName = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-    const bankAccounts = () => bankData?.accounts || [];
+    const BANK_ROLES = { matelas: "Matelas de sécurité", epargne: "Épargne", courant: "Argent courant", info: "Pour info (compté nulle part)", masque: "Masqué" };
+    const bankAll = () => (bankData?.accounts || []).filter((a) => a.role !== "masque");
+    // Comptes du patrimoine : avec un solde, ni masqués ni « pour info »
+    const bankAccounts = () => bankAll().filter((a) => a.amount != null && a.role !== "info");
+    const isSavingsRole = (a) => a.role === "matelas" || a.role === "epargne" || (!a.role && a.type !== "Compte courant");
+    // « mis à jour il y a 12 jours » : ancienneté neutre, sans rappel (choix d'Enzo, décembre 2026)
+    function daysAgo(day) {
+      if (!day) return "";
+      const n = Math.max(0, Math.round((new Date(localISO(new Date()) + "T12:00:00") - new Date(day + "T12:00:00")) / 86400000));
+      return n === 0 ? "mis à jour aujourd'hui" : n === 1 ? "mis à jour hier" : `mis à jour il y a ${n} jours`;
+    }
     function fromStatement(s) {
       if (s.type !== "Livret") return null;
       const n = plainName(s.name);
       // « Livret A » ne doit pas reconnaître « Livret agricole » : mot entier
-      return bankAccounts().find((a) => (plainName(a.name) === "livret a" ? /\blivret a\b/.test(n) : n.includes(plainName(a.name)))) || null;
+      return bankAccounts().filter(isSavingsRole).find((a) => (plainName(a.name) === "livret a" ? /\blivret a\b/.test(n) : n.includes(plainName(a.name)))) || null;
     }
     const sumOf = (list) => list.reduce((sum, x) => sum + x.amount, 0);
     const patrimony = () => {
@@ -2799,8 +2848,8 @@
         securities: overview?.total?.value || 0,
         cash: cashData?.total || 0,
         savings: sumOf((overview?.savings || []).filter((s) => !fromStatement(s))),
-        livrets: sumOf(bankAccounts().filter((a) => a.type !== "Compte courant")),
-        current: sumOf(bankAccounts().filter((a) => a.type === "Compte courant")),
+        livrets: sumOf(bankAccounts().filter(isSavingsRole)),
+        current: sumOf(bankAccounts().filter((a) => !isSavingsRole(a))),
       };
       p.total = p.securities + p.cash + p.savings + p.livrets + p.current;
       return p;
@@ -2815,13 +2864,8 @@
       if (parts.length < 2 || p.total <= 0) return "";
       return `<div class="patri-bar" aria-hidden="true">${parts.map(([, v, c]) => `<i style="flex:${v} 1 0;background:${c}"></i>`).join("")}</div>`;
     }
-    function bankDate() {
-      if (!bankData?.date) return null;
-      const d = new Date(bankData.date + "T12:00:00");
-      return { text: d.toLocaleDateString("fr-FR"), age: Math.round((Date.now() - d) / 86400000) };
-    }
     function loadBank(mode) {
-      return cachedLoad("/bank", (b) => { bankData = b; renderPatrimony(); }, () => {}, mode);
+      return cachedLoad("/bank", (b) => { bankData = b; renderPatrimony(); renderBalances(); if (settingsPage === "budget" && budget) renderBudget(); }, () => {}, mode);
     }
     function renderPatrimony() {
       if (overview) renderSavings();
@@ -2835,12 +2879,12 @@
       const parts = patrimonyParts(p);
       el.hidden = !overview || p.total <= p.securities + p.cash;
       if (el.hidden) return;
-      const when = bankDate();
+      const oldest = bankAccounts().map((a) => a.date).filter(Boolean).sort()[0];
       el.innerHTML = `<div class="label"><span>Patrimoine total</span><button class="link-btn" data-open-spage="patrimoine">Détail ›</button></div>
         <div class="value">${eur.format(p.total)}</div>
         ${patrimonyBar(p)}
         ${parts.map(([label, v, c]) => `<div class="saving"><span><i class="dot" style="background:${c}"></i>${label}</span><span>${eur.format(v)} <span class="muted">${pctPlain(v / p.total)}</span></span></div>`).join("")}
-        ${when ? `<p class="help" style="margin:8px 0 0">Livrets et compte courant : relevé du ${when.text}${when.age > BANK_STALE_DAYS ? `, <span class="negative">dépose un relevé plus récent</span>` : ""}.</p>` : ""}`;
+        ${oldest ? `<p class="help" style="margin:8px 0 0">Livrets et compte courant : solde le plus ancien ${daysAgo(oldest).replace("mis à jour ", "")} (Plus &gt; Soldes).</p>` : ""}`;
     }
 
     function renderSavings() {
@@ -2851,10 +2895,9 @@
       const replaced = all.filter((s) => fromStatement(s));
       const p = patrimony();
       const groups = SAVINGS_TYPES.map((t) => [t, list.filter((s) => s.type === t)]).filter(([, l]) => l.length);
-      const when = bankDate();
       const bank = bankAccounts().length ? `<div class="saving-type">Comptes bancaires</div>
-        ${bankAccounts().map((a) => `<div class="saving"><div>${escapeHtml(a.name)}<div class="who">${a.type === "Compte courant" ? "argent courant" : "livret"}</div></div><span>${eur.format(a.amount)}</span></div>`).join("")}
-        <p class="help" style="margin:6px 0 0">Soldes du relevé du Crédit Agricole du ${when.text}, mis à jour à chaque relevé déposé dans ton dossier Drive (Plus > Budget)${when.age > BANK_STALE_DAYS ? ` : <span class="negative">dépose un relevé plus récent</span>` : ""}.${replaced.length ? ` ${replaced.map((s) => escapeHtml(s.name)).join(", ")} saisi${replaced.length > 1 ? "s" : ""} à la main : remplacé${replaced.length > 1 ? "s" : ""} par le relevé.` : ""}</p>` : "";
+        ${bankAccounts().map((a) => `<div class="saving"><div>${escapeHtml(a.name)}<div class="who">${isSavingsRole(a) ? "livret" : "argent courant"} · ${daysAgo(a.date)}</div></div><span>${eur.format(a.amount)}</span></div>`).join("")}
+        <p class="help" style="margin:6px 0 0">Soldes de Plus &gt; Soldes : le dernier relevé du Crédit Agricole déposé dans ton dossier Drive, ou le solde que tu as tapé s'il est plus récent.${replaced.length ? ` ${replaced.map((s) => escapeHtml(s.name)).join(", ")} saisi${replaced.length > 1 ? "s" : ""} dans l'épargne : remplacé${replaced.length > 1 ? "s" : ""} par ce solde.` : ""}</p>` : "";
       const line = (s) => {
         const gain = s.invested != null ? s.amount - s.invested : null;
         const age = s.updated ? Math.round((Date.now() - new Date(s.updated + "T12:00:00")) / 86400000) : null;
@@ -2872,6 +2915,101 @@
         <button class="btn" id="savings-edit" style="margin-top:12px">${all.length ? "Mettre à jour mon épargne" : "Ajouter mon épargne"}</button>`;
       renderProjection();
     }
+
+    // ===== Plus > Soldes (décembre 2026, demande d'Enzo) : solde de chaque compte tapé en 2 ou 3 gestes =====
+    // Le solde affiché est le plus récent : relevé du Crédit Agricole (déposé pour le budget) ou solde tapé ici.
+    // Ancienneté neutre à côté de chaque solde, sans rappel ni notification (choix d'Enzo).
+    let balancesMsg = "", balancesEdit = null;
+    function renderBalances() {
+      const el = document.getElementById("balances");
+      if (!el || balancesEdit) return;  // liste des comptes en cours de modification : ne pas écraser la saisie
+      if (!bankData) { el.innerHTML = `<div class="status">Chargement…</div>`; return; }
+      const fmtDay = (d) => new Date(d + "T12:00:00").toLocaleDateString("fr-FR");
+      const rows = bankAll().map((a) => {
+        const diff = a.amount != null && a.previous ? a.amount - a.previous.amount : null;
+        const hist = (a.history || []).map((h) => `<div class="bud-line"><span>${fmtDay(h.date)} <span class="muted">· ${h.source === "relevé" ? "relevé CA" : "saisi"}</span></span><span>${eur.format(h.amount)}</span></div>`).join("");
+        return `<div class="bal-row" data-bal="${escapeHtml(a.name)}">
+            <div class="bal-head"><b>${escapeHtml(a.name)}</b>
+              <span class="bal-amt">${a.amount == null ? `<span class="muted">pas encore de solde</span>` : `<b>${eur.format(a.amount)}</b>`}</span></div>
+            <div class="who">${[BANK_ROLES[a.role] || "", a.date ? daysAgo(a.date) : "", a.source ? (a.source === "relevé" ? "relevé CA" : "saisi") : ""].filter(Boolean).join(" · ")}</div>
+            ${diff != null ? `<div class="who"><span class="${signClass(diff)}">${signedEur(diff)}</span> depuis le ${fmtDay(a.previous.date)} (${eur.format(a.previous.amount)})</div>` : ""}
+            <div class="bal-form"><input type="text" inputmode="decimal" autocomplete="off" placeholder="Nouveau solde" data-bal-input aria-label="Nouveau solde ${escapeHtml(a.name)}"><button class="btn" data-bal-save>Enregistrer</button></div>
+            ${a.history?.length > 1 ? `<details class="bal-hist"><summary>Historique (${a.history.length})</summary>${hist}</details>` : ""}
+          </div>`;
+      }).join("");
+      el.innerHTML = `<p class="help" style="margin:0 0 10px">Le solde affiché est le plus récent : celui du dernier relevé du Crédit Agricole déposé pour le budget, ou celui que tu tapes ici.
+          Les comptes « Matelas de sécurité » alimentent le matelas du budget ; un compte « Pour info » (carte ticket resto) n'est compté nulle part, ni dans le patrimoine.</p>
+        <div class="card bal-list">${rows || `<p class="help" style="margin:0">Aucun compte : ajoutes-en un.</p>`}</div>
+        ${balancesMsg ? `<p class="help negative">${escapeHtml(balancesMsg)}</p>` : ""}
+        <button class="link-btn" data-bal-edit>Gérer les comptes</button>`;
+    }
+    function renderBalancesEditor() {
+      const d = balancesEdit;
+      document.getElementById("balances").innerHTML = `<div class="card bal-edit">
+          <div class="bud-h">Tes comptes</div>
+          ${d.accounts.map((a, i) => `<div class="bal-edit-row" data-bal-acc="${i}">
+              <input type="text" data-k="name" value="${escapeHtml(a.name)}" maxlength="60" placeholder="Nom du compte" aria-label="Nom du compte">
+              <select data-k="role" aria-label="Rôle">${Object.entries(BANK_ROLES).map(([k, l]) => `<option value="${k}"${a.role === k ? " selected" : ""}>${l}</option>`).join("")}</select>
+              <button class="link-btn" data-bal-acc-del="${i}" aria-label="Retirer">✕</button>
+            </div>`).join("")}
+          <button class="link-btn" data-bal-acc-add>+ Ajouter un compte</button>
+          <p class="help" style="margin:6px 0 0">Renommer un compte le sépare de son historique (gardé dans l'onglet Soldes du Sheet). Un compte du relevé retiré revient au prochain relevé : mets-le plutôt en « Masqué ».</p>
+          ${d.error ? `<p class="help negative" style="margin:6px 0 0">${escapeHtml(d.error)}</p>` : ""}
+          <div class="bud-goals-actions"><button class="btn" data-bal-acc-save>Enregistrer</button><button class="btn more" data-bal-acc-cancel>Annuler</button></div>
+        </div>`;
+    }
+    function balancesRead() {
+      document.querySelectorAll("#balances [data-bal-acc]").forEach((r) => {
+        const a = balancesEdit.accounts[Number(r.dataset.balAcc)];
+        a.name = r.querySelector('[data-k="name"]').value.trim();
+        a.role = r.querySelector('[data-k="role"]').value;
+      });
+    }
+    function balancesApply(res) {
+      bankData = res;
+      cacheResponse("/bank", res);
+      renderPatrimony();
+      if (budget) renderBudget();
+    }
+    document.getElementById("balances").addEventListener("click", async (e) => {
+      const save = e.target.closest("[data-bal-save]");
+      if (save) {
+        const row = save.closest("[data-bal]"), input = row.querySelector("[data-bal-input]");
+        if (input.value === "") return input.focus();
+        save.disabled = true;
+        try { balancesMsg = ""; balancesApply(await apiSend("POST", "/bank/balance", { name: row.dataset.bal, amount: input.value })); }
+        catch (err) { balancesMsg = err.message; }
+        return renderBalances();
+      }
+      if (e.target.closest("[data-bal-edit]")) {
+        balancesEdit = { accounts: (bankData?.accounts || []).map((a) => ({ name: a.name, role: a.role })), error: "" };
+        return renderBalancesEditor();
+      }
+      if (!balancesEdit) return;
+      if (e.target.closest("[data-bal-acc-cancel]")) { balancesEdit = null; return renderBalances(); }
+      const del = e.target.closest("[data-bal-acc-del]");
+      if (del || e.target.closest("[data-bal-acc-add]")) {
+        balancesRead();
+        if (del) balancesEdit.accounts.splice(Number(del.dataset.balAccDel), 1);
+        else balancesEdit.accounts.push({ name: "", role: "epargne" });
+        return renderBalancesEditor();
+      }
+      const accSave = e.target.closest("[data-bal-acc-save]");
+      if (accSave) {
+        balancesRead();
+        accSave.disabled = true;
+        try {
+          const res = await apiSend("POST", "/bank/accounts", { accounts: balancesEdit.accounts.filter((a) => a.name) });
+          balancesEdit = null;
+          balancesApply(res);
+          renderBalances();
+        } catch (err) { balancesEdit.error = err.message; renderBalancesEditor(); }
+      }
+    });
+    // Entrée : enregistre le solde sans aller chercher le bouton
+    document.getElementById("balances").addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && e.target.matches("[data-bal-input]")) e.target.closest("[data-bal]").querySelector("[data-bal-save]").click();
+    });
 
     function startSavingsEdit() {
       savingsDraft = { lines: (overview.savings || []).map((s) => ({ ...s, original: s.amount })), status: "" };
@@ -6669,6 +6807,7 @@
       if (name === "advanced") prepareAdvancedTools();
       if (name === "appearance") syncDensityButtons();
       if (name === "budget") openBudget();
+      if (name === "soldes") { balancesEdit = null; renderBalances(); loadBank(bankData ? "fresh" : "both"); }
       if (name === "notifications") renderPushState();
       if (name === "track") renderTrackRecord();
       if (PORTFOLIO_PAGES.includes(name)) {
@@ -6774,6 +6913,7 @@
         el.innerHTML = `<div class="status">Chargement…</div>`;
         try { await loadBudget(); } catch (e) { el.innerHTML = `<div class="status">Budget indisponible : ${escapeHtml(e.message)}</div>`; return; }
       }
+      if (!bankData) loadBank("both");  // soldes des livrets pour le matelas (redessine le budget à l'arrivée)
       renderBudget();
     }
 
@@ -6867,6 +7007,7 @@
           <p class="bud-sentence">${sentence}</p>
         </div>
         ${budgetGoalsHtml(m, { goal: budgetGoalFor(m.key), base: budgetGoalBase(m, months), partial: m.partial })}
+        ${budgetCushionHtml(months)}
         ${budgetCatsHtml(m, badge, () => "", "ce mois-ci")}
         <div class="card bud-chart">
           <div class="bud-h">Sur 12 mois</div>
@@ -7133,6 +7274,7 @@
     function budgetGoalsHtml(p, opts) {
       const { goal, base, partial, year } = opts;
       const split = budgetSplit(p), rev = p.rev, detail = budgetSplitDetail(p), kindOf = { needs: "besoin", wants: "envie" };
+      const coursesCap = (goal?.caps || []).find((c) => c.cats.includes("Courses"));
       const rows = BUDGET_BLOCKS.map(([b, label]) => {
         const v = split[b], share = rev > 0 ? v / rev : null;
         const target = goal ? goal[b] : null, cap = goal && base > 0 ? base * target / 100 : null;
@@ -7154,12 +7296,14 @@
           ? [["Revenus", budgetEur(rev)], ["Besoins", `− ${budgetEur(split.needs)}`], ["Envies", `− ${budgetEur(split.wants)}`]]
               .map(([k, a]) => `<div class="bud-line"><span>${k}</span><span>${a}</span></div>`).join("")
             + `<p class="help" style="margin:2px 0 0">Ce qui reste des revenus du mois. Les virements vers tes livrets et tes placements n'y changent rien : c'est de l'argent mis de côté.</p>`
+            + (year ? "" : budgetSaveSplitHtml(p, cap))
           : Object.entries(detail[kindOf[b]]).sort((x, y) => y[1] - x[1]).map(([k, a]) => {
               // Plafond posé sur cette seule catégorie : affiché sur sa ligne (Courses 339 € / 300 €)
               const c = (goal?.caps || []).find((x) => x.cats.length === 1 && x.cats[0] === k), cap = c ? budgetCapAmount(c, base) : null;
               return `<div class="bud-line"><span>${escapeHtml(k)}</span>
               <span class="${cap != null && a > cap + 1 ? "negative" : ""}">${budgetEur(a)}${cap != null ? ` / ${budgetEur(cap)}` : ""} <span class="muted">· ${rev > 0 ? budgetPct(a / rev) : "N/A"}</span></span></div>`;
             }).join("")
+            + (b === "needs" && !year && !coursesCap ? budgetVoucherHtml(p, p.cats.Courses || 0) : "")
             || `<p class="help" style="margin:0">Aucune dépense.</p>`;
         return `<details class="bud-goal"${budgetOpenBlocks.has(b) ? " open" : ""} data-bud-block="${b}">
             <summary>
@@ -7177,6 +7321,7 @@
             <div class="bud-line"><span>${escapeHtml(c.label)}${detail ? ` <span class="muted">· ${escapeHtml(detail)}</span>` : ""}</span>
               <span class="${over ? "negative" : ""}">${budgetEur(spent)} / ${budgetEur(cap)}</span></div>
             <span class="bud-bar"><i style="width:${cap > 0 ? Math.min(100, spent / cap * 100) : 100}%;background:${over ? "var(--accent-neg)" : "var(--accent)"}"></i></span>
+            ${c === coursesCap && !year ? budgetVoucherHtml(p, p.cats.Courses || 0) : ""}
           </div>`;
       }).join("");
       const next = !year && (budget.goals?.phases || []).find((ph) => ph.from > p.key);
@@ -7318,6 +7463,243 @@
             : `<p class="help" style="margin:0">Aucun revenu relevé ${when}.</p>`}
         </div>`;
     }
+    // ===== Plan d'épargne : livret (matelas de sécurité) et investissement (décembre 2026, demande d'Enzo) =====
+    // L'objectif Épargne du budget est scindé : une part pour le livret tant que le matelas n'est pas plein (70 % par
+    // défaut), le reste en investissement, puis une autre répartition une fois le matelas atteint (0 / 100). Réglages
+    // dans GET /budget (`plan`, savings_plan.py). Fonctions pures d'abord (testées dans tests/test_front.py).
+    const PLAN_DEFAULT = { phases: [{ from: "2000-01", livret: 70 }], after_cushion: 0, cushion_months: 3, excluded: [],
+      stress: { extra_needs: 0, drop_income: false, income_amount: 380 }, changes: [], order_min: 200, meal_vouchers: {} };
+    const budgetPlan = () => ({ ...PLAN_DEFAULT, ...(budget?.plan || {}), stress: { ...PLAN_DEFAULT.stress, ...(budget?.plan?.stress || {}) } });
+    const addMonths = (key, n) => { const d = monthDate(key); d.setMonth(d.getMonth() + n); return monthKey(d); };
+    // Part du livret un mois donné : palier en vigueur (le premier avant tout palier), ou la part d'après le matelas
+    function livretShare(plan, key, reached) {
+      if (reached && plan.after_cushion != null) return plan.after_cushion;
+      const phases = plan.phases?.length ? plan.phases : PLAN_DEFAULT.phases;
+      return (phases.filter((p) => p.from <= key).at(-1) || phases[0]).livret;
+    }
+    // Écart aux moyennes de référence un mois donné : test de résistance (toujours) et ajustements datés qui commencent
+    // après les mois de référence (un loyer arrêté avant y est déjà : il compterait deux fois). Ex. : +138 € de besoins,
+    // −380 € de revenus, et −290 € de besoins dès avril 2027 -> en avril, besoins −152 €, revenus −380 €.
+    function planShift(plan, key, refEnd) {
+      const st = plan.stress || {};
+      let needs = Number(st.extra_needs) || 0, revenue = st.drop_income ? -(Number(st.income_amount) || 0) : 0;
+      for (const c of plan.changes || []) {
+        if (c.from > key || (refEnd && c.from <= refEnd)) continue;
+        if (c.target === "revenue") revenue += c.amount; else needs += c.amount;
+      }
+      return { needs, revenue };
+    }
+    // Mois de référence des moyennes : les 3 derniers mois complets, sans les mois exclus (caution d'octobre 2026)
+    const cushionRefMonths = (months, excluded, n = 3) => months.filter((m) => !m.partial && !(excluded || []).includes(m.key)).slice(-n);
+    // Mois de besoins couverts : 3 023,76 € de livrets / 1 600 € de besoins = 1,89 mois
+    const cushionCovered = (balance, needs) => (needs > 0 ? balance / needs : null);
+    // Projection du matelas, mois par mois à partir de `start` (le mois qui suit le dernier solde connu) : chaque mois,
+    // épargne du mois (monthlySave) x part du livret ; atteint quand le solde dépasse cible x besoins du mois (la cible
+    // baisse quand un loyer s'arrête). -> { key, months } ; { already: true } si déjà plein ; { key: null } si pas en 10 ans.
+    function projectCushion({ balance, start, needs, plan, refEnd, monthlySave }) {
+      const target = (key) => plan.cushion_months * Math.max(0, needs + planShift(plan, key, refEnd).needs);
+      if (balance >= target(start) - 0.005) return { already: true, key: null, months: 0 };
+      let bal = balance;
+      for (let i = 0; i < 120; i++) {
+        const key = addMonths(start, i), shift = planShift(plan, key, refEnd);
+        bal += Math.max(0, monthlySave(key, shift)) * livretShare(plan, key, false) / 100;
+        if (bal >= target(key) - 0.005) return { already: false, key, months: i + 1 };
+      }
+      return { already: false, key: null, months: null };
+    }
+    // Minimum par ordre d'ETF chez le courtier (200 € par défaut) : sous ce montant par mois, cumuler n mois.
+    // 151 €/mois -> un ordre de 302 € tous les 2 mois.
+    function etfOrderPlan(monthly, min) {
+      if (!(monthly > 0) || !(min > 0) || monthly >= min - 0.005) return null;
+      const every = Math.ceil(min / monthly - 1e-9);
+      return { every, amount: monthly * every };
+    }
+    // Solde des comptes « matelas » à une date, d'après leur historique (null s'il manque un compte à cette date)
+    function cushionBalanceAt(day) {
+      const acc = bankAll().filter((a) => a.role === "matelas" && a.history?.length);
+      if (!acc.length) return null;
+      let total = 0;
+      for (const a of acc) {
+        const p = a.history.find((h) => h.date <= day);  // historique du plus récent au plus ancien
+        if (!p) return null;
+        total += p.amount;
+      }
+      return total;
+    }
+    // Versé sur les livrets pendant un mois : variation du matelas entre la fin du mois d'avant et la fin du mois
+    function livretSavedIn(key) {
+      const end = cushionBalanceAt(`${key}-${String(lastDayOf(key)).padStart(2, "0")}`);
+      const prevKey = addMonths(key, -1), before = cushionBalanceAt(`${prevKey}-${String(lastDayOf(prevKey)).padStart(2, "0")}`);
+      return end == null || before == null ? null : end - before;
+    }
+
+    // Tout ce que la carte du matelas affiche, calculé une fois (aussi pour la répartition du bloc Épargne)
+    function budgetCushionState(months) {
+      const plan = budgetPlan();
+      const acc = bankAll().filter((a) => a.role === "matelas" && a.amount != null);
+      const ref = cushionRefMonths(months, plan.excluded);
+      if (!acc.length || !ref.length) return { plan, acc, ref, ready: false };
+      const refEnd = ref.at(-1).key, avg = (f) => ref.reduce((a, m) => a + f(m), 0) / ref.length;
+      const needsBase = avg((m) => budgetSplit(m).needs), revBase = avg((m) => m.rev), realSave = avg((m) => m.rev - m.dep);
+      const balance = sumOf(acc), lastDay = acc.map((a) => a.date).sort().at(-1);
+      const nowKey = localISO(new Date()).slice(0, 7), shiftNow = planShift(plan, nowKey, refEnd);
+      const needsNow = Math.max(0, needsBase + shiftNow.needs), target = plan.cushion_months * needsNow;
+      const start = addMonths(lastDay.slice(0, 7), 1);
+      const goalPct = (key) => (budgetGoalFor(key) || budget.goals?.phases?.[0])?.save ?? null;
+      const goalSave = (key, sh) => Math.max(0, (revBase + sh.revenue) * (goalPct(key) ?? 0) / 100);
+      const realSaveOf = (key, sh) => realSave + sh.revenue - sh.needs;
+      const proj = (f) => projectCushion({ balance, start, needs: needsBase, plan, refEnd, monthlySave: f });
+      const reached = balance >= target - 0.005;
+      return {
+        plan, acc, ref, ready: true, refEnd, needsBase, revBase, realSave, balance, lastDay, nowKey, shiftNow, needsNow, target, start, reached,
+        covered: cushionCovered(balance, needsNow), coveredPlain: cushionCovered(balance, needsBase),
+        hasGoal: goalPct(nowKey) != null, goalPct, goalSave, realSaveOf,
+        byGoal: goalPct(start) != null ? proj(goalSave) : null, byReal: proj(realSaveOf),
+      };
+    }
+    const planStressOn = (plan) => plan.stress.extra_needs > 0 || plan.stress.drop_income;
+    const cushionWhen = (r) => (r.already ? "déjà atteint" : r.key ? `${budgetMonthLabel(r.key)} (dans ${r.months} mois)` : "pas dans les 10 ans à ce rythme");
+    const monthsFmt = (x) => `${x.toLocaleString("fr-FR", { maximumFractionDigits: 1 })} mois`;
+
+    // Bloc Épargne de la vue d'ensemble : répartition visée (livret / investissement) et ce qui a vraiment été versé
+    function budgetSaveSplitHtml(p, cap) {
+      const st = budgetCushionState(budgetMonths().months), plan = st.plan;
+      const share = livretShare(plan, p.key, st.reached);
+      const lines = [];
+      if (cap != null && cap > 0) lines.push(`<div class="bud-line"><span>Visé : livret <span class="muted">(${share} %)</span></span><span class="positive">${budgetEur(cap * share / 100)}</span></div>`,
+        `<div class="bud-line"><span>Visé : investissement <span class="muted">(${100 - share} %)</span></span><span class="positive">${budgetEur(cap * (100 - share) / 100)}</span></div>`);
+      const livret = livretSavedIn(p.key);
+      lines.push(`<div class="bud-line"><span>Versé : investissement</span><span>${budgetEur(p.inv)}</span></div>`);
+      if (livret != null) lines.push(`<div class="bud-line"><span>Versé : livrets <span class="muted">(variation des soldes)</span></span><span>${budgetSigned(livret)}</span></div>`);
+      return `<div class="bud-split">${lines.join("")}<p class="help" style="margin:2px 0 0">${st.reached && plan.after_cushion != null ? "Matelas atteint : répartition d'après le matelas. " : ""}Versé : virements vers tes placements d'après le relevé${livret != null ? ", et variation de tes livrets (intérêts compris)" : ""}. Répartition réglable dans la carte Matelas de sécurité.</p></div>`;
+    }
+
+    // Tickets resto (bonus d'Enzo) : purement informatif, à côté du plafond Courses. Jamais dans les revenus, les
+    // besoins ni l'épargne : seulement « alimentation totale = carte + tickets ».
+    function budgetVoucherHtml(p, card) {
+      const v = budgetPlan().meal_vouchers?.[p.key] || 0;
+      return `<div class="bud-voucher">
+          <label>Tickets resto ce mois-ci <span><input type="number" inputmode="decimal" min="0" step="0.01" data-plan-voucher="${p.key}" value="${v || ""}" placeholder="0" aria-label="Tickets resto du mois"> €</span></label>
+          ${v > 0 ? `<div class="bud-line"><span>Alimentation totale</span><span>${budgetEur(card)} carte + ${budgetEur(v)} tickets = <b>${budgetEur(card + v)}</b></span></div>` : ""}
+          <p class="help" style="margin:2px 0 0">Pour info : n'entre ni dans tes besoins, ni dans tes revenus, ni dans ton épargne. Le plafond reste jugé sur la carte.</p>
+        </div>`;
+    }
+
+    // Carte « Matelas de sécurité » du mois : mois couverts, progression, date estimée, test de résistance, ordres ETF
+    let budgetPlanMsg = "";
+    function budgetCushionHtml(months) {
+      const st = budgetCushionState(months), plan = st.plan;
+      const head = `<div class="bud-h">Matelas de sécurité</div>`;
+      if (!st.acc.length) return `<div class="card bud-cushion">${head}<p class="help" style="margin:0">Ajoute le solde de tes livrets dans <button class="link-btn" data-open-spage="soldes">Plus &gt; Soldes</button> (rôle « Matelas de sécurité ») pour suivre ton matelas.</p></div>`;
+      if (!st.ready) return `<div class="card bud-cushion">${head}<p class="help" style="margin:0">Il faut au moins un mois complet relevé (et pas exclu) pour calculer tes besoins moyens.</p>${budgetRefChips(months, plan)}</div>`;
+      const stress = planStressOn(plan);
+      const pct = st.target > 0 ? Math.min(1, st.balance / st.target) : 1;
+      const firstSave = st.goalSave(st.start, planShift(plan, st.start, st.refEnd));
+      const livretNow = livretShare(plan, st.start, false);
+      const investPct = 100 - livretShare(plan, st.nowKey, st.reached);
+      const investMonthly = st.hasGoal ? st.goalSave(st.nowKey, st.shiftNow) * investPct / 100 : 0;
+      const order = etfOrderPlan(investMonthly, plan.order_min);
+      const realRate = Math.max(0, st.realSaveOf(st.start, planShift(plan, st.start, st.refEnd))) * livretNow / 100;
+      const after = plan.after_cushion == null ? "puis la même répartition" : `puis livret ${plan.after_cushion} % / investissement ${100 - plan.after_cushion} %`;
+      return `<div class="card bud-cushion">
+          ${head}
+          <div class="bud-cushion-big"><b class="serif">${st.covered == null ? "N/A" : monthsFmt(st.covered)}</b><span>de besoins couverts, cible ${monthsFmt(plan.cushion_months)}${stress ? ` <span class="pill warn">test de résistance</span>` : ""}</span></div>
+          <span class="bud-bar bud-cushion-bar"><i style="width:${pct * 100}%;background:var(--positive)"></i></span>
+          <div class="bud-goal-sub"><span>${budgetEur(st.balance)} sur ${budgetEur(st.target)} visés</span><span>${st.reached ? "atteint" : `reste ${budgetEur(st.target - st.balance)}`}</span></div>
+          <p class="help" style="margin:6px 0 0">${st.acc.map((a) => `${escapeHtml(a.name)} ${budgetEur(a.amount)}`).join(" + ")} (${daysAgo(st.lastDay)}), face à ${budgetEur(st.needsNow)} de besoins par mois${stress || st.shiftNow.needs ? ` (moyenne ${budgetEur(st.needsBase)}, ${budgetSigned(st.shiftNow.needs)} d'ajustements)` : ""}.${stress && st.coveredPlain != null ? ` Sans le test : ${monthsFmt(st.coveredPlain)}.` : ""}</p>
+          ${budgetRefChips(months, plan)}
+          <div class="bud-cushion-when">
+            ${st.byGoal ? `<div class="bud-line"><span>Date estimée</span><b>${cushionWhen(st.byGoal)}</b></div>
+              <p class="help" style="margin:2px 0 0">Si tu tiens ton objectif d'épargne (${st.goalPct(st.start)} % de ${budgetEur(st.revBase + planShift(plan, st.start, st.refEnd).revenue)} de revenus, dont ${livretNow} % pour le livret : ~${budgetEur(firstSave * livretNow / 100)} par mois). Les besoins en plus se prennent alors sur tes envies.</p>`
+              : `<p class="help" style="margin:0">Fixe un objectif d'épargne dans la vue d'ensemble pour avoir une date estimée.</p>`}
+            <div class="bud-line muted" style="margin-top:6px"><span>Au rythme de tes ${st.ref.length} derniers mois</span><span>${cushionWhen(st.byReal)}</span></div>
+            <p class="help" style="margin:2px 0 0">Ce que tu as vraiment mis de côté en moyenne (${budgetSigned(st.realSave)} par mois), ajusté du test de résistance : ~${budgetEur(realRate)} par mois vers le livret.</p>
+          </div>
+          <p class="bud-cushion-split">Répartition de ton épargne : <b>livret ${livretNow} %</b> / <b>investissement ${100 - livretNow} %</b> tant que le matelas n'est pas atteint, ${after}.</p>
+          ${order ? `<div class="bud-check"><b>Ordres d'ETF :</b> ~${budgetEur(investMonthly)} par mois à investir, sous le minimum de ${budgetEur(plan.order_min)} par ordre. Cumule ${order.every} mois : un ordre de ~${budgetEur(order.amount)} tous les ${order.every} mois.</div>`
+            : investMonthly > 0 ? `<p class="help" style="margin:6px 0 0">~${budgetEur(investMonthly)} par mois à investir : au-dessus du minimum de ${budgetEur(plan.order_min)} par ordre, un ordre par mois suffit.</p>` : ""}
+          ${budgetStressHtml(plan)}
+          ${budgetPlanSettingsHtml(plan)}
+          ${budgetPlanMsg ? `<p class="help negative" style="margin:8px 0 0">${escapeHtml(budgetPlanMsg)}</p>` : ""}
+        </div>`;
+    }
+    // Mois de référence des besoins moyens : touche un mois pour l'exclure (caution, frais d'agence)
+    function budgetRefChips(months, plan) {
+      const recent = months.filter((m) => !m.partial).slice(-6);
+      if (!recent.length) return "";
+      const ref = new Set(cushionRefMonths(months, plan.excluded).map((m) => m.key));
+      return `<div class="bud-chips" aria-label="Mois de référence">${recent.map((m) => {
+          const off = plan.excluded.includes(m.key);
+          return `<button class="bud-chip${off ? " off" : ref.has(m.key) ? " on" : ""}" data-plan-exclude="${m.key}" aria-pressed="${!off}" title="${off ? "exclu" : ref.has(m.key) ? "compté" : "trop ancien"}">${escapeHtml(monthAbbr(m.key))}</button>`;
+        }).join("")}</div>
+        <p class="help" style="margin:2px 0 0">Besoins moyens sur les 3 derniers mois complets en gras. Touche un mois pour l'exclure (dépense exceptionnelle), il est alors remplacé par le précédent.</p>`;
+    }
+    function budgetStressHtml(plan) {
+      const st = plan.stress;
+      return `<details class="bud-plan"${budgetOpenBlocks.has("stress") ? " open" : ""} data-bud-block="stress"><summary>Test de résistance${planStressOn(plan) ? " · actif" : ""}</summary>
+          <label class="bud-plan-row"><span>Besoins en plus chaque mois</span><span><input type="number" inputmode="decimal" min="0" step="1" data-plan="extra_needs" value="${st.extra_needs || ""}" placeholder="0"> €</span></label>
+          <label class="bud-plan-row"><span><input type="checkbox" data-plan="drop_income"${st.drop_income ? " checked" : ""}> Retirer un revenu de</span><span><input type="number" inputmode="decimal" min="0" step="1" data-plan="income_amount" value="${st.income_amount}"> €</span></label>
+          <div class="bud-h-sub">Changements prévus</div>
+          ${(plan.changes || []).map((c, i) => `<div class="bud-plan-change" data-plan-change="${i}">
+              <input type="month" data-k="from" value="${escapeHtml(c.from)}" aria-label="À partir de">
+              <select data-k="target" aria-label="Sur"><option value="needs"${c.target !== "revenue" ? " selected" : ""}>besoins</option><option value="revenue"${c.target === "revenue" ? " selected" : ""}>revenus</option></select>
+              <input type="number" inputmode="decimal" step="1" data-k="amount" value="${c.amount}" aria-label="Montant par mois">
+              <button class="link-btn" data-plan-change-del="${i}" aria-label="Retirer">✕</button>
+              <input type="text" data-k="label" value="${escapeHtml(c.label || "")}" placeholder="Pourquoi (ex. fin d'un loyer)" maxlength="80" aria-label="Pourquoi">
+            </div>`).join("")}
+          <button class="link-btn" data-plan-change-add>+ Ajouter un changement</button>
+          <p class="help" style="margin:4px 0 0">Montants par mois, négatifs pour une baisse (−290 € de besoins dès avril 2027). Un changement qui a commencé avant les mois de référence est déjà dans tes moyennes : il est ignoré. Rien n'est modifié dans ton budget réel.</p>
+        </details>`;
+    }
+    function budgetPlanSettingsHtml(plan) {
+      return `<details class="bud-plan"${budgetOpenBlocks.has("plan") ? " open" : ""} data-bud-block="plan"><summary>Réglages du matelas et de la répartition</summary>
+          <label class="bud-plan-row"><span>Cible du matelas</span><span><input type="number" inputmode="decimal" min="1" max="12" step="0.5" data-plan="cushion_months" value="${plan.cushion_months}"> mois de besoins</span></label>
+          <div class="bud-h-sub">Part du livret tant que le matelas n'est pas atteint (le reste en investissement)</div>
+          ${plan.phases.map((ph, i) => `<div class="bud-plan-row" data-plan-phase="${i}">
+              <span>${i === 0 ? "Dès le début" : `À partir de <input type="month" data-k="from" value="${escapeHtml(ph.from)}">`}${i === 0 ? `<input type="hidden" data-k="from" value="${escapeHtml(ph.from)}">` : ""}</span>
+              <span><input type="number" inputmode="numeric" min="0" max="100" data-k="livret" value="${ph.livret}"> % livret${i ? ` <button class="link-btn" data-plan-phase-del="${i}" aria-label="Retirer">✕</button>` : ""}</span></div>`).join("")}
+          <button class="link-btn" data-plan-phase-add>+ Ajouter une période datée</button>
+          <label class="bud-plan-row"><span>Une fois le matelas atteint</span><span><input type="number" inputmode="numeric" min="0" max="100" data-plan="after_cushion" value="${plan.after_cushion ?? ""}" placeholder="="> % livret</span></label>
+          <p class="help" style="margin:2px 0 0">0 = tout en investissement. Vide = garder la part de la période en cours.</p>
+          <label class="bud-plan-row"><span>Minimum par ordre d'ETF</span><span><input type="number" inputmode="decimal" min="0" step="10" data-plan="order_min" value="${plan.order_min}"> €</span></label>
+        </details>`;
+    }
+    // Relit la carte dans un plan complet (les cases vides gardent leur sens : pas de besoins en plus, garder la part)
+    function budgetPlanRead() {
+      const root = document.querySelector("#budget .bud-cushion");
+      const plan = structuredClone(budgetPlan());
+      delete plan.saved;
+      if (!root) return plan;
+      const val = (k) => root.querySelector(`[data-plan="${k}"]`);
+      const num = (el, dflt) => (el && el.value !== "" ? Number(el.value) : dflt);
+      if (val("extra_needs")) plan.stress = { extra_needs: num(val("extra_needs"), 0), drop_income: val("drop_income").checked, income_amount: num(val("income_amount"), 0) };
+      if (val("cushion_months")) {
+        plan.cushion_months = num(val("cushion_months"), 3);
+        plan.after_cushion = num(val("after_cushion"), null);
+        plan.order_min = num(val("order_min"), 0);
+        plan.phases = [...root.querySelectorAll("[data-plan-phase]")].map((r) => ({ from: r.querySelector('[data-k="from"]').value, livret: num(r.querySelector('[data-k="livret"]'), 0) }));
+      }
+      if (root.querySelector("[data-plan-change]") || val("extra_needs")) plan.changes = [...root.querySelectorAll("[data-plan-change]")].map((r) => ({
+        from: r.querySelector('[data-k="from"]').value, target: r.querySelector('[data-k="target"]').value,
+        amount: num(r.querySelector('[data-k="amount"]'), 0), label: r.querySelector('[data-k="label"]').value.trim() }));
+      return plan;
+    }
+    // Chaque changement est enregistré tout de suite (comme une case cochée) ; refusé par le serveur -> message et plan d'avant
+    async function budgetPlanSave(plan, extra = {}) {
+      const before = budget.plan;
+      budget.plan = { ...plan, saved: true };
+      budgetPlanMsg = "";
+      renderBudget();
+      try {
+        const res = await apiSend("POST", "/budget/plan", { ...plan, ...extra });
+        budget.plan = res.plan;
+      } catch (e) {
+        budget.plan = before;
+        budgetPlanMsg = e.message;
+      }
+      renderBudget();
+    }
+
     function budgetAsideHtml(p, invDetail) {
       return `<div class="card">
           <div class="bud-h">À part</div>
@@ -7499,6 +7881,15 @@
       help.classList.toggle("negative", sum !== 100);
     });
     document.getElementById("budget").addEventListener("change", (e) => {
+      // Plan d'épargne : chaque case changée est enregistrée tout de suite
+      if (e.target.closest("[data-plan], [data-plan-change], [data-plan-phase]")) return budgetPlanSave(budgetPlanRead());
+      const voucher = e.target.closest("[data-plan-voucher]");
+      if (voucher) {
+        const plan = budgetPlan(), value = voucher.value === "" ? null : Number(voucher.value);
+        const vouchers = { ...(plan.meal_vouchers || {}) };
+        if (value > 0) vouchers[voucher.dataset.planVoucher] = value; else delete vouchers[voucher.dataset.planVoucher];
+        return budgetPlanSave({ ...plan, meal_vouchers: vouchers });
+      }
       // Catégorie cochée sur un plafond : la moyenne dépensée affichée dessous suit
       if (e.target.matches("[data-c-cat]")) { budgetGoalsRead(); return renderBudget(); }
       // Sous-catégories proposées selon la catégorie choisie
@@ -7509,6 +7900,22 @@
       // Objectifs : ouvrir / fermer l'éditeur, ajouter ou retirer un palier, enregistrer
       if (e.target.closest("[data-bud-goals-edit]")) { budgetGoalsEdit = budgetGoalsEdit ? null : budgetGoalsDraft(); return renderBudget(); }
       if (e.target.closest("[data-bud-goals-cancel]")) { budgetGoalsEdit = null; return renderBudget(); }
+      // Plan d'épargne : mois exclus de la moyenne, changements prévus, périodes de répartition
+      const exclude = e.target.closest("[data-plan-exclude]");
+      if (exclude) {
+        const plan = budgetPlanRead(), k = exclude.dataset.planExclude;
+        plan.excluded = plan.excluded.includes(k) ? plan.excluded.filter((x) => x !== k) : [...plan.excluded, k];
+        return budgetPlanSave(plan);
+      }
+      const changeDel = e.target.closest("[data-plan-change-del]"), phaseDelP = e.target.closest("[data-plan-phase-del]");
+      if (changeDel || phaseDelP || e.target.closest("[data-plan-change-add], [data-plan-phase-add]")) {
+        const plan = budgetPlanRead(), next = addMonths(localISO(new Date()).slice(0, 7), 1);
+        if (changeDel) plan.changes.splice(Number(changeDel.dataset.planChangeDel), 1);
+        else if (phaseDelP) plan.phases.splice(Number(phaseDelP.dataset.planPhaseDel), 1);
+        else if (e.target.closest("[data-plan-change-add]")) plan.changes.push({ from: next, target: "needs", amount: 0, label: "" });
+        else plan.phases.push({ from: plan.phases.at(-1).from < next ? next : addMonths(plan.phases.at(-1).from, 1), livret: plan.phases.at(-1).livret });
+        return budgetPlanSave(plan);
+      }
       const goalsSave = e.target.closest("[data-bud-goals-save]");
       if (goalsSave) return budgetGoalsSave(goalsSave);
       const suggest = e.target.closest("[data-bud-suggest]");

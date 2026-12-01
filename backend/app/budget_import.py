@@ -184,6 +184,12 @@ def sync(sheet_id: str, folder: str | None = None, today: date | None = None) ->
         result["balances"] = bank_balances.refresh(sheet_id, exports, fetch) is not None
     except Exception as e:
         result["errors"].append(f"soldes des comptes : {e}")
+    try:  # une fois : soldes des anciens relevés, pour l'historique de Plus > Soldes
+        backfilled = bank_balances.backfill(sheet_id, exports, fetch)
+        if backfilled is not None:
+            result["balances_backfilled"] = backfilled
+    except Exception as e:
+        result["errors"].append(f"historique des soldes : {e}")
     if not todo:
         return result
     rules = read_rules(sheet_id, folder)
