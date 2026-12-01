@@ -624,6 +624,10 @@ Pour voir le front sans backend : servir `frontend/` (`python -m http.server`) e
   « Investissement » du relevé + variation des soldes des livrets (`livretSavedIn` : un virement interne n'a pas de sens
   dans l'onglet Budget, montant toujours positif). Tickets resto (`budgetVoucherHtml`) : informatifs, à côté du plafond
   qui contient Courses (sinon dans le détail des besoins), jamais dans revenus / besoins / épargne.
+  Retour d'Enzo le jour même (« ce gros pavé n'est pas agréable à voir ») : carte réduite à l'essentiel (mois couverts,
+  barre, trois chiffres « Plein vers / Vers le livret / Ordre d'ETF »), explications et mois de référence repliés dans
+  « Détail du calcul ». Ses 3 derniers mois (août à octobre, emménagement à Paris) donnaient 3 087 €/mois de besoins pour
+  ~1 600 € réels : `needs_override` (besoins par mois fixés à la main, vide = moyenne) dans les réglages du matelas.
 - **Soldes des comptes (décembre 2026, demande d'Enzo).** `balances.py`, onglet « Soldes » (date, compte, solde, source
   relevé / manuel, ajouté le), une ligne par relevé ; **le plus récent gagne**, quelle que soit la source. Les relevés du CA
   y écrivent (`bank_balances.refresh` -> `add_statement`, sans doublon) ; les anciens relevés du dossier sont relus une fois

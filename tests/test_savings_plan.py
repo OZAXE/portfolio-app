@@ -30,6 +30,9 @@ def test_plan_complet_nettoye():
     assert plan["stress"] == {"extra_needs": 138, "drop_income": True, "income_amount": 380}
     assert [c["from"] for c in plan["changes"]] == ["2026-12", "2027-04"]
     assert plan["meal_vouchers"] == {"2026-11": 120.5}  # case vide et 0 : pas de montant
+    assert plan["needs_override"] is None
+    assert savings_plan.clean_plan({"needs_override": "1 600"})["needs_override"] == 1600
+    assert savings_plan.clean_plan({"needs_override": ""})["needs_override"] is None  # case vidée : moyenne auto
 
 
 @pytest.mark.parametrize("payload, message", [
