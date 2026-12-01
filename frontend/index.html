@@ -1489,6 +1489,12 @@
         <button class="btn" id="settings-token-save">Enregistrer</button>
         <span class="help" id="settings-token-status"></span>
       </div>
+      <div class="card" id="logout-card" hidden>
+        <p class="help">Téléphone prêté, PC partagé ? Retire de cet appareil ton code, la copie de ton portefeuille et tes
+          notifications. Ton Google Sheet n'est pas touché : il suffit de ressaisir le code pour tout retrouver.</p>
+        <button class="btn" id="logout-device">Se déconnecter de cet appareil</button>
+        <span class="help" id="logout-status"></span>
+      </div>
 
       </div>
       <div class="spage" data-page="signup" hidden>
@@ -8427,6 +8433,7 @@
       try {
         await api("/portfolio");
         status.textContent = "Code valide, enregistré sur cet appareil.";
+        document.getElementById("logout-card").hidden = false;
         overview = null;
         setPortfolioStatus("Chargement…");
         loadPortfolio();
@@ -8435,6 +8442,46 @@
       } catch (e) {
         status.textContent = e.message;
       }
+    });
+
+    // --- Se déconnecter de cet appareil (décembre 2026, audit) ---
+    // Le code d'accès reste dans localStorage sans limite de durée : sur un appareil prêté, la personne suivante voyait
+    // tout. On garde seulement l'apparence et les préférences d'affichage, rien qui dise ce que tu détiens
+    // (liste à vue, comparaison, projection, briefs lus, lignes masquées de « À regarder »).
+    const LOGOUT_KEEP = ["theme", "accent", "icon", "textSize", "detail", "marketDensity", "privacy", "hiddenLines",
+      "pricePeriod", "historyPeriod", "sparkPeriod", "statsBench", "budgetView", "allocMode", "growth", "discount", "terminal"];
+    function keptAfterLogout(current) {
+      return Object.fromEntries(Object.entries(current).filter(([key]) => LOGOUT_KEEP.includes(key)));
+    }
+    async function logoutDevice() {
+      try {  // notifications de ce téléphone : sinon il recevrait encore le récap du portefeuille
+        const sub = await currentPushSubscription();
+        if (sub) {
+          await apiSend("POST", "/notifications/push/unsubscribe", { endpoint: sub.endpoint }).catch(() => {});
+          await sub.unsubscribe();
+        }
+      } catch { /* serveur endormi ou pas de push : l'abonnement sera retiré au premier envoi refusé */ }
+      try {
+        localStorage.setItem(SETTINGS_KEY, JSON.stringify(keptAfterLogout(settings)));
+        localStorage.removeItem(SNAPSHOT_KEY);
+        localStorage.removeItem(API_CACHE_KEY);
+      } catch { /* stockage bloqué : rien n'y était gardé */ }
+      location.replace(location.pathname);  // repart de l'Accueil, sans rien en mémoire
+    }
+    document.getElementById("logout-card").hidden = !settings.token;
+    let logoutArmed = false;
+    document.getElementById("logout-device").addEventListener("click", (e) => {
+      // Deux touchers plutôt qu'une boîte de confirmation (bloquée par certaines applis installées)
+      if (!logoutArmed) {
+        logoutArmed = true;
+        e.target.textContent = "Toucher encore pour confirmer";
+        document.getElementById("logout-status").textContent = "Pense à noter ton code d'accès avant.";
+        setTimeout(() => { logoutArmed = false; e.target.textContent = "Se déconnecter de cet appareil"; }, 6000);
+        return;
+      }
+      e.target.disabled = true;
+      document.getElementById("logout-status").textContent = "Déconnexion…";
+      logoutDevice();
     });
 
     // --- Inscription libre ---
@@ -8470,6 +8517,7 @@
         settings.token = r.token;
         saveSettings();
         tokenInput.value = r.token;
+        document.getElementById("logout-card").hidden = false;
         signupEl("signup-step2").hidden = true;
         status.innerHTML = `Bienvenue ${escapeHtml(r.name)} ! Ton code d'accès, enregistré sur cet appareil :<div class="signup-code">${escapeHtml(r.token)}</div>Note-le pour tes autres appareils. Perdu ? Refais l'inscription avec le même Sheet.`;
         overview = null;
