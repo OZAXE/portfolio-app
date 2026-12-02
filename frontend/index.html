@@ -7758,7 +7758,7 @@
               <input type="text" data-k="label" value="${escapeHtml(c.label || "")}" placeholder="Pourquoi (ex. fin d'un loyer)" maxlength="80" aria-label="Pourquoi">
             </div>`).join("")}
           <button class="link-btn" data-plan-change-add>+ Ajouter un changement</button>
-          <p class="help" style="margin:4px 0 0">Montants par mois, négatifs pour une baisse (−290 € de besoins dès avril 2027). Un changement qui a commencé avant les mois de référence est déjà dans tes moyennes : il est ignoré. Rien n'est modifié dans ton budget réel.</p>
+          <p class="help" style="margin:4px 0 0">Montants par mois, négatifs pour une baisse (−290 € de besoins dès avril 2027). Un changement qui a commencé avant tes mois de référence (ou avant le mois où tu as fixé tes besoins à la main) y est déjà compté : il est ignoré. Rien n'est modifié dans ton budget réel.</p>
         </details>`;
     }
     function budgetPlanSettingsHtml(plan) {
