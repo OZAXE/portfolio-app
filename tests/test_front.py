@@ -357,6 +357,7 @@ def test_parcours_des_cinq_onglets_sans_erreur(app_page):
     goal_month, real_month = page.evaluate("[2, 3].map((n) => budgetMonthLabel(addMonths(localISO(new Date()).slice(0, 7), n)))")
     assert "test de résistance" in cushion and goal_month.capitalize() in cushion and f"plein en {real_month}" in cushion
     assert ".." not in cushion  # « moyenne de août, sept., oct. » sans double point
+    assert "Revenus retenus" in cushion  # mois de revenus de la date estimée, avec leur montant
     # Besoins fixés à la main : 1 500 + 380 de test = 1 880 €/mois -> 2 700 / 1 880 = 1,4 mois. Le bloc ouvert reste
     # ouvert si la page se redessine aussitôt (enregistrement en cours), avant l'événement « toggle »
     assert page.evaluate("""() => { document.querySelector('#budget [data-bud-block="plan"] summary').click(); renderBudget();
@@ -365,6 +366,8 @@ def test_parcours_des_cinq_onglets_sans_erreur(app_page):
     page.locator('#budget [data-plan="needs_override"]').blur()
     page.wait_for_function("document.querySelector('#budget .bud-cushion-big').textContent.includes('1,4')")
     assert "fixés à la main" in page.inner_text("#budget .bud-cushion")
+    # Les mois de référence restent réglables : ils servent encore aux revenus
+    assert "pour tes revenus" in page.inner_text("#budget .bud-cushion")
     page.fill('#budget [data-plan="needs_override"]', "")
     page.locator('#budget [data-plan="needs_override"]').blur()
     page.wait_for_function("document.querySelector('#budget .bud-cushion-big').textContent.includes('2,5')")
