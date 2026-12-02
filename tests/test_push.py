@@ -230,7 +230,28 @@ def test_alertes_du_matin_seulement_sur_les_donnees_de_la_nuit(monkeypatch):
     assert notify.fresh_data(morning)[0] is published  # 7 h 30 d'âge : de la nuit
     # Calcul d'hier soir pas encore fini : on a encore celui d'avant-hier (31 h), les alertes de la veille repartiraient
     published["generated_at"] = "2026-11-05T00:10:00+00:00"
-    assert notify.fresh_data(morning, wait_minutes=0) is None
+    assert notify.fresh_data(morning, wait_minutes=0) == "en retard"
+
+
+def test_pas_d_attente_quand_le_calcul_n_est_pas_lance(monkeypatch):
+    """02/12/2026 : passage de secours lancé à 4 h 18 UTC, données de la veille à 11 h 12 (17 h d'âge) et aucun calcul
+    en cours : avant, 3 h d'attente puis échec. Maintenant on s'arrête tout de suite, sans dormir."""
+    from datetime import datetime, timezone
+
+    published = {"generated_at": "2026-12-01T11:12:00+00:00", "stocks": []}
+    monkeypatch.setattr(notify.requests, "get", lambda url, timeout: FakeResponse(published))
+    monkeypatch.setattr(notify.time, "sleep", lambda s: (_ for _ in ()).throw(AssertionError("attente inutile")))
+    now = datetime(2026, 12, 2, 4, 19, tzinfo=timezone.utc)
+    assert notify.fresh_data(now, wait_minutes=180, running=lambda: False) == "absent"
+    # Calcul en cours : on attend (un passage de 10 min, puis les données de la nuit arrivent)
+    naps = []
+    def nap(s):
+        naps.append(s)
+        published["generated_at"] = "2026-12-02T05:00:00+00:00"
+    monkeypatch.setattr(notify.time, "sleep", nap)
+    published["generated_at"] = "2026-12-01T11:12:00+00:00"
+    assert notify.fresh_data(now, wait_minutes=180, running=lambda: True)[0] is published
+    assert naps == [600]
 
 
 def test_recap_du_samedi_envoye_a_chacun(monkeypatch):

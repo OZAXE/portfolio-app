@@ -25,7 +25,28 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Le vrai déclencheur peut être cron-job.org (workflow_dispatch à 22 h 47, docs/notifications-heure-fixe.md) : GitHub
+  # lançait l'horaire planifié avec 12 h de retard et plus (01/12/2026 : calcul à 11 h, celui du soir pas lancé le
+  # lendemain à 8 h 30). L'horaire planifié reste en secours et ne refait pas un calcul publié il y a moins de 12 h.
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      skip: ${{ steps.age.outputs.skip }}
+    steps:
+      - name: Déjà calculé ?
+        id: age
+        if: github.event_name == 'schedule'
+        run: |
+          generated=$(curl -sf https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/screener-data/screener.json \
+            | python3 -c "import json, sys; print(json.load(sys.stdin)['generated_at'])" || true)
+          echo "Dernier calcul publié : ${generated:-inconnu}"
+          if [ -n "$generated" ] && [ $(( $(date -u +%s) - $(date -u -d "$generated" +%s) )) -lt 43200 ]; then
+            echo "skip=1" >> "$GITHUB_OUTPUT"
+          fi
+
   run:
+    needs: check
+    if: needs.check.outputs.skip != '1'
     runs-on: ubuntu-latest
     timeout-minutes: 240
     steps:
