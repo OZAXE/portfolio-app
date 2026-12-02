@@ -50,7 +50,24 @@ Actions ; un 422 = corps de la requête mal recopié.
 
 Activer « Me prévenir si la tâche échoue » dans cron-job.org.
 
+### Troisième tâche : le calcul du soir (décembre 2026)
+
+Le calcul (`screener.yml`) subit les mêmes retards : le 01/12/2026, GitHub l'a lancé à 11 h au lieu de 22 h 47, et celui
+du soir n'avait toujours pas démarré le lendemain à 8 h 30. Les alertes du matin n'ont alors rien de neuf à envoyer.
+Même jeton, une tâche « Calcul du soir » :
+
+- URL : `https://api.github.com/repos/OZAXE/portfolio-app/actions/workflows/screener.yml/dispatches`
+- Planification : tous les jours, **22 h 47** (Europe/Paris), méthode POST, mêmes en-têtes que plus haut
+- Corps : `{"ref": "main"}`
+
+L'horaire planifié de GitHub reste en secours : il ne refait pas le calcul si le dernier a été publié il y a moins de
+12 h (job « check » du workflow, étape « Déjà calculé ? »).
+
 ## 3. Vérifier
 
 Le lendemain, onglet Actions > Notifications : un lancement « déclenché » vers 8 h 07, et le lancement « secours » de
-GitHub, plus tard, qui s'arrête à l'étape « Déjà envoyé ? » sans rien envoyer.
+GitHub, plus tard, qui s'arrête à l'étape « Déjà envoyé ? » sans rien envoyer. Onglet Screener : un lancement
+« workflow_dispatch » vers 22 h 47, et le lancement planifié dont le job « run » est ignoré (skipped).
+
+Si le passage du matin trouve les données de la veille sans aucun calcul en cours, il n'attend plus : avertissement
+dans Actions, pas de mail d'échec (le mail reste quand un calcul tourne mais ne finit pas en 3 h).

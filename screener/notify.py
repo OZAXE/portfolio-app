@@ -148,9 +148,30 @@ def summary_message(summary: dict | None) -> tuple[str, str, str] | None:
     return title, "\n".join(lines), "chart_with_upwards_trend" if week["gain"] >= 0 else "chart_with_downwards_trend"
 
 
-def fresh_data(now: datetime | None = None, wait_minutes: int = 0) -> tuple[dict, dict | None] | None:
-    """screener.json et superinvestors.json publiés par le calcul de la veille au soir. Plus vieux que FRESH_HOURS
-    (calcul pas encore fini, ou en échec) : on réessaie toutes les 10 min pendant `wait_minutes`, sinon None.
+def screener_running() -> bool | None:
+    """Un lancement du calcul (screener.yml) est-il en file ou en cours ? Lu sur l'API de GitHub avec le jeton du
+    workflow (GH_TOKEN). None si on ne peut pas savoir (lancé à la main, API injoignable)."""
+    token, repo = os.environ.get("GH_TOKEN"), os.environ.get("GITHUB_REPOSITORY")
+    if not token or not repo:
+        return None
+    try:
+        r = requests.get(f"https://api.github.com/repos/{repo}/actions/workflows/screener.yml/runs",
+                         params={"per_page": 5}, timeout=30,
+                         headers={"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json"})
+        r.raise_for_status()
+        return any(run.get("status") in ("queued", "in_progress", "waiting", "pending")
+                   for run in r.json().get("workflow_runs", []))
+    except (requests.RequestException, ValueError):
+        return None
+
+
+def fresh_data(now: datetime | None = None, wait_minutes: int = 0,
+               running=screener_running) -> tuple[dict, dict | None] | str:
+    """screener.json et superinvestors.json publiés par le calcul de la veille au soir. Plus vieux que FRESH_HOURS :
+    on réessaie toutes les 10 min pendant `wait_minutes`, mais **seulement si le calcul tourne**. Le 02/12/2026, le
+    passage de secours (lancé par GitHub avec 21 h de retard) a attendu 3 h un calcul que GitHub n'avait même pas
+    encore démarré, puis a échoué (mail d'erreur pour rien). Renvoie "absent" (calcul pas lancé : rien à attendre) ou
+    "en retard" (calcul en cours mais pas fini à temps) quand il n'y a pas de données de la nuit.
     Sans ce contrôle, les alertes de la veille repartiraient (elles comparent deux nuits d'affilée)."""
     deadline = time.monotonic() + wait_minutes * 60
     while True:
@@ -165,7 +186,9 @@ def fresh_data(now: datetime | None = None, wait_minutes: int = 0) -> tuple[dict
         except (requests.RequestException, ValueError, KeyError) as e:
             log.warning("données du screener illisibles (%s)", type(e).__name__)
         if time.monotonic() >= deadline:
-            return None
+            return "en retard"
+        if running() is False:
+            return "absent"
         time.sleep(600)
 
 
@@ -347,7 +370,10 @@ def main():
     if now.weekday() == 5:  # samedi
         send_weekly(token, default_topic, market_day(now) or now.date() - timedelta(days=1), args.dry_run)
     data = fresh_data(wait_minutes=args.wait_min)
-    if data is None:  # échec visible dans GitHub (mail) : les alertes de la nuit ne sont pas parties
+    if data == "absent":  # GitHub n'a pas encore lancé le calcul : avertissement dans Actions, sans mail d'échec
+        print("::warning::Calcul de la nuit pas encore lancé par GitHub : alertes non envoyées ce matin")
+        return
+    if isinstance(data, str):  # calcul en cours mais trop long : échec visible dans GitHub (mail)
         sys.exit(f"Pas de données de la nuit après {args.wait_min} min d'attente : alertes non envoyées")
     users = api_get("/notifications/users", token)  # relu : alertes de prix modifiées pendant l'attente
     send_alerts(users, token, default_topic, *data, args.dry_run)
