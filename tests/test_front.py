@@ -345,13 +345,19 @@ def test_parcours_des_cinq_onglets_sans_erreur(app_page):
     # besoins 720 + 380 de test = 1 100 €/mois -> 2 700 / 1 100 = 2,45 mois, cible 3 mois = 3 300 €.
     # Objectif 50 % de 1 500 € x 70 % = 525 €/mois : 3 225 puis 3 750 -> 2 mois. Réel : (720 - 380) x 70 % = 238 €/mois
     # : 2 938, 3 176, 3 414 -> 3 mois.
-    assert "de besoins couverts" in page.inner_text("#budget .bud-cushion")
+    # Au départ, sans test de résistance : 720 x 3 = 2 160 € < 2 700 € -> matelas plein, une seule ligne (demande
+    # d'Enzo), le détail replié dessous
+    assert "Plein" in page.inner_text("#budget .bud-cushion-full summary >> nth=0")
+    assert not page.is_visible("#budget .bud-cushion-full .bud-cushion-kpis")
+    page.click("#budget .bud-cushion-full summary >> nth=0")
+    assert page.is_visible("#budget .bud-cushion-full .bud-cushion-kpis")
     page.click('#budget [data-bud-block="stress"] summary')
     page.click("#budget [data-plan-change-del]")
     page.wait_for_function("!document.querySelector('#budget [data-plan-change]')")
     page.fill('#budget [data-plan="extra_needs"]', "380")
     page.locator('#budget [data-plan="extra_needs"]').blur()
-    page.wait_for_function("document.querySelector('#budget .bud-cushion-big').textContent.includes('2,5')")
+    page.wait_for_function("document.querySelector('#budget .bud-cushion-big')?.textContent.includes('2,5')")
+    assert "de besoins couverts" in page.inner_text("#budget .bud-cushion")
     page.click('#budget [data-bud-block="calc"] summary')
     cushion = page.inner_text("#budget .bud-cushion")
     goal_month, real_month = page.evaluate("[2, 3].map((n) => budgetMonthLabel(addMonths(localISO(new Date()).slice(0, 7), n)))")
@@ -366,6 +372,8 @@ def test_parcours_des_cinq_onglets_sans_erreur(app_page):
     page.locator('#budget [data-plan="needs_override"]').blur()
     page.wait_for_function("document.querySelector('#budget .bud-cushion-big').textContent.includes('1,4')")
     assert "fixés à la main" in page.inner_text("#budget .bud-cushion")
+    # Mois où les besoins ont été fixés, gardé avec le plan : les changements prévus après ce mois s'y ajoutent
+    assert page.evaluate("budget.plan.needs_override_from") == page.evaluate("localISO(new Date()).slice(0, 7)")
     # Les mois de référence restent réglables : ils servent encore aux revenus
     assert "pour tes revenus" in page.inner_text("#budget .bud-cushion")
     page.fill('#budget [data-plan="needs_override"]', "")
@@ -396,6 +404,7 @@ def test_parcours_des_cinq_onglets_sans_erreur(app_page):
         covered: cushionCovered(3023.76, 1600),
         order: etfOrderPlan(2517 * 0.20 * 0.30, 200), noOrder: etfOrderPlan(279, 200),
         shift: planShift({ ...base, stress: { extra_needs: 138, drop_income: true, income_amount: 380 } }, "2027-04", "2026-11"),
+        fixed: planShift(base, "2027-06", "2026-12"),
         before: planShift({ ...base, changes: [{ from: "2026-10", target: "needs", amount: -290 }] }, "2026-12", "2026-11"),
         shares: [livretShare({ ...base, phases: [{ from: "2000-01", livret: 70 }, { from: "2027-04", livret: 50 }] }, "2027-05", false),
                  livretShare(base, "2027-05", true), livretShare({ ...base, after_cushion: null }, "2027-05", true)],
@@ -408,6 +417,7 @@ def test_parcours_des_cinq_onglets_sans_erreur(app_page):
     assert calc["order"]["every"] == 2 and round(calc["order"]["amount"], 2) == 302.04 and calc["noOrder"] is None  # 151,02 x 2
     assert calc["shift"] == {"needs": -152, "revenue": -380}  # +138 − 290 de besoins, −380 de revenus
     assert calc["before"] == {"needs": 0, "revenue": 0}  # baisse d'octobre déjà dans les moyennes
+    assert calc["fixed"] == {"needs": -290, "revenue": 0}  # besoins fixés en décembre : la fin du loyer compte encore en juin
     assert calc["shares"] == [50, 0, 70]
     page.click("#budget details.bud-cat >> nth=0")
     page.click("#budget [data-bud-ops] >> nth=0")

@@ -40,6 +40,10 @@ def test_plan_complet_nettoye():
     assert plan["needs_override"] is None
     assert savings_plan.clean_plan({"needs_override": "1 600"})["needs_override"] == 1600
     assert savings_plan.clean_plan({"needs_override": ""})["needs_override"] is None  # case vidée : moyenne auto
+    # Mois où les besoins ont été fixés : gardé avec un montant, effacé quand la case est vidée
+    fixed = savings_plan.clean_plan({"needs_override": 1600, "needs_override_from": "2026-12"})
+    assert fixed["needs_override_from"] == "2026-12"
+    assert savings_plan.clean_plan({"needs_override": "", "needs_override_from": "2026-12"})["needs_override_from"] is None
 
 
 @pytest.mark.parametrize("payload, message", [
@@ -48,6 +52,7 @@ def test_plan_complet_nettoye():
     ({"phases": [{"from": "2026-12", "livret": 70}, {"from": "2026-12", "livret": 50}]}, "Deux paliers"),
     ({"cushion_months": 0}, "entre 1 et 12"),
     ({"excluded": ["octobre"]}, "mois invalide"),
+    ({"needs_override": 1600, "needs_override_from": "décembre"}, "mois invalide"),
     ({"changes": [{"from": "2027-04", "target": "envies", "amount": 10}]}, "besoins ou sur les revenus"),
     ({"stress": {"extra_needs": -50}}, "entre 0"),
 ])
