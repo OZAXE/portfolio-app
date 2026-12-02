@@ -354,6 +354,8 @@ def test_parcours_des_cinq_onglets_sans_erreur(app_page):
     page.click('#budget [data-bud-block="stress"] summary')
     page.click("#budget [data-plan-change-del]")
     page.wait_for_function("!document.querySelector('#budget [data-plan-change]')")
+    stress_text = page.inner_text('#budget [data-bud-block="stress"]')
+    assert "Perdre un revenu" in stress_text and "aide de tes parents" in stress_text  # chaque champ expliqué
     page.fill('#budget [data-plan="extra_needs"]', "380")
     page.locator('#budget [data-plan="extra_needs"]').blur()
     page.wait_for_function("document.querySelector('#budget .bud-cushion-big')?.textContent.includes('2,5')")

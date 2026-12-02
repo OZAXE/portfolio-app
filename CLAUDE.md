@@ -639,6 +639,8 @@ Pour voir le front sans backend : servir `frontend/` (`python -m http.server`) e
   de fin du « déjà compté » à la place des mois de référence ; avant, le −290 € d'avril disparaissait dès qu'avril entrait dans
   les mois de référence alors que les 1 600 € fixés comptaient encore les deux loyers (réglage sans date : décembre 2026).
   Matelas plein (demande d'Enzo) : carte réduite à une ligne repliable (`bud-cushion-full`, « Plein · 3,8 mois couverts · 2 700 € »).
+  Test de résistance expliqué (02/12/2026, Enzo ne comprenait ni le 380 € ni « besoins en plus ») : phrase d'intro, champs
+  renommés « Dépenses obligatoires en plus, par mois » et « Perdre un revenu de … € / mois », une aide sous chacun.
 - **Soldes des comptes (décembre 2026, demande d'Enzo).** `balances.py`, onglet « Soldes » (date, compte, solde, source
   relevé / manuel, ajouté le), une ligne par relevé ; **le plus récent gagne**, quelle que soit la source. Les relevés du CA
   y écrivent (`bank_balances.refresh` -> `add_statement`, sans doublon) ; les anciens relevés du dossier sont relus une fois
