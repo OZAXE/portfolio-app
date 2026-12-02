@@ -7609,6 +7609,12 @@
         covered: cushionCovered(balance, needsNow), coveredPlain: cushionCovered(balance, needsBase),
         hasGoal: goalPct(nowKey) != null, goalPct, goalSave, realSaveOf,
         byGoal: goalPct(start) != null ? proj(goalSave) : null, byReal: proj(realSaveOf),
+        // Même projection sans les changements prévus : la fin d'un loyer en avril 2027 fait baisser la cible ce mois-là
+        // (3 x 1 310 € = 3 930 € au lieu de 4 800 €), et c'est souvent elle qui fixe la date. Sans ça, changer la part du
+        // livret de 100 à 50 % laissait « Avril 2027 » sans explication (signalé par Enzo le 02/12/2026).
+        byGoalPlain: goalPct(start) != null && (plan.changes || []).length
+          ? projectCushion({ balance, start, needs: needsBase, plan: { ...plan, changes: [] }, refEnd, monthlySave: goalSave }) : null,
+        targetAt: (key) => plan.cushion_months * Math.max(0, needsBase + planShift(plan, key, refEnd).needs),
       };
     }
     const planStressOn = (plan) => plan.stress.extra_needs > 0 || plan.stress.drop_income;
@@ -7669,6 +7675,20 @@
       const needsLine = plan.needs_override != null
         ? `Besoins retenus : <b>${budgetEur(st.needsBase)}/mois</b>, fixés à la main (moyenne de ${refNames} : ${budgetEur(st.needsAvg)}). <button type="button" class="bud-inline-link" data-plan-needs-edit>Modifier</button>`
         : `Besoins retenus : <b>${budgetEur(st.needsBase)}/mois</b>, moyenne de ${refNames}. Mois inhabituels (caution, emménagement) ? Exclus-les ou <button type="button" class="bud-inline-link" data-plan-needs-edit>fixe tes besoins à la main</button>.`;
+      // Revenus de la date estimée : moyenne des mêmes mois de référence, même quand les besoins sont fixés à la main
+      const revLine = `Revenus retenus : <b>${budgetEur(st.revBase)}/mois</b>, moyenne de ${st.ref.map((m) => `${monthAbbr(m.key).replace(/\.$/, "")} ${budgetEur(m.rev)}`).join(", ")}.`;
+      // Cible du mois où le matelas est plein, quand un changement prévu (fin d'un loyer) l'a baissée
+      let targetNote = "";
+      if (st.byGoal?.key) {
+        const t = st.targetAt(st.byGoal.key);
+        if (Math.abs(t - st.target) > 0.5) {
+          const moved = (plan.changes || []).filter((c) => c.target !== "revenue" && c.from <= st.byGoal.key && c.from > st.refEnd);
+          const why = moved.map((c) => `${escapeHtml(c.label || "changement prévu")} : ${budgetSigned(c.amount)}/mois`).join(", ");
+          targetNote = ` En ${budgetMonthLabel(st.byGoal.key)}, ta cible passe à <b>${budgetEur(t)}</b>${why ? ` (${why})` : ""}.`;
+          const plain = st.byGoalPlain;
+          if (plain && plain.key !== st.byGoal.key) targetNote += ` C'est cette baisse qui fixe la date : sans elle, plein ${plain.key ? `en ${budgetMonthLabel(plain.key)}` : "après 10 ans"}.`;
+        }
+      }
       return `<div class="card bud-cushion">
           <div class="bud-cushion-head">${head}${stress ? `<span class="pill warn">test de résistance</span>` : ""}</div>
           <div class="bud-cushion-big"><b class="serif">${st.covered == null ? "N/A" : months1(st.covered)}</b><span>/ ${months1(plan.cushion_months)} mois de besoins couverts</span></div>
@@ -7678,8 +7698,9 @@
           <details class="bud-plan"${budgetOpenBlocks.has("calc") ? " open" : ""} data-bud-block="calc"><summary>Détail du calcul</summary>
             <p class="help" style="margin:0">Livrets : ${st.acc.map((a) => `${escapeHtml(a.name)} ${budgetEur(a.amount)}`).join(" + ")} (${daysAgo(st.lastDay)}).</p>
             <p class="help" style="margin:6px 0 0">${needsLine}${stress || st.shiftNow.needs ? ` Avec tes ajustements : ${budgetEur(st.needsNow)}/mois.` : ""}</p>
-            ${plan.needs_override == null ? budgetRefChips(months, plan) : ""}
-            <p class="help" style="margin:8px 0 0">${st.byGoal ? `Date estimée si tu tiens ton objectif : ${st.goalPct(st.start)} % de ${budgetEur(st.revBase + startShift.revenue)} de revenus, dont ${livretNow} % pour le livret.` : "Fixe un objectif d'épargne dans la vue d'ensemble pour avoir une date estimée."}</p>
+            <p class="help" style="margin:6px 0 0">${revLine}</p>
+            ${budgetRefChips(months, plan, plan.needs_override != null)}
+            <p class="help" style="margin:8px 0 0">${st.byGoal ? `Date estimée si tu tiens ton objectif : ${st.goalPct(st.start)} % de ${budgetEur(st.revBase + startShift.revenue)} de revenus, soit ${budgetEur(toLivret)}/mois sur le livret (${livretNow} %), à partir de ${budgetMonthLabel(st.start)}.${targetNote}` : "Fixe un objectif d'épargne dans la vue d'ensemble pour avoir une date estimée."}</p>
             <p class="help" style="margin:6px 0 0">Au rythme réel de ces mois : ${realMonthly > 0 ? `${budgetEur(realMonthly)} mis de côté par mois, matelas ${st.byReal.already ? "atteint" : st.byReal.key ? `plein en ${budgetMonthLabel(st.byReal.key)}` : "pas plein avant 10 ans"}` : "tes dépenses ont dépassé tes revenus, pas de rythme à projeter"}.</p>
             <p class="help" style="margin:6px 0 0">Répartition : livret ${livretNow} % / investissement ${100 - livretNow} % tant que le matelas n'est pas atteint, ${after}.${order ? ` Ordres d'ETF : ~${budgetEur(investMonthly)} par mois, sous le minimum de ${budgetEur(plan.order_min)} par ordre, donc un ordre tous les ${order.every} mois.` : ""}</p>
           </details>
@@ -7689,7 +7710,7 @@
         </div>`;
     }
     // Mois de référence des besoins moyens : touche un mois pour l'exclure (caution, frais d'agence)
-    function budgetRefChips(months, plan) {
+    function budgetRefChips(months, plan, revenueOnly = false) {
       const recent = months.filter((m) => !m.partial).slice(-6);
       if (!recent.length) return "";
       const ref = new Set(cushionRefMonths(months, plan.excluded).map((m) => m.key));
@@ -7697,7 +7718,7 @@
           const off = plan.excluded.includes(m.key);
           return `<button class="bud-chip${off ? " off" : ref.has(m.key) ? " on" : ""}" data-plan-exclude="${m.key}" aria-pressed="${!off}" title="${off ? "exclu" : ref.has(m.key) ? "compté" : "trop ancien"}">${escapeHtml(monthAbbr(m.key))}</button>`;
         }).join("")}</div>
-        <p class="help" style="margin:2px 0 0">En gras : les mois comptés. Touche un mois pour l'exclure, il est remplacé par le précédent.</p>`;
+        <p class="help" style="margin:2px 0 0">En gras : les mois comptés${revenueOnly ? " pour tes revenus (besoins fixés à la main)" : ""}. Touche un mois pour l'exclure, il est remplacé par le précédent.</p>`;
     }
     function budgetStressHtml(plan) {
       const st = plan.stress;
