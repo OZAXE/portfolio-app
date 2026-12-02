@@ -635,6 +635,10 @@ Pour voir le front sans backend : servir `frontend/` (`python -m http.server`) e
   (−290 €) fait tomber la cible à 3 x 1 310 = 3 930 € ce mois-là, atteinte en avril dès ~45 % de part du livret. « Détail du
   calcul » dit maintenant la cible du mois atteint, la date sans ce changement (`byGoalPlain`) quand elle diffère, et les
   revenus retenus mois par mois (moyenne des mêmes mois de référence, puces affichées même avec besoins fixés à la main).
+  Besoins fixés à la main : `needs_override_from` (mois de la saisie, mis à jour par le front quand le montant change) sert
+  de fin du « déjà compté » à la place des mois de référence ; avant, le −290 € d'avril disparaissait dès qu'avril entrait dans
+  les mois de référence alors que les 1 600 € fixés comptaient encore les deux loyers (réglage sans date : décembre 2026).
+  Matelas plein (demande d'Enzo) : carte réduite à une ligne repliable (`bud-cushion-full`, « Plein · 3,8 mois couverts · 2 700 € »).
 - **Soldes des comptes (décembre 2026, demande d'Enzo).** `balances.py`, onglet « Soldes » (date, compte, solde, source
   relevé / manuel, ajouté le), une ligne par relevé ; **le plus récent gagne**, quelle que soit la source. Les relevés du CA
   y écrivent (`bank_balances.refresh` -> `add_statement`, sans doublon) ; les anciens relevés du dossier sont relus une fois

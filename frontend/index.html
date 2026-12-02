@@ -960,7 +960,10 @@
     .bal-hist summary { cursor: pointer; color: var(--muted); font-size: 13px; min-height: 32px; display: flex; align-items: center; }
     .bal-edit-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 6px; align-items: center; margin-bottom: 8px; }
     .bal-edit-row input { width: 100%; min-width: 0; }
-  </style>
+    /* Matelas plein : une ligne repliable (demande d'Enzo, 02/12/2026) */
+  .bud-cushion-full > details > summary { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
+  .bud-cushion-done { font-size: 14px; color: var(--muted); }
+</style>
   <script>
     const APP_ICONS = [["barres", "Barres"], ["courbe", "Courbe"], ["anneau", "Anneau"], ["euro", "Euro"], ["clair", "Clair"], ["violet", "Violet"]];
     const iconUrl = (id, size) => (id && id !== "barres" && APP_ICONS.some(([k]) => k === id) ? `icons/${id}-${size}.png` : `icon-${size}.png`);
@@ -7520,7 +7523,7 @@
     // défaut), le reste en investissement, puis une autre répartition une fois le matelas atteint (0 / 100). Réglages
     // dans GET /budget (`plan`, savings_plan.py). Fonctions pures d'abord (testées dans tests/test_front.py).
     const PLAN_DEFAULT = { phases: [{ from: "2000-01", livret: 70 }], after_cushion: 0, cushion_months: 3, excluded: [],
-      stress: { extra_needs: 0, drop_income: false, income_amount: 380 }, changes: [], order_min: 200, meal_vouchers: {}, needs_override: null };
+      stress: { extra_needs: 0, drop_income: false, income_amount: 380 }, changes: [], order_min: 200, meal_vouchers: {}, needs_override: null, needs_override_from: null };
     const budgetPlan = () => ({ ...PLAN_DEFAULT, ...(budget?.plan || {}), stress: { ...PLAN_DEFAULT.stress, ...(budget?.plan?.stress || {}) } });
     const addMonths = (key, n) => { const d = monthDate(key); d.setMonth(d.getMonth() + n); return monthKey(d); };
     // Part du livret un mois donné : palier en vigueur (le premier avant tout palier), ou la part d'après le matelas
@@ -7591,7 +7594,11 @@
       const acc = bankAll().filter((a) => a.role === "matelas" && a.amount != null);
       const ref = cushionRefMonths(months, plan.excluded);
       if (!acc.length || !ref.length) return { plan, acc, ref, ready: false };
-      const refEnd = ref.at(-1).key, avg = (f) => ref.reduce((a, m) => a + f(m), 0) / ref.length;
+      // Fin de ce qui est « déjà compté » dans les besoins : les mois de référence pour une moyenne, le mois où ils ont été
+      // fixés pour des besoins saisis à la main (1 600 € fixés en décembre 2026 avec deux loyers : la fin d'un loyer en
+      // avril 2027 doit continuer de s'appliquer après avril). Réglage d'avant cette date : fixé au plus tôt en décembre 2026.
+      const avgEnd = ref.at(-1).key, avg = (f) => ref.reduce((a, m) => a + f(m), 0) / ref.length;
+      const refEnd = plan.needs_override != null ? plan.needs_override_from || "2026-12" : avgEnd;
       // Besoins fixés à la main (Plus > Budget, réglages du matelas) : les mois d'emménagement d'Enzo (caution, frais
       // d'agence, meubles) donnaient 3 087 €/mois de moyenne pour ~1 600 € réels
       const needsAvg = avg((m) => budgetSplit(m).needs), needsBase = plan.needs_override ?? needsAvg, revBase = avg((m) => m.rev), realSave = avg((m) => m.rev - m.dep);
@@ -7673,7 +7680,7 @@
       // « août, sept., oct. » : sans le point final de l'abréviation, sinon « oct.. » en fin de phrase
       const refNames = st.ref.map((m) => monthAbbr(m.key)).join(", ").replace(/\.$/, "");
       const needsLine = plan.needs_override != null
-        ? `Besoins retenus : <b>${budgetEur(st.needsBase)}/mois</b>, fixés à la main (moyenne de ${refNames} : ${budgetEur(st.needsAvg)}). <button type="button" class="bud-inline-link" data-plan-needs-edit>Modifier</button>`
+        ? `Besoins retenus : <b>${budgetEur(st.needsBase)}/mois</b>, fixés à la main en ${budgetMonthLabel(st.refEnd)} (moyenne de ${refNames} : ${budgetEur(st.needsAvg)}). Les changements prévus après ce mois s'y ajoutent. <button type="button" class="bud-inline-link" data-plan-needs-edit>Modifier</button>`
         : `Besoins retenus : <b>${budgetEur(st.needsBase)}/mois</b>, moyenne de ${refNames}. Mois inhabituels (caution, emménagement) ? Exclus-les ou <button type="button" class="bud-inline-link" data-plan-needs-edit>fixe tes besoins à la main</button>.`;
       // Revenus de la date estimée : moyenne des mêmes mois de référence, même quand les besoins sont fixés à la main
       const revLine = `Revenus retenus : <b>${budgetEur(st.revBase)}/mois</b>, moyenne de ${st.ref.map((m) => `${monthAbbr(m.key).replace(/\.$/, "")} ${budgetEur(m.rev)}`).join(", ")}.`;
@@ -7689,13 +7696,7 @@
           if (plain && plain.key !== st.byGoal.key) targetNote += ` C'est cette baisse qui fixe la date : sans elle, plein ${plain.key ? `en ${budgetMonthLabel(plain.key)}` : "après 10 ans"}.`;
         }
       }
-      return `<div class="card bud-cushion">
-          <div class="bud-cushion-head">${head}${stress ? `<span class="pill warn">test de résistance</span>` : ""}</div>
-          <div class="bud-cushion-big"><b class="serif">${st.covered == null ? "N/A" : months1(st.covered)}</b><span>/ ${months1(plan.cushion_months)} mois de besoins couverts</span></div>
-          <span class="bud-bar bud-cushion-bar"><i style="width:${pct * 100}%;background:var(--positive)"></i></span>
-          <div class="bud-goal-sub"><span>${budgetEur(st.balance)} sur ${budgetEur(st.target)}</span><span>${st.reached ? "atteint" : `reste ${budgetEur(st.target - st.balance)}`}</span></div>
-          <div class="bud-cushion-kpis">${kpis.map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join("")}</div>
-          <details class="bud-plan"${budgetOpenBlocks.has("calc") ? " open" : ""} data-bud-block="calc"><summary>Détail du calcul</summary>
+      const calcHtml = `<details class="bud-plan"${budgetOpenBlocks.has("calc") ? " open" : ""} data-bud-block="calc"><summary>Détail du calcul</summary>
             <p class="help" style="margin:0">Livrets : ${st.acc.map((a) => `${escapeHtml(a.name)} ${budgetEur(a.amount)}`).join(" + ")} (${daysAgo(st.lastDay)}).</p>
             <p class="help" style="margin:6px 0 0">${needsLine}${stress || st.shiftNow.needs ? ` Avec tes ajustements : ${budgetEur(st.needsNow)}/mois.` : ""}</p>
             <p class="help" style="margin:6px 0 0">${revLine}</p>
@@ -7703,7 +7704,27 @@
             <p class="help" style="margin:8px 0 0">${st.byGoal ? `Date estimée si tu tiens ton objectif : ${st.goalPct(st.start)} % de ${budgetEur(st.revBase + startShift.revenue)} de revenus, soit ${budgetEur(toLivret)}/mois sur le livret (${livretNow} %), à partir de ${budgetMonthLabel(st.start)}.${targetNote}` : "Fixe un objectif d'épargne dans la vue d'ensemble pour avoir une date estimée."}</p>
             <p class="help" style="margin:6px 0 0">Au rythme réel de ces mois : ${realMonthly > 0 ? `${budgetEur(realMonthly)} mis de côté par mois, matelas ${st.byReal.already ? "atteint" : st.byReal.key ? `plein en ${budgetMonthLabel(st.byReal.key)}` : "pas plein avant 10 ans"}` : "tes dépenses ont dépassé tes revenus, pas de rythme à projeter"}.</p>
             <p class="help" style="margin:6px 0 0">Répartition : livret ${livretNow} % / investissement ${100 - livretNow} % tant que le matelas n'est pas atteint, ${after}.${order ? ` Ordres d'ETF : ~${budgetEur(investMonthly)} par mois, sous le minimum de ${budgetEur(plan.order_min)} par ordre, donc un ordre tous les ${order.every} mois.` : ""}</p>
+          </details>`;
+      // Matelas plein (demande d'Enzo) : une seule ligne, le détail replié dessous
+      if (st.reached) return `<div class="card bud-cushion bud-cushion-full">
+          <details class="bud-plan"${budgetOpenBlocks.has("cushion") ? " open" : ""} data-bud-block="cushion"><summary>
+            <span class="bud-h" style="margin:0">Matelas de sécurité</span>
+            <span class="bud-cushion-done"><b class="positive">Plein</b> · ${st.covered == null ? "" : `${months1(st.covered)} mois couverts · `}${budgetEur(st.balance)}</span></summary>
+            ${stress ? `<span class="pill warn">test de résistance</span>` : ""}
+            <div class="bud-cushion-kpis">${kpis.map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join("")}</div>
+            ${calcHtml}
+            ${budgetStressHtml(plan)}
+            ${budgetPlanSettingsHtml(plan)}
           </details>
+          ${budgetPlanMsg ? `<p class="help negative" style="margin:8px 0 0">${escapeHtml(budgetPlanMsg)}</p>` : ""}
+        </div>`;
+      return `<div class="card bud-cushion">
+          <div class="bud-cushion-head">${head}${stress ? `<span class="pill warn">test de résistance</span>` : ""}</div>
+          <div class="bud-cushion-big"><b class="serif">${st.covered == null ? "N/A" : months1(st.covered)}</b><span>/ ${months1(plan.cushion_months)} mois de besoins couverts</span></div>
+          <span class="bud-bar bud-cushion-bar"><i style="width:${pct * 100}%;background:var(--positive)"></i></span>
+          <div class="bud-goal-sub"><span>${budgetEur(st.balance)} sur ${budgetEur(st.target)}</span><span>${st.reached ? "atteint" : `reste ${budgetEur(st.target - st.balance)}`}</span></div>
+          <div class="bud-cushion-kpis">${kpis.map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join("")}</div>
+          ${calcHtml}
           ${budgetStressHtml(plan)}
           ${budgetPlanSettingsHtml(plan)}
           ${budgetPlanMsg ? `<p class="help negative" style="margin:8px 0 0">${escapeHtml(budgetPlanMsg)}</p>` : ""}
@@ -7763,7 +7784,10 @@
       if (val("extra_needs")) plan.stress = { extra_needs: num(val("extra_needs"), 0), drop_income: val("drop_income").checked, income_amount: num(val("income_amount"), 0) };
       if (val("cushion_months")) {
         plan.cushion_months = num(val("cushion_months"), 3);
+        const before = plan.needs_override;
         plan.needs_override = num(val("needs_override"), null) || null;
+        // Mois où les besoins sont fixés : les changements prévus qui commencent après s'y ajoutent
+        if (plan.needs_override !== before) plan.needs_override_from = plan.needs_override == null ? null : localISO(new Date()).slice(0, 7);
         plan.after_cushion = num(val("after_cushion"), null);
         plan.order_min = num(val("order_min"), 0);
         plan.phases = [...root.querySelectorAll("[data-plan-phase]")].map((r) => ({ from: r.querySelector('[data-k="from"]').value, livret: num(r.querySelector('[data-k="livret"]'), 0) }));

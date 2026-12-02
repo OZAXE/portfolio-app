@@ -13,6 +13,10 @@ matelas) et ce qu'il simule (test de résistance) ; les calculs (mois couverts, 
 - `excluded` : mois écartés de la moyenne des besoins (octobre 2026 : caution et frais d'agence).
 - `needs_override` : besoins mensuels fixés à la main (None = moyenne des mois de référence). Ajouté le 01/12/2026 :
   les 3 derniers mois d'Enzo (août à octobre, emménagement à Paris) donnaient 3 087 € de besoins pour ~1 600 € réels.
+- `needs_override_from` : mois où ces besoins ont été fixés (le front le met à jour quand le montant change). Un changement
+  daté qui commence après ce mois s'applique toujours ; avant ou ce mois-là, il est censé être déjà dans le montant. Sans
+  ça, le −290 € d'avril 2027 disparaissait dès qu'avril entrait dans les mois de référence, alors que les 1 600 € fixés à
+  la main comptaient encore les deux loyers (02/12/2026).
 - `stress` : besoins ajoutés chaque mois (fin de la prise en charge par les parents : ~138 €), interrupteur qui retire
   un revenu (380 € de virement des parents) ; `changes` : ajustements datés des besoins ou des revenus (−290 € de besoins
   dès avril 2027, fin d'un des deux loyers).
@@ -49,6 +53,7 @@ DEFAULT_PLAN = {
     "order_min": 200,
     "meal_vouchers": {},
     "needs_override": None,
+    "needs_override_from": None,
 }
 
 
@@ -163,6 +168,11 @@ def clean_plan(payload: dict, owner: bool = False) -> dict:
     if "needs_override" in payload:
         value = payload["needs_override"]
         plan["needs_override"] = None if value in (None, "", 0) else _number(value, "Besoins mensuels", 1, MAX_AMOUNT)
+    if "needs_override_from" in payload:
+        start = payload["needs_override_from"]
+        plan["needs_override_from"] = None if start in (None, "") else _month(start, "Besoins fixés à la main")
+    if plan["needs_override"] is None:
+        plan["needs_override_from"] = None
     return plan
 
 
