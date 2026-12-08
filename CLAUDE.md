@@ -744,7 +744,7 @@ Pour voir le front sans backend : servir `frontend/` (`python -m http.server`) e
       de bourse, et le matin donne la veille comme avant ;
     - `notifications.yml` à 7 h 07 et 17 h 07 UTC. Matin (`notify.py --morning`) : brief, récap du samedi (route admin
       `/notifications/weekly?day=<vendredi>`, `weekly_summary_of`), puis alertes sur `screener.json` relu sur la branche
-      `screener-data` (`fresh_data` : `generated_at` de moins de 16 h, sinon nouvel essai toutes les 10 min pendant 3 h puis
+      `screener-data` (`fresh_data` : `generated_at` après le dernier 21 h 47 UTC, `last_screener_start`, sinon nouvel essai toutes les 10 min pendant 3 h puis
       échec visible, car des données de la veille renverraient les mêmes alertes). Soir (`--briefs-only`) : le brief déposé
       le samedi est annoncé le soir même. `announce_brief` vide `user["brief"]` après envoi (pas deux fois par passage).
     - Heures fixes en UTC : +1 h à Paris l'été. Minutes non rondes : GitHub décale moins les heures peu demandées.
@@ -754,6 +754,11 @@ Pour voir le front sans backend : servir `frontend/` (`python -m http.server`) e
       GitHub limité dans `docs/notifications-heure-fixe.md`). Les horaires planifiés restent en secours : étape
       « Déjà envoyé ? » qui ne fait rien si un passage déclenché du même nom (titre `Notifications (<passage>, ...)`,
       `run-name`) a réussi ou tourne depuis moins de 14 h.
+    - **08/12/2026 : Enzo n'utilise plus cron-job.org pour les notifications** (tâches jamais vraiment en service) : seuls
+      les horaires planifiés de GitHub tournent, avec 2 à 22 h de retard (matin vers 17 h à 21 h UTC, soir vers minuit à
+      6 h). Le passage du matin n'attend 3 h que si un calcul tourne (`screener_running`), sinon simple avertissement ;
+      la fraîcheur se juge par rapport au dernier lancement planifié du calcul, pas par un âge (un matin parti à 20 h 42
+      jugeait périmées les données de 3 h 49). Le mécanisme « Déjà envoyé ? » reste, sans effet.
 
 ## Tester le front (banc Playwright)
 

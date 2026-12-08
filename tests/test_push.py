@@ -254,6 +254,19 @@ def test_pas_d_attente_quand_le_calcul_n_est_pas_lance(monkeypatch):
     assert naps == [600]
 
 
+def test_donnees_de_la_nuit_meme_si_le_matin_part_le_soir(monkeypatch):
+    """07/12/2026 : passage du matin lancé par GitHub à 20 h 42 UTC, calcul publié à 3 h 49 (17 h plus tôt, mais après
+    le lancement planifié du 06/12 à 21 h 47) : ce sont bien les données de la nuit. À 21 h 50, le calcul du 07/12 au
+    soir a pu démarrer : les mêmes données ne sont plus celles de la nuit."""
+    from datetime import datetime, timezone
+
+    published = {"generated_at": "2026-12-07T03:49:00+00:00", "stocks": []}
+    monkeypatch.setattr(notify.requests, "get", lambda url, timeout: FakeResponse(published))
+    assert notify.fresh_data(datetime(2026, 12, 7, 20, 42, tzinfo=timezone.utc))[0] is published
+    late = datetime(2026, 12, 7, 21, 50, tzinfo=timezone.utc)
+    assert notify.fresh_data(late, wait_minutes=180, running=lambda: False) == "absent"
+
+
 def test_recap_du_samedi_envoye_a_chacun(monkeypatch):
     sent = []
     monkeypatch.setattr(notify, "api_get", lambda path, token: [

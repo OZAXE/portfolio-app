@@ -47,7 +47,7 @@ MAX_SEPARATE_NOTIFICATIONS = 5  # au-delà, un seul message récapitulatif
 DATA_URL = "https://raw.githubusercontent.com/OZAXE/portfolio-app/screener-data"
 PARIS, NEW_YORK = ZoneInfo("Europe/Paris"), ZoneInfo("America/New_York")
 US_CLOSE_DONE = clock(16, 30)  # clôture de New York (16 h) plus le délai des cours de GOOGLEFINANCE
-FRESH_HOURS = 16  # données du matin = calcul lancé la veille au soir (21 h 47 UTC), même avec du retard
+SCREENER_START = clock(21, 47)  # heure planifiée du calcul (screener.yml, UTC) : il ne démarre jamais avant
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
 log = logging.getLogger("notify")
@@ -165,9 +165,19 @@ def screener_running() -> bool | None:
         return None
 
 
+def last_screener_start(now: datetime) -> datetime:
+    """Dernière heure planifiée du calcul (21 h 47 UTC) passée à `now`. Des données publiées après sont celles de la nuit,
+    même si le passage du matin tourne très tard : le 07/12/2026, GitHub l'a lancé à 20 h 42 UTC, les données de 3 h 49
+    avaient 17 h et l'ancienne règle (moins de 16 h) les a jugées périmées, donc aucune alerte ce jour-là."""
+    now = now.astimezone(timezone.utc)
+    start = datetime.combine(now.date(), SCREENER_START, tzinfo=timezone.utc)
+    return start if start <= now else start - timedelta(days=1)
+
+
 def fresh_data(now: datetime | None = None, wait_minutes: int = 0,
                running=screener_running) -> tuple[dict, dict | None] | str:
-    """screener.json et superinvestors.json publiés par le calcul de la veille au soir. Plus vieux que FRESH_HOURS :
+    """screener.json et superinvestors.json publiés par le calcul de la veille au soir. Publiés avant le dernier
+    lancement planifié du calcul (`last_screener_start`) :
     on réessaie toutes les 10 min pendant `wait_minutes`, mais **seulement si le calcul tourne**. Le 02/12/2026, le
     passage de secours (lancé par GitHub avec 21 h de retard) a attendu 3 h un calcul que GitHub n'avait même pas
     encore démarré, puis a échoué (mail d'erreur pour rien). Renvoie "absent" (calcul pas lancé : rien à attendre) ou
@@ -178,8 +188,7 @@ def fresh_data(now: datetime | None = None, wait_minutes: int = 0,
         try:
             screener = requests.get(f"{DATA_URL}/screener.json", timeout=120).json()
             generated = datetime.fromisoformat(screener["generated_at"])
-            age = (now or datetime.now(timezone.utc)) - generated
-            if age <= timedelta(hours=FRESH_HOURS):
+            if generated >= last_screener_start(now or datetime.now(timezone.utc)):
                 investors = requests.get(f"{DATA_URL}/superinvestors.json", timeout=120)
                 return screener, investors.json() if investors.ok else None
             log.info("données du %s, pas encore celles de la nuit", generated.isoformat(timespec="minutes"))
