@@ -755,6 +755,22 @@ Pour voir le front sans backend : servir `frontend/` (`python -m http.server`) e
       « Déjà envoyé ? » qui ne fait rien si un passage déclenché du même nom (titre `Notifications (<passage>, ...)`,
       `run-name`) a réussi ou tourne depuis moins de 14 h.
 
+- **Éligibilité au PEA et moyennes valeurs (décembre 2026, demande d'Enzo).** `screener/pea.py` : champs `pea`, `seat`,
+  `pea_note` posés **chaque nuit sur toutes les fiches** (`mark_pea` dans `run.py`, aussi après chaque analyse), d'après
+  le **siège** et non la place de cotation : pays du préfixe ISIN (`isin_tickers.json`, conversions du STOXX 600), sinon
+  `SEATS` (vérifiés à la main : Unilever et RELX cotées à Amsterdam = Royaume-Uni, ABB.ST = Suisse, ArcelorMittal =
+  Luxembourg...), sinon pays de cotation. Éligible = UE + Norvège, Islande, Liechtenstein ; foncières (industrie Yahoo
+  « REIT - ... » : SIIC, SOCIMI, SIR) exclues car exonérées d'IS. Pièges trouvés : Aegon (Bermudes depuis 2023), CVC,
+  Glencore, WPP, Wise (Jersey), DSM-Firmenich (Suisse). Front : filtre « Éligible au PEA » (panneau, rubrique Enveloppe),
+  section « Solides et éligibles au PEA » (qualité ≥ 12), ligne sous le nom de la fiche (`peaLine`, absente d'une analyse
+  en direct), avertissement dans « Ta position » d'une ligne PEA jugée hors PEA (`peaWarning`), entrée « Éligibilité au
+  PEA » du lexique. Indicatif (le courtier a le dernier mot) ; PEA-PME non distingué.
+  Univers : retouches dans `build_universe.py` (`curate`, appliquées après chaque reconstruction, ou seules par
+  `--curate` sans réseau) : `EXTRA` (~100 moyennes valeurs, dont 67 françaises : France passée de 76 à 141 actions,
+  index « Moyennes valeurs (PEA) »), `DUPLICATES` (même action sur deux places, cotation principale gardée, indices
+  réunis), `REMOVED`, `RENAMED`. Tickers des ajouts non vérifiables depuis le conteneur (Yahoo bloqué) : un ticker faux
+  sort en erreur dans screener.json, à corriger après la première nuit.
+
 ## Tester le front (banc Playwright)
 
 Le banc réutilisable est dans le dépôt (`tests/front_bench.py`) : partir de lui pour vérifier un écran à la main

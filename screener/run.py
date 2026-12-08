@@ -38,6 +38,7 @@ from app.valuation import RELIABLE_RATIO_MAX, RELIABLE_RATIO_MIN, blend_fair_val
 from app.metrics import fcf_yield  # noqa: E402
 from translate_profiles import keep_translation  # noqa: E402
 from followed import load_followed  # noqa: E402
+from pea import load_isins, mark_pea  # noqa: E402
 
 UNIVERSE = Path(__file__).with_name("universe.csv")
 OUTPUT_NAME = "screener.json"
@@ -284,9 +285,11 @@ def main():
     previous = load_previous(out_path)
     universe += load_followed(previous, {e["ticker"] for e in universe})
     stocks = {e["ticker"]: previous.get(e["ticker"], {"ticker": e["ticker"]}) for e in universe}
+    isins = load_isins()
     for e in universe:
         if e.get("followed"):  # même avant sa première analyse réussie : la liste de secours de followed.py le lit
             stocks[e["ticker"]]["followed"] = True
+        mark_pea(stocks[e["ticker"]], e, isins)
     for record in stocks.values():
         for field in TRACKED_FIELDS:
             if field in record:
@@ -330,6 +333,7 @@ def main():
         consecutive_blocks = 0
         save_profile(Path(args.data_dir), entry["ticker"], record.pop("profile", None))
         infer_price_scale(record, prices.get(entry["ticker"]))
+        mark_pea(record, entry, isins)  # après l'analyse : l'industrie (foncière ou non) peut avoir changé
         stocks[entry["ticker"]] = record
         done += 1
         if done % 50 == 0:

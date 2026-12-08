@@ -236,6 +236,15 @@ def test_parcours_des_cinq_onglets_sans_erreur(app_page):
     assert page.locator("#market-live-btn").count() == 1
     search("")
 
+    # PEA (screener/pea.py) : filtre, section de l'accueil du Marché et mention sous le nom de la fiche
+    assert page.evaluate("filteredStocks({ ...marketFilters, ...NO_FILTERS, query: '', preset: '', pea: true }).length") == 7  # les 7 françaises de l'échantillon
+    assert "Solides et éligibles au PEA" in page.inner_text("#market-sections")
+    page.evaluate("openStockByTicker('AAPL')")
+    page.wait_for_selector("#view-stock:not([hidden]) .pea-line")
+    assert "Hors PEA · siège aux États-Unis" in page.inner_text(".pea-line")
+    page.go_back()
+    page.wait_for_selector("#view-market:not([hidden])")
+
     # Suivi : les quatre rubriques
     page.click("#tabbar [data-view=suivi]")
     page.wait_for_function("document.querySelectorAll('#tx-list [data-tx]').length > 0 || /Achat/.test(document.getElementById('tx-list').textContent)")
