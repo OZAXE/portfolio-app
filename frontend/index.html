@@ -2216,6 +2216,14 @@
     }
 
     // Carte « Ta position » en tête de fiche : valeur, plus-value, investi, rendement de la ligne, graphique des achats
+    // Ligne du PEA dont le siège n'est pas éligible d'après le screener (Unilever, Shell, cotées à Amsterdam) : à vérifier
+    // avec le courtier, qui aurait dû refuser l'achat ou peut demander de la sortir du plan.
+    function peaWarning(h) {
+      if (String(h.envelope).toUpperCase() !== "PEA") return "";
+      const s = market?.stocks?.find((x) => x.ticker === h.yahoo_ticker);
+      if (s?.pea !== false) return "";
+      return `<p class="help negative">⚠ D'après son siège (${escapeHtml(s.pea_note || "hors de l'Union européenne")}), cette action ne paraît pas <span data-term="Éligibilité au PEA">éligible au PEA</span>. À vérifier avec ton courtier.</p>`;
+    }
     function positionCard(h) {
       const ticker = String(h.ticker).toUpperCase();
       const r = returns?.positions_by_envelope?.[h.envelope]?.[ticker] ?? returns?.positions?.[ticker];
@@ -2238,6 +2246,7 @@
             ${fx ? cell(`<span data-term="Effet du change">Effet du change</span>`, `${signedEur(fx.effect)}`, signClass(fx.effect)) : ""}
             ${fx?.stock_effect != null ? cell("Venu de l'action", signedEur(fx.stock_effect), signClass(fx.stock_effect)) : ""}
           </div>
+          ${peaWarning(h)}
           ${sellSimBlock(h, pru)}
           <button class="btn" data-buy-chart="${escapeHtml(h.ticker)}">📈 Graphique des achats</button><div class="buy-chart-slot"></div>
         </div>`;
@@ -3460,7 +3469,7 @@
     let marketLoading = false;
     let marketShown = PAGE_SIZE;
     // Filtres du panneau ; preset : section ouverte avec « Tout voir » (Tes actions, Dividendes réguliers...)
-    const NO_FILTERS = { region: "", sector: "", verdict: "", qualityMin: 0, reliable: false, owned: false, investors: false, watch: false, dividend: false,
+    const NO_FILTERS = { region: "", sector: "", verdict: "", qualityMin: 0, reliable: false, owned: false, investors: false, watch: false, dividend: false, pea: false,
       roicMin: 0, fcfMin: 0, growthMin: 0, lowDebt: false };
     const marketFilters = { query: "", preset: "", sort: "score", ...NO_FILTERS };
     let sheetDraft = null;  // filtres en cours de réglage dans le panneau, appliqués au bouton « Voir »
@@ -3608,6 +3617,9 @@
       watch: { title: "Ta watchlist", hint: "Les actions que tu surveilles", sort: "score", pick: (s) => watchlist.has(s.ticker) },
       cheap: { title: "Solides et sous-évaluées", hint: "Qualité 12/20 ou plus, sans alerte sur l'estimation", sort: "fair",
         pick: (s) => { const f = fairValueOf(s); return f?.verdict === "under" && (s.quality_score ?? 0) >= 12 && !fairCaveats(s, f).some((c) => c.warn); } },
+      // Siège dans l'UE ou l'EEE, hors foncières exonérées d'impôt (champ pea du screener, screener/pea.py)
+      pea: { title: "Solides et éligibles au PEA", hint: "Qualité 12/20 ou plus, siège dans l'Union européenne", sort: "score",
+        pick: (s) => s.pea === true && (s.quality_score ?? 0) >= 12 },
       solid: { title: "Les plus solides", hint: "Score qualité de 15/20 ou plus", sort: "score", pick: (s) => (s.quality_score ?? 0) >= 15 },
       dividend: { title: "Dividendes réguliers", hint: "10 ans de hausse ou plus, rendement de 2,5 % ou plus", sort: "yield",
         pick: (s) => (s.dividend_streak ?? 0) >= 10 && (s.dividend_yield ?? 0) >= 0.025 && !s.dividend_cut },
@@ -3666,6 +3678,7 @@
         (!f.investors || !!investors?.by_ticker?.[s.ticker]) &&
         (!f.watch || watchlist.has(s.ticker)) &&
         (!f.dividend || (s.dividend_streak ?? 0) >= 5) &&
+        (!f.pea || s.pea === true) &&
         (!f.roicMin || (s.roic ?? -Infinity) >= f.roicMin) &&
         (!f.fcfMin || (fcfYieldOf(s) ?? -Infinity) >= f.fcfMin) &&
         (!f.growthMin || (s.revenue_cagr ?? -Infinity) >= f.growthMin) &&
@@ -3731,7 +3744,7 @@
             <div class="mlist">${list.slice(0, n).map(marketRow).join("")}</div>
           </section>`;
       };
-      document.getElementById("market-sections").innerHTML = section("owned", 6) + section("watch", 4) + section("cheap") + section("solid") + section("dividend")
+      document.getElementById("market-sections").innerHTML = section("owned", 6) + section("watch", 4) + section("cheap") + section("pea") + section("solid") + section("dividend")
         + `<button class="btn more" data-preset="all" id="market-all" style="margin-top:16px">Voir les ${market.stocks.length} actions</button>
            <p class="help" style="margin-top:10px">Verdicts et scores indicatifs, calculés chaque nuit à partir des données Yahoo : pas un conseil en investissement.</p>`;
     }
@@ -3748,6 +3761,7 @@
       if (f.watch) chips.push(["watch", "Ma watchlist"]);
       if (f.investors) chips.push(["investors", "Super investisseurs"]);
       if (f.dividend) chips.push(["dividend", "Dividende en hausse 5 ans"]);
+      if (f.pea) chips.push(["pea", "Éligible au PEA"]);
       if (f.roicMin) chips.push(["roicMin", `ROIC ${pctPlain(f.roicMin)} et +`]);
       if (f.fcfMin) chips.push(["fcfMin", `Cash-flow libre ${pctPlain(f.fcfMin)} et +`]);
       if (f.growthMin) chips.push(["growthMin", `Croissance ${pctPlain(f.growthMin)}/an et +`]);
@@ -3807,6 +3821,7 @@
           <h3>Qualité minimum</h3><div class="filters">${chip("qualityMin", 8, "8/20")}${chip("qualityMin", 12, "12/20")}${chip("qualityMin", 15, "15/20")}</div>
           <h3>Région</h3><div class="filters">${chip("region", "Europe", "Europe")}${chip("region", "US", "États-Unis")}${chip("region", "Asie", "Asie")}</div>
           <h3>Secteur</h3><div class="filters">${sectors.map((x) => chip("sector", x, x)).join("")}</div>
+          <h3>Enveloppe</h3><div class="filters">${toggle("pea", "Éligible au PEA")}</div>
           <h3>Mes listes</h3><div class="filters">${toggle("owned", "Mes positions")}${toggle("watch", "Ma watchlist")}${toggle("investors", "Super investisseurs")}</div>
           <h3>Dividende</h3><div class="filters">${toggle("dividend", "En hausse depuis 5 ans")}</div>
           <h3>Rentabilité et croissance</h3><div class="filters">${chip("roicMin", 0.1, "ROIC 10 % et +")}${chip("roicMin", 0.15, "ROIC 15 % et +")}${chip("fcfMin", 0.03, "Cash-flow libre 3 % et +")}${chip("fcfMin", 0.05, "Cash-flow libre 5 % et +")}${chip("growthMin", 0.05, "Croissance 5 %/an et +")}${chip("growthMin", 0.1, "Croissance 10 %/an et +")}${toggle("lowDebt", "Peu endettée")}</div>
@@ -4547,6 +4562,15 @@
 
     // --- Fiche action plein écran : même contenu partout (Marché, positions, watchlist, analyse en direct) ---
     let stockReturn = null;  // vue et défilement à retrouver en fermant la fiche
+    // Éligibilité au PEA sous le nom de la fiche (screener/pea.py) : d'après le siège, pas la place de cotation (Aegon,
+    // cotée à Amsterdam, a son siège aux Bermudes). Absente d'une analyse en direct ou d'une fiche d'avant décembre 2026.
+    function peaLine(s) {
+      if (s.minimal || typeof s.pea !== "boolean") return "";
+      const seat = s.seat && s.seat !== s.country ? ` · siège : ${escapeHtml(s.seat)}` : "";
+      return s.pea
+        ? `<div class="sub pea-line"><span data-term="Éligibilité au PEA">Éligible au PEA</span>${seat}</div>`
+        : `<div class="sub pea-line"><span data-term="Éligibilité au PEA">Hors PEA</span> · ${escapeHtml(s.pea_note || "siège hors de l'Union européenne")}</div>`;
+    }
     function openStock(s, extraRows = "", showDates = true) {
       if (!stockReturn) {
         const current = [...document.querySelectorAll(".view")].find((v) => !v.hidden && v.id !== "view-stock");
@@ -4560,7 +4584,7 @@
       if (priceChart) { priceChart.destroy(); priceChart = null; }
       document.getElementById("stock-body").innerHTML = `
         <div class="stock-head">${avatar(s)}<div style="min-width:0"><h1>${escapeHtml(s.name || s.ticker)}</h1>
-          <div class="sub">${[s.country, s.sector, (s.indices || [])[0]].filter(Boolean).map(escapeHtml).join(" · ")}</div></div></div>
+          <div class="sub">${[s.country, s.sector, (s.indices || [])[0]].filter(Boolean).map(escapeHtml).join(" · ")}</div>${peaLine(s)}</div></div>
         ${s.minimal ? "" : `<div class="bigprice">${money(s.price, s.currency)}</div>`}
         <div id="compare-open-slot"></div>
         ${priceChartBlock()}
@@ -8368,6 +8392,7 @@
         "Nombre d'actions": "<p>S'il baisse, l'entreprise rachète ses actions : chaque action restante représente une plus grosse part. S'il monte, tes parts sont diluées.</p>",
       }],
       ["Marché", {
+        "Éligibilité au PEA": "<p>Le PEA n'accepte que les actions de sociétés dont le <b>siège</b> est dans l'Union européenne, en Norvège, en Islande ou au Liechtenstein, et qui paient l'impôt sur les sociétés normalement. La Bourse où l'action est cotée ne compte pas.</p><p>Exemples : Airbus (siège aux Pays-Bas) et ArcelorMittal (Luxembourg) sont éligibles ; Unilever et Shell, cotées à Amsterdam, ne le sont pas (sièges au Royaume-Uni), ni Aegon depuis son départ aux Bermudes en 2023. Tout le Royaume-Uni et la Suisse sont hors PEA. Les foncières cotées (SIIC comme Gecina ou Klépierre, REIT à l'étranger) non plus : elles sont exonérées d'impôt sur les sociétés.</p><p>L'appli lit le siège dans le code ISIN de l'action, avec quelques corrections à la main. C'est indicatif : ton courtier a le dernier mot, et il peut aussi ne pas proposer une action pourtant éligible.</p><p>Le PEA-PME (entreprises de moins de 5 000 salariés) n'est pas encore distingué.</p>",
         "Super investisseurs": "<p>Fonds suivis de grands investisseurs (Buffett, etc.), d'après leurs déclarations trimestrielles à la SEC. Ces déclarations arrivent jusqu'à 45 jours après la fin du trimestre : ce ne sont pas leurs positions du jour.</p>",
         "Bêta": "<p>Sensibilité d'une action aux mouvements du marché : 1 = bouge comme le marché, 1,5 = amplifie de 50 %, 0,6 = plus calme. Il sert à fixer le taux d'actualisation du DCF.</p>",
       }],

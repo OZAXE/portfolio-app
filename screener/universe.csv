@@ -231,7 +231,6 @@ ticker,name,sector,region,country,indices
 1929.HK,Chow Tai Fook,Commerce & Industry,Asie,Hong Kong,Hang Seng
 1963.T,日揮ホールディングス,,Asie,Japon,Nikkei 225
 1997.HK,Wharf Real Estate Investment Company Limited,Properties,Asie,Hong Kong,Hang Seng
-1AE.DE,Argenx,,Europe,Allemagne,STOXX Europe 600
 2002.T,日清製粉グループ本社,,Asie,Japon,Nikkei 225
 2002.TW,中鋼,,Asie,Taïwan,Taiwan 50
 2015.HK,Li Auto,Commerce & Industry,Asie,Hong Kong,Hang Seng
@@ -523,7 +522,6 @@ ticker,name,sector,region,country,indices
 8802.T,三菱地所,,Asie,Japon,Nikkei 225
 8804.T,東京建物,,Asie,Japon,Nikkei 225
 8830.T,住友不動産,,Asie,Japon,Nikkei 225
-8ZQ.DE,Ferrovial Nv,,Europe,Allemagne,STOXX Europe 600
 9001.T,東武鉄道,,Asie,Japon,Nikkei 225
 9005.T,東急,,Asie,Japon,Nikkei 225
 9007.T,小田急電鉄,,Asie,Japon,Nikkei 225
@@ -569,8 +567,7 @@ AAL.L,Anglo American plc,Mining,Europe,Royaume-Uni,FTSE 100|STOXX Europe 600
 AALB.AS,Aalberts,,Europe,Pays-Bas,STOXX Europe 600
 AAPL,Apple Inc.,Information Technology,US,États-Unis,S&P 500
 AAS.L,Aberdeen Asia Focus,Investment Trusts,Europe,Royaume-Uni,FTSE 250
-ABB.ST,ABB Ltd,Industrials,Europe,Suède,OMX Stockholm 30
-ABBN.SW,ABB Ltd,Industrials,Europe,Suisse,SMI|STOXX Europe 600
+ABBN.SW,ABB Ltd,Industrials,Europe,Suisse,SMI|STOXX Europe 600|OMX Stockholm 30
 ABBV,AbbVie,Health Care,US,États-Unis,S&P 500
 ABDN.L,Aberdeen Group,Financial Services,Europe,Royaume-Uni,FTSE 100|STOXX Europe 600
 ABF.L,Associated British Foods,Food & tobacco,Europe,Royaume-Uni,FTSE 100|STOXX Europe 600
@@ -608,6 +605,7 @@ AEP.L,AEP Plantations,Food Producers,Europe,Royaume-Uni,FTSE 250
 AES,AES Corporation,Utilities,US,États-Unis,S&P 500
 AF.PA,Air France–KLM,consumer discretionary,Europe,France,CAC Next 20
 AFL,Aflac,Financials,US,États-Unis,S&P 500
+AFX.DE,Carl Zeiss Meditec,,Europe,Allemagne,Moyennes valeurs (PEA)
 AG1.DE,Auto1 Group,,Europe,Allemagne,STOXX Europe 600
 AGN.AS,Aegon,Financials,Europe,Pays-Bas,AEX|STOXX Europe 600
 AGS.BR,Ageas,Financials,Europe,Belgique,BEL 20|STOXX Europe 600
@@ -660,8 +658,10 @@ ANA.MC,Acciona,Construction,Europe,Espagne,IBEX 35|STOXX Europe 600
 ANDR.VI,Andritz Ag,,Europe,Autriche,STOXX Europe 600
 ANE.MC,Acciona Energía,Energy,Europe,Espagne,IBEX 35
 ANET,Arista Networks,Information Technology,US,États-Unis,S&P 500
+ANTIN.PA,Antin Infrastructure Partners,,Europe,France,Moyennes valeurs (PEA)
 ANTO.L,Antofagasta plc,Mining,Europe,Royaume-Uni,FTSE 100|STOXX Europe 600
 AO.L,AO World,Retail,Europe,Royaume-Uni,FTSE 250
+AOF.DE,Atoss Software,,Europe,Allemagne,Moyennes valeurs (PEA)
 AON,Aon plc,Financials,US,États-Unis,S&P 500
 AOS,A. O. Smith,Industrials,US,États-Unis,S&P 500
 APA,APA Corporation,Energy,US,États-Unis,S&P 500
@@ -675,20 +675,23 @@ APTV,Aptiv,Consumer Discretionary,US,États-Unis,S&P 500
 ARCAD.AS,Arcadis Nv,,Europe,Pays-Bas,STOXX Europe 600
 ARE,Alexandria Real Estate Equities,Real Estate,US,États-Unis,S&P 500
 ARES,Ares Management,Financials,US,États-Unis,S&P 500
-ARGX.BR,Argenx,Health Care,Europe,Belgique,EURO STOXX 50|BEL 20
+ARGX.BR,Argenx,Health Care,Europe,Belgique,EURO STOXX 50|BEL 20|STOXX Europe 600
 ASHM.L,Ashmore Group,Financial Services,Europe,Royaume-Uni,FTSE 250
 ASL.L,Aberforth Smaller Companies Trust,Investment Trusts,Europe,Royaume-Uni,FTSE 250
 ASM.AS,ASM International,Technology,Europe,Pays-Bas,AEX|STOXX Europe 600
 ASML.AS,ASML Holding,Information Technology,Europe,Pays-Bas,EURO STOXX 50|AEX|STOXX Europe 600
 ASRNL.AS,ASR Nederland,Financials,Europe,Pays-Bas,AEX|STOXX Europe 600
 ASSA-B.ST,Assa Abloy B,Industrials,Europe,Suède,OMX Stockholm 30|STOXX Europe 600
+ASY.PA,Assystem,,Europe,France,Moyennes valeurs (PEA)
 ATCO-A.ST,Atlas Copco A,Industrials,Europe,Suède,OMX Stockholm 30|STOXX Europe 600
+ATE.PA,Alten,,Europe,France,Moyennes valeurs (PEA)
 ATG.L,Auction Technology Group,Software and Computer Services,Europe,Royaume-Uni,FTSE 250
 ATO,Atmos Energy,Utilities,US,États-Unis,S&P 500
 ATR.L,Schroder Asian Total Return Investment Company,Investment Trusts,Europe,Royaume-Uni,FTSE 250
 ATS.VI,At & S Austria Technologie & Syste,,Europe,Autriche,STOXX Europe 600
 ATT.L,Allianz Technology Trust,Investment Trusts,Europe,Royaume-Uni,FTSE 250
 ATYM.L,Atalaya Mining,Industrial Metals and Mining,Europe,Royaume-Uni,FTSE 250
+AUB.PA,Aubay,,Europe,France,Moyennes valeurs (PEA)
 AUTO.L,Autotrader Group,Media,Europe,Royaume-Uni,FTSE 100|STOXX Europe 600
 AV.L,Aviva,Life insurance,Europe,Royaume-Uni,FTSE 100
 AVGO,Broadcom,Information Technology,US,États-Unis,S&P 500
@@ -704,8 +707,7 @@ AYV.PA,Ayvens Sa,,Europe,France,STOXX Europe 600
 AZA.ST,Avanza Bank Holding,,Europe,Suède,STOXX Europe 600
 AZE.BR,Azelis Group,Industrials,Europe,Belgique,BEL 20
 AZM.MI,Azimut,Financial Services,Europe,Italie,FTSE MIB|STOXX Europe 600
-AZN.L,AstraZeneca,Pharmaceuticals & biotechnology,Europe,Royaume-Uni,FTSE 100|STOXX Europe 600
-AZN.ST,AstraZeneca,Health Care,Europe,Suède,OMX Stockholm 30
+AZN.L,AstraZeneca,Pharmaceuticals & biotechnology,Europe,Royaume-Uni,FTSE 100|STOXX Europe 600|OMX Stockholm 30
 AZO,AutoZone,Consumer Discretionary,US,États-Unis,S&P 500
 BA,Boeing,Industrials,US,États-Unis,S&P 500
 BA.L,BAE Systems,Aerospace & defence,Europe,Royaume-Uni,FTSE 100
@@ -717,12 +719,14 @@ BALD-B.ST,Fastighets Balder Class B,,Europe,Suède,STOXX Europe 600
 BALL,Ball Corporation,Materials,US,États-Unis,S&P 500
 BAMI.MI,Banco BPM,Banks,Europe,Italie,FTSE MIB|STOXX Europe 600
 BAMNB.AS,Bam Groep Koninklijke Nv,,Europe,Pays-Bas,STOXX Europe 600
+BAR.BR,Barco,,Europe,Belgique,Moyennes valeurs (PEA)
 BARC.L,Barclays,Banks,Europe,Royaume-Uni,FTSE 100|STOXX Europe 600
 BARN.SW,Barry Callebaut Ag,,Europe,Suisse,STOXX Europe 600
 BAS.DE,BASF,Chemicals,Europe,Allemagne,DAX|EURO STOXX 50|STOXX Europe 600
 BATS.L,British American Tobacco,Tobacco,Europe,Royaume-Uni,FTSE 100|STOXX Europe 600
 BAX,Baxter International,Health Care,US,États-Unis,S&P 500
 BAYN.DE,Bayer,Pharmaceuticals,Europe,Allemagne,DAX|EURO STOXX 50|STOXX Europe 600
+BB.PA,Société BIC,,Europe,France,Moyennes valeurs (PEA)
 BBOX.L,Tritax Big Box REIT,Real Estate Investment Trusts,Europe,Royaume-Uni,FTSE 100|STOXX Europe 600
 BBVA.MC,BBVA,Financials,Europe,Espagne,EURO STOXX 50|IBEX 35|STOXX Europe 600
 BBY,Best Buy,Consumer Discretionary,US,États-Unis,S&P 500
@@ -739,6 +743,7 @@ BEI.DE,Beiersdorf,Consumer goods,Europe,Allemagne,DAX|STOXX Europe 600
 BEIJ-B.ST,Beijer Ref Class B,,Europe,Suède,STOXX Europe 600
 BELA.AT,Jumbo,,Europe,Grèce,STOXX Europe 600
 BEN,Franklin Resources,Financials,US,États-Unis,S&P 500
+BEN.PA,Bénéteau,,Europe,France,Moyennes valeurs (PEA)
 BESI.AS,BE Semiconductors,Technology,Europe,Pays-Bas,AEX|STOXX Europe 600
 BEZ.L,Beazley,Insurance,Europe,Royaume-Uni,FTSE 100|STOXX Europe 600
 BF-B,Brown–Forman,Consumer Staples,US,États-Unis,S&P 500
@@ -771,8 +776,10 @@ BNP.PA,BNP Paribas,Financial Services,Europe,France,CAC 40|EURO STOXX 50|STOXX E
 BNR.DE,Brenntag,Distribution,Europe,Allemagne,DAX|STOXX Europe 600
 BNY,BNY Mellon,Financials,US,États-Unis,S&P 500
 BNZL.L,Bunzl,Support services,Europe,Royaume-Uni,FTSE 100|STOXX Europe 600
+BOI.PA,Boiron,,Europe,France,Moyennes valeurs (PEA)
 BOL.PA,Bollore,,Europe,France,STOXX Europe 600
 BOL.ST,Boliden,Materials,Europe,Suède,OMX Stockholm 30|STOXX Europe 600
+BON.PA,Bonduelle,,Europe,France,Moyennes valeurs (PEA)
 BOWL.L,Hollywood Bowl Group,Travel and leisure,Europe,Royaume-Uni,FTSE 250
 BOY.L,Bodycote,Industrial Engineering,Europe,Royaume-Uni,FTSE 250
 BP.L,BP,Oil & gas producers,Europe,Royaume-Uni,FTSE 100
@@ -781,6 +788,7 @@ BPE.MI,BPER Banca,Banks,Europe,Italie,FTSE MIB|STOXX Europe 600
 BPT.L,Bridgepoint Group,Financial Services,Europe,Royaume-Uni,FTSE 250|STOXX Europe 600
 BR,Broadridge Financial Solutions,Industrials,US,États-Unis,S&P 500
 BRBY.L,Burberry Group,Personal goods,Europe,Royaume-Uni,FTSE 100|STOXX Europe 600
+BRE.MI,Brembo,,Europe,Italie,Moyennes valeurs (PEA)
 BREE.L,Breedon Group,Construction & Materials,Europe,Royaume-Uni,FTSE 250
 BRGE.L,BlackRock Greater Europe Investment Trust,Investment Trusts,Europe,Royaume-Uni,FTSE 250
 BRK-B,Berkshire Hathaway,Financials,US,États-Unis,S&P 500
@@ -804,6 +812,7 @@ C5H.IR,Cairn Homes,,Europe,Irlande,ISEQ 20
 CA.PA,Carrefour,Consumer Defensive,Europe,France,CAC 40|STOXX Europe 600
 CABK.MC,CaixaBank,Financial Services,Europe,Espagne,IBEX 35|STOXX Europe 600
 CAH,Cardinal Health,Health Care,US,États-Unis,S&P 500
+CAMX.ST,Camurus,,Europe,Suède,Moyennes valeurs (PEA)
 CAP.PA,Capgemini,Technology,Europe,France,CAC 40|STOXX Europe 600
 CARL-B.CO,Carlsberg Group,"Food, Beverage and Tobacco",Europe,Danemark,OMX Copenhagen 25|STOXX Europe 600
 CARR,Carrier Global,Industrials,US,États-Unis,S&P 500
@@ -820,6 +829,7 @@ CCEP.L,Coca-Cola Europacific Partners,Beverages,Europe,Royaume-Uni,FTSE 100
 CCH.L,Coca-Cola HBC,Beverages,Europe,Royaume-Uni,FTSE 100|STOXX Europe 600
 CCI,Crown Castle,Real Estate,US,États-Unis,S&P 500
 CCL,Carnival Corporation,Consumer Discretionary,US,États-Unis,S&P 500
+CDI.PA,Christian Dior,,Europe,France,Moyennes valeurs (PEA)
 CDNS,Cadence Design Systems,Information Technology,US,États-Unis,S&P 500
 CDR.WA,Cd Projekt Red,,Europe,Pologne,STOXX Europe 600
 CDW,CDW Corporation,Information Technology,US,États-Unis,S&P 500
@@ -833,10 +843,12 @@ CHG.L,Chemring Group,Aerospace & Defence,Europe,Royaume-Uni,FTSE 250
 CHRW,C.H. Robinson,Industrials,US,États-Unis,S&P 500
 CHTR,Charter Communications,Communication Services,US,États-Unis,S&P 500
 CI,Cigna,Health Care,US,États-Unis,S&P 500
+CIE.MC,CIE Automotive,,Europe,Espagne,Moyennes valeurs (PEA)
 CIEN,Ciena,Information Technology,US,États-Unis,S&P 500
 CINF,Cincinnati Financial,Financials,US,États-Unis,S&P 500
 CKN.L,Clarkson,Industrial Transportation,Europe,Royaume-Uni,FTSE 250
 CL,Colgate-Palmolive,Consumer Staples,US,États-Unis,S&P 500
+CLARI.PA,Clariane,,Europe,France,Moyennes valeurs (PEA)
 CLDN.L,Caledonia Investments,Investment Trusts,Europe,Royaume-Uni,FTSE 250
 CLNX.MC,Cellnex Telecom,Telecommunications,Europe,Espagne,IBEX 35|STOXX Europe 600
 CLX,Clorox,Consumer Staples,US,États-Unis,S&P 500
@@ -852,6 +864,7 @@ CNC,Centene Corporation,Health Care,US,États-Unis,S&P 500
 CNP,CenterPoint Energy,Utilities,US,États-Unis,S&P 500
 COA.L,Coats Group,Consumer Staples,Europe,Royaume-Uni,FTSE 250
 COF,Capital One,Financials,US,États-Unis,S&P 500
+COFA.PA,Coface,,Europe,France,Moyennes valeurs (PEA)
 COHR,Coherent Corp.,Information Technology,US,États-Unis,S&P 500
 COIN,Coinbase,Financials,US,États-Unis,S&P 500
 COL.MC,Inmobiliaria Colonial,Real Estate,Europe,Espagne,IBEX 35
@@ -871,9 +884,11 @@ CPG.L,Compass Group,Support services,Europe,Royaume-Uni,FTSE 100|STOXX Europe 60
 CPR.MI,Campari,"Food, Beverage and Tobacco",Europe,Italie,FTSE MIB|STOXX Europe 600
 CPRT,Copart,Industrials,US,États-Unis,S&P 500
 CPT,Camden Property Trust,Real Estate,US,États-Unis,S&P 500
+CRBN.AS,Corbion,,Europe,Pays-Bas,Moyennes valeurs (PEA)
 CRDA.L,Croda International,Chemicals,Europe,Royaume-Uni,FTSE 100|STOXX Europe 600
 CRH,CRH plc,Materials,US,États-Unis,S&P 500
 CRL,Charles River Laboratories,Health Care,US,États-Unis,S&P 500
+CRL.MI,Carel Industries,,Europe,Italie,Moyennes valeurs (PEA)
 CRM,Salesforce,Information Technology,US,États-Unis,S&P 500
 CRWD,CrowdStrike,Information Technology,US,États-Unis,S&P 500
 CS.PA,Axa,Financial Services,Europe,France,CAC 40|EURO STOXX 50|STOXX Europe 600
@@ -898,15 +913,18 @@ CWK.L,Cranswick,Food Producers,Europe,Royaume-Uni,FTSE 250|STOXX Europe 600
 CWR.L,Ceres Power,Alternative Energy,Europe,Royaume-Uni,FTSE 250
 D,Dominion Energy,Utilities,US,États-Unis,S&P 500
 DAL,Delta Air Lines,Industrials,US,États-Unis,S&P 500
+DAN.MI,Danieli,,Europe,Italie,Moyennes valeurs (PEA)
 DANSKE.CO,Danske Bank,Banks,Europe,Danemark,OMX Copenhagen 25|STOXX Europe 600
 DASH,DoorDash,Consumer Discretionary,US,États-Unis,S&P 500
 DATA.L,GlobalData,Industrial Goods and Services,Europe,Royaume-Uni,FTSE 250
 DB1.DE,Deutsche Börse,Financial Services,Europe,Allemagne,DAX|EURO STOXX 50|STOXX Europe 600
+DBG.PA,Derichebourg,,Europe,France,Moyennes valeurs (PEA)
 DBK.DE,Deutsche Bank,Financial Services,Europe,Allemagne,DAX|EURO STOXX 50|STOXX Europe 600
 DCC.L,DCC Energy,Support services,Europe,Royaume-Uni,FTSE 100|STOXX Europe 600
 DD,DuPont,Industrials,US,États-Unis,S&P 500
 DDOG,Datadog,Information Technology,US,États-Unis,S&P 500
 DE,Deere & Company,Industrials,US,États-Unis,S&P 500
+DEC.PA,JCDecaux,,Europe,France,Moyennes valeurs (PEA)
 DECK,Deckers Brands,Consumer Discretionary,US,États-Unis,S&P 500
 DELL,Dell Technologies,Information Technology,US,États-Unis,S&P 500
 DEMANT.CO,Demant,Health Care,Europe,Danemark,OMX Copenhagen 25|STOXX Europe 600
@@ -941,8 +959,7 @@ DQ7A.IR,Donegal investment group,,Europe,Irlande,ISEQ 20
 DRI,Darden Restaurants,Consumer Discretionary,US,États-Unis,S&P 500
 DRX.L,Drax Group,Electricity,Europe,Royaume-Uni,FTSE 250|STOXX Europe 600
 DSCV.L,discoverIE,Support Services,Europe,Royaume-Uni,FTSE 250
-DSFIR.AS,DSM Firmenich AG,Consumer Staples,Europe,Pays-Bas,AEX
-DSFIR.SW,Dsm Firmenich Ag,,Europe,Suisse,STOXX Europe 600
+DSFIR.AS,DSM Firmenich AG,Consumer Staples,Europe,Pays-Bas,AEX|STOXX Europe 600
 DSV.CO,DSV,Industrial Goods and Services,Europe,Danemark,OMX Copenhagen 25|STOXX Europe 600
 DSY.PA,Dassault Systèmes,Technology,Europe,France,CAC 40|STOXX Europe 600
 DTE,DTE Energy,Utilities,US,États-Unis,S&P 500
@@ -954,6 +971,7 @@ DVN,Devon Energy,Energy,US,États-Unis,S&P 500
 DXCM,Dexcom,Health Care,US,États-Unis,S&P 500
 EBAY,eBay Inc.,Consumer Discretionary,US,États-Unis,S&P 500
 EBP.WA,Erste Bank Polska Sa,,Europe,Pologne,STOXX Europe 600
+EBRO.MC,Ebro Foods,,Europe,Espagne,Moyennes valeurs (PEA)
 EBS.VI,Erste Group Bank Ag,,Europe,Autriche,STOXX Europe 600
 ECHO,EchoStar,Communication Services,US,États-Unis,S&P 500
 ECL,Ecolab,Materials,US,États-Unis,S&P 500
@@ -971,10 +989,13 @@ EIX,Edison International,Utilities,US,États-Unis,S&P 500
 EL,Estée Lauder Companies (The),Consumer Staples,US,États-Unis,S&P 500
 EL.PA,EssilorLuxottica,Healthcare,Europe,France,CAC 40|EURO STOXX 50|STOXX Europe 600
 ELE.MC,Endesa,Energy,Europe,Espagne,IBEX 35|STOXX Europe 600
+ELG.DE,Elmos Semiconductor,,Europe,Allemagne,Moyennes valeurs (PEA)
 ELI.BR,Elia Group,Utilities,Europe,Belgique,BEL 20|STOXX Europe 600
+ELIOR.PA,Elior,,Europe,France,Moyennes valeurs (PEA)
 ELIS.PA,Elis Sa,,Europe,France,STOXX Europe 600
 ELISA.HE,Elisa,Communication Services,Europe,Finlande,OMX Helsinki 25|STOXX Europe 600
 ELM.L,Elementis,Chemicals,Europe,Royaume-Uni,FTSE 250
+ELN.MI,El.En.,,Europe,Italie,Moyennes valeurs (PEA)
 ELV,Elevance Health,Health Care,US,États-Unis,S&P 500
 EME,Emcor,Industrials,US,États-Unis,S&P 500
 EMG.L,Man Group,Investment Trusts,Europe,Royaume-Uni,FTSE 250|STOXX Europe 600
@@ -989,14 +1010,16 @@ ENOG.L,Energean,Oil & Gas Producers,Europe,Royaume-Uni,FTSE 250
 ENR.DE,Siemens Energy,Energy technology,Europe,Allemagne,DAX|EURO STOXX 50|STOXX Europe 600
 ENT.L,Entain,Travel & leisure,Europe,Royaume-Uni,FTSE 250|STOXX Europe 600
 ENX.PA,Euronext,stock exchange,Europe,France,CAC Next 20
-EO.PA,Faurecia,automotive parts,Europe,France,CAC Next 20
+EO.PA,Forvia,automotive parts,Europe,France,CAC Next 20
 EOAN.DE,E.ON,Utilities,Europe,Allemagne,DAX|STOXX Europe 600
 EOG,EOG Resources,Energy,US,États-Unis,S&P 500
 EPI-A.ST,Epiroc A,Industrials,Europe,Suède,OMX Stockholm 30|STOXX Europe 600
 EQIX,Equinix,Real Estate,US,États-Unis,S&P 500
 EQNR.OL,Equinor,integrated oil and gas,Europe,Norvège,OBX|STOXX Europe 600
+EQS.PA,Equasens,,Europe,France,Moyennes valeurs (PEA)
 EQT,EQT Corporation,Energy,US,États-Unis,S&P 500
 EQT.ST,EQT,Financials,Europe,Suède,OMX Stockholm 30|STOXX Europe 600
+ERA.PA,Eramet,,Europe,France,Moyennes valeurs (PEA)
 ERF.PA,Eurofins Scientific,Healthcare,Europe,France,CAC 40|STOXX Europe 600
 ERIC-B.ST,Ericsson B,Information Technology,Europe,Suède,OMX Stockholm 30|STOXX Europe 600
 ERIE,Erie Indemnity,Financials,US,États-Unis,S&P 500
@@ -1012,11 +1035,14 @@ EVD.DE,Cts Eventim Ag,,Europe,Allemagne,STOXX Europe 600
 EVK.DE,Evonik Industries Ag,,Europe,Allemagne,STOXX Europe 600
 EVO.ST,Evolution,Consumer Discretionary,Europe,Suède,OMX Stockholm 30|STOXX Europe 600
 EVRG,Evergy,Utilities,US,États-Unis,S&P 500
+EVS.BR,EVS Broadcast Equipment,,Europe,Belgique,Moyennes valeurs (PEA)
 EW,Edwards Lifesciences,Health Care,US,États-Unis,S&P 500
 EWG.L,Eurowag,Financial Services,Europe,Royaume-Uni,FTSE 250
 EWI.L,Edinburgh Worldwide Investment Trust,Investment Trusts,Europe,Royaume-Uni,FTSE 250
+EXA.PA,Exail Technologies,,Europe,France,Moyennes valeurs (PEA)
 EXC,Exelon,Utilities,US,États-Unis,S&P 500
 EXE,Expand Energy,Energy,US,États-Unis,S&P 500
+EXENS.PA,Exosens,,Europe,France,Moyennes valeurs (PEA)
 EXO.AS,Exor,Financials,Europe,Pays-Bas,AEX|STOXX Europe 600
 EXPD,Expeditors International,Industrials,US,États-Unis,S&P 500
 EXPE,Expedia Group,Consumer Discretionary,US,États-Unis,S&P 500
@@ -1024,6 +1050,7 @@ EXPN.L,Experian,Support services,Europe,Royaume-Uni,FTSE 100|STOXX Europe 600
 EXR,Extra Space Storage,Real Estate,US,États-Unis,S&P 500
 EZJ.L,EasyJet,Travel and Leisure,Europe,Royaume-Uni,FTSE 100|STOXX Europe 600
 F,Ford Motor Company,Consumer Discretionary,US,États-Unis,S&P 500
+FAE.MC,Faes Farma,,Europe,Espagne,Moyennes valeurs (PEA)
 FAN.L,Volution Group,Construction & Materials,Europe,Royaume-Uni,FTSE 250
 FANG,Diamondback Energy,Energy,US,États-Unis,S&P 500
 FAST,Fastenal,Industrials,US,États-Unis,S&P 500
@@ -1040,7 +1067,7 @@ FDX,FedEx,Industrials,US,États-Unis,S&P 500
 FDXF,FedEx Freight,Industrials,US,États-Unis,S&P 500
 FE,FirstEnergy,Utilities,US,États-Unis,S&P 500
 FEML.L,Fidelity Emerging Markets,Investment Trusts,Europe,Royaume-Uni,FTSE 250
-FER.MC,Ferrovial,Infrastructure,Europe,Espagne,IBEX 35
+FER.MC,Ferrovial,Infrastructure,Europe,Espagne,IBEX 35|STOXX Europe 600
 FERG,Ferguson Enterprises,Industrials,US,États-Unis,S&P 500
 FEV.L,Fidelity European Trust,Investment Trusts,Europe,Royaume-Uni,FTSE 250
 FFIV,"F5, Inc.",Information Technology,US,États-Unis,S&P 500
@@ -1050,6 +1077,7 @@ FGR.PA,Eiffage,construction,Europe,France,CAC Next 20|STOXX Europe 600
 FGT.L,Finsbury Growth & Income Trust,Equity Investments,Europe,Royaume-Uni,FTSE 250
 FHZN.SW,Flughafen Zuerich Ag,,Europe,Suisse,STOXX Europe 600
 FICO,Fair Isaac,Information Technology,US,États-Unis,S&P 500
+FII.PA,Lisi,,Europe,France,Moyennes valeurs (PEA)
 FIS,Fidelity National Information Services,Financials,US,États-Unis,S&P 500
 FISV,Fiserv,Financials,US,États-Unis,S&P 500
 FITB,Fifth Third Bancorp,Financials,US,États-Unis,S&P 500
@@ -1057,6 +1085,7 @@ FIX,Comfort Systems USA,Industrials,US,États-Unis,S&P 500
 FLEX,Flex Ltd.,Information Technology,US,États-Unis,S&P 500
 FLS.CO,FLSmidth & Co.,Construction and Materials,Europe,Danemark,OMX Copenhagen 25|STOXX Europe 600
 FME.DE,Fresenius Medical Care,Healthcare,Europe,Allemagne,DAX|STOXX Europe 600
+FNAC.PA,Fnac Darty,,Europe,France,Moyennes valeurs (PEA)
 FNTN.DE,Freenet Ag,,Europe,Allemagne,STOXX Europe 600
 FORTUM.HE,Fortum,Utilities,Europe,Finlande,OMX Helsinki 25|STOXX Europe 600
 FOUR.L,4imprint,Media,Europe,Royaume-Uni,FTSE 250
@@ -1075,6 +1104,7 @@ FSV.L,Fidelity Special Values,Investment Trusts,Europe,Royaume-Uni,FTSE 250
 FTK.DE,Flatexdegiro N,,Europe,Allemagne,STOXX Europe 600
 FTNT,Fortinet,Information Technology,US,États-Unis,S&P 500
 FTV,Fortive,Industrials,US,États-Unis,S&P 500
+FUR.AS,Fugro,,Europe,Pays-Bas,Moyennes valeurs (PEA)
 G.MI,Generali,Insurance,Europe,Italie,FTSE MIB|STOXX Europe 600
 G1A.DE,GEA Group,Mechanical Engineering,Europe,Allemagne,DAX|STOXX Europe 600
 G24.DE,Scout24,E-Commerce,Europe,Allemagne,DAX|STOXX Europe 600
@@ -1085,6 +1115,7 @@ GAMA.L,Gamma Communications,Telecommunications,Europe,Royaume-Uni,FTSE 250
 GAW.L,Games Workshop,Leisure Goods,Europe,Royaume-Uni,FTSE 100|STOXX Europe 600
 GBF.DE,Bilfinger,,Europe,Allemagne,STOXX Europe 600
 GBLB.BR,GBL,Financials,Europe,Belgique,BEL 20|STOXX Europe 600
+GBT.PA,Guerbet,,Europe,France,Moyennes valeurs (PEA)
 GCP.L,GCP Infrastructure Investments,General Financial,Europe,Royaume-Uni,FTSE 250
 GD,General Dynamics,Industrials,US,États-Unis,S&P 500
 GDDY,GoDaddy,Information Technology,US,États-Unis,S&P 500
@@ -1117,7 +1148,6 @@ GN.CO,GN Store Nord,Health Care,Europe,Danemark,OMX Copenhagen 25
 GNC.L,Greencore,"Food, Beverage and Tobacco",Europe,Royaume-Uni,FTSE 250
 GNRC,Generac,Industrials,US,États-Unis,S&P 500
 GNS.L,Genus,Pharmaceuticals & Biotechnology,Europe,Royaume-Uni,FTSE 250
-GOGL.OL,Golden Ocean Group,marine transportation,Europe,Norvège,OBX
 GOOG,Alphabet Inc. (Class C),Communication Services,US,États-Unis,S&P 500
 GOOGL,Alphabet Inc. (Class A),Communication Services,US,États-Unis,S&P 500
 GPC,Genuine Parts Company,Consumer Discretionary,US,États-Unis,S&P 500
@@ -1135,10 +1165,12 @@ GSK.L,GSK plc,Pharmaceuticals & biotechnology,Europe,Royaume-Uni,FTSE 100|STOXX 
 GTT.PA,Gaztransport & Technigaz Sa,,Europe,France,STOXX Europe 600
 GVR.IR,Glenveagh Properties,,Europe,Irlande,ISEQ 20
 GWW,W. W. Grainger,Industrials,US,États-Unis,S&P 500
+GXI.DE,Gerresheimer,,Europe,Allemagne,Moyennes valeurs (PEA)
 HAFNI.OL,Hafnia Limited,marine transportation,Europe,Norvège,OBX
 HAG.DE,Hensoldt Ag,,Europe,Allemagne,STOXX Europe 600
 HAL,Halliburton,Energy,US,États-Unis,S&P 500
 HANA.L,Hansa Investment Company,Investment Trusts,Europe,Royaume-Uni,FTSE 250
+HARVIA.HE,Harvia,,Europe,Finlande,Moyennes valeurs (PEA)
 HAS,Hasbro,Consumer Discretionary,US,États-Unis,S&P 500
 HAS.L,Hays,Support Services,Europe,Royaume-Uni,FTSE 250
 HAUTO.OL,Höegh Autoliners ASA,marine transportation,Europe,Norvège,OBX
@@ -1167,8 +1199,7 @@ HLMA.L,Halma plc,Electronic equipment & parts,Europe,Royaume-Uni,FTSE 100|STOXX 
 HLN.L,Haleon,Pharmaceuticals & biotechnology,Europe,Royaume-Uni,FTSE 100|STOXX Europe 600
 HLT,Hilton Worldwide,Consumer Discretionary,US,États-Unis,S&P 500
 HM-B.ST,Hennes & Mauritz B,Consumer Discretionary,Europe,Suède,OMX Stockholm 30|STOXX Europe 600
-HMSO.IR,Hammerson plc,,Europe,Irlande,ISEQ 20
-HMSO.L,Hammerson,Real Estate Investment Trusts,Europe,Royaume-Uni,FTSE 250
+HMSO.L,Hammerson,Real Estate Investment Trusts,Europe,Royaume-Uni,FTSE 250|ISEQ 20
 HNR1.DE,Hannover Re,Insurance,Europe,Allemagne,DAX|STOXX Europe 600
 HO.PA,Thales,Industrials,Europe,France,CAC 40|STOXX Europe 600
 HOC.L,Hochschild Mining,Basic Resources,Europe,Royaume-Uni,FTSE 250|STOXX Europe 600
@@ -1199,8 +1230,7 @@ HWDN.L,Howdens Joinery,Homebuilding & construction supplies,Europe,Royaume-Uni,F
 HWG.L,Harworth Group,Real Estate,Europe,Royaume-Uni,FTSE 250
 HWM,Howmet Aerospace,Industrials,US,États-Unis,S&P 500
 IAD.L,Invesco Asia Dragon Trust,Investment Trusts,Europe,Royaume-Uni,FTSE 250
-IAG.L,International Airlines Group,Travel & leisure,Europe,Royaume-Uni,FTSE 100|STOXX Europe 600
-IAG.MC,International Airlines Group,Aviation,Europe,Espagne,IBEX 35
+IAG.MC,International Airlines Group,Aviation,Europe,Espagne,IBEX 35|FTSE 100|STOXX Europe 600
 IBE.MC,Iberdrola,Utilities,Europe,Espagne,EURO STOXX 50|IBEX 35|STOXX Europe 600
 IBKR,Interactive Brokers,Financials,US,États-Unis,S&P 500
 IBM,IBM,Information Technology,US,États-Unis,S&P 500
@@ -1208,6 +1238,7 @@ IBS.LS,Ibersol,Travel & Leisure,Europe,Portugal,PSI
 ICE,Intercontinental Exchange,Financials,US,États-Unis,S&P 500
 ICG.L,ICG,Financial services,Europe,Royaume-Uni,FTSE 100|STOXX Europe 600
 ICGT.L,ICG Enterprise Trust,Investment Trusts,Europe,Royaume-Uni,FTSE 250
+IDL.PA,ID Logistics,,Europe,France,Moyennes valeurs (PEA)
 IDR.MC,Indra,Information Technology,Europe,Espagne,IBEX 35|STOXX Europe 600
 IDXX,Idexx Laboratories,Health Care,US,États-Unis,S&P 500
 IEX,IDEX Corporation,Industrials,US,États-Unis,S&P 500
@@ -1242,6 +1273,7 @@ IP,International Paper,Materials,US,États-Unis,S&P 500
 IP.MI,Interpump Group,,Europe,Italie,STOXX Europe 600
 IPN.PA,Ipsen Sa,,Europe,France,STOXX Europe 600
 IPO.L,IP Group,Financial Services,Europe,Royaume-Uni,FTSE 250
+IPS.PA,Ipsos,,Europe,France,Moyennes valeurs (PEA)
 IQV,IQVIA,Health Care,US,États-Unis,S&P 500
 IR,Ingersoll Rand,Industrials,US,États-Unis,S&P 500
 IR5B.IR,Irish Continental Group,,Europe,Irlande,ISEQ 20
@@ -1252,11 +1284,12 @@ ISRG,Intuitive Surgical,Health Care,US,États-Unis,S&P 500
 ISS.CO,ISS,Industrial Goods and Services,Europe,Danemark,OMX Copenhagen 25|STOXX Europe 600
 IT,Gartner,Information Technology,US,États-Unis,S&P 500
 ITH.L,Ithaca Energy,Oil & Gas Producers,Europe,Royaume-Uni,FTSE 100
+ITP.PA,Interparfums,,Europe,France,Moyennes valeurs (PEA)
 ITRK.L,Intertek,Support services,Europe,Royaume-Uni,FTSE 100|STOXX Europe 600
 ITV.L,ITV,Media,Europe,Royaume-Uni,FTSE 250|STOXX Europe 600
 ITW,Illinois Tool Works,Industrials,US,États-Unis,S&P 500
 ITX.MC,Inditex,Consumer Discretionary,Europe,Espagne,EURO STOXX 50|IBEX 35|STOXX Europe 600
-IVG.MI,Iveco,Industrial Goods and Services,Europe,Italie,FTSE MIB
+IVG.MI,Iveco,Industrial Goods and Services,Europe,Italie,FTSE MIB|STOXX Europe 600
 IVZ,Invesco,Financials,US,États-Unis,S&P 500
 IWG.L,International Workplace Group,Support Services,Europe,Royaume-Uni,FTSE 250
 J,Jacobs Solutions,Industrials,US,États-Unis,S&P 500
@@ -1265,11 +1298,13 @@ JBHT,J.B. Hunt,Industrials,US,États-Unis,S&P 500
 JBL,Jabil,Information Technology,US,États-Unis,S&P 500
 JCH.L,JPMorgan Claverhouse Investment Trust,Investment Trusts,Europe,Royaume-Uni,FTSE 250
 JCI,Johnson Controls,Industrials,US,États-Unis,S&P 500
+JCQ.PA,Jacquet Metals,,Europe,France,Moyennes valeurs (PEA)
 JD.L,JD Sports,General retailers,Europe,Royaume-Uni,FTSE 100
 JDW.L,Wetherspoons,Travel & Leisure,Europe,Royaume-Uni,FTSE 250
 JEDT.L,JPMorgan European Discovery,Investment Trusts,Europe,Royaume-Uni,FTSE 250
 JEGI.L,JPMorgan European Growth & Income,Investment Trusts,Europe,Royaume-Uni,FTSE 250
 JEMI.L,JPMorgan Emerging Markets Dividend Income,Investment Trusts,Europe,Royaume-Uni,FTSE 250
+JEN.DE,Jenoptik,,Europe,Allemagne,Moyennes valeurs (PEA)
 JFJ.L,JPMorgan Japanese Investment Trust,Investment Trusts,Europe,Royaume-Uni,FTSE 250
 JGGI.L,JPMorgan Global Growth & Income,Investment Trusts,Europe,Royaume-Uni,FTSE 250
 JKHY,Jack Henry & Associates,Financials,US,États-Unis,S&P 500
@@ -1298,6 +1333,8 @@ KGX.DE,Kion Group Ag,,Europe,Allemagne,STOXX Europe 600
 KHC,Kraft Heinz,Consumer Staples,US,États-Unis,S&P 500
 KIE.L,Kier Group,Construction & Materials,Europe,Royaume-Uni,FTSE 250
 KIM,Kimco Realty,Real Estate,US,États-Unis,S&P 500
+KIN.BR,Kinepolis,,Europe,Belgique,Moyennes valeurs (PEA)
+KIT.OL,Kitron,,Europe,Norvège,Moyennes valeurs (PEA)
 KKR,KKR & Co.,Financials,US,États-Unis,S&P 500
 KLAC,KLA Corporation,Information Technology,US,États-Unis,S&P 500
 KLR.L,Keller Group,Construction & Materials,Europe,Royaume-Uni,FTSE 250
@@ -1308,10 +1345,12 @@ KNEBV.HE,KONE,Industrials,Europe,Finlande,OMX Helsinki 25|STOXX Europe 600
 KNIN.SW,Kuehne + Nagel,Industrials,Europe,Suisse,SMI|STOXX Europe 600
 KNOS.L,Kainos,Software & Computer Services,Europe,Royaume-Uni,FTSE 250
 KO,Coca-Cola Company (The),Consumer Staples,US,États-Unis,S&P 500
+KOF.PA,Kaufman & Broad,,Europe,France,Moyennes valeurs (PEA)
 KOG.OL,Kongsberg Gruppen,diversified industrials,Europe,Norvège,OBX|STOXX Europe 600
 KOJAMO.HE,Kojamo [fi],Real Estate,Europe,Finlande,OMX Helsinki 25
 KPN.AS,KPN,Telecommunications,Europe,Pays-Bas,AEX|STOXX Europe 600
 KR,Kroger,Consumer Staples,US,États-Unis,S&P 500
+KRN.DE,Krones,,Europe,Allemagne,Moyennes valeurs (PEA)
 KRX.IR,Kingspan Group,,Europe,Irlande,ISEQ 20|STOXX Europe 600
 KRZ.IR,Kerry Group,,Europe,Irlande,ISEQ 20
 KTY.WA,Grupa Kety,,Europe,Pologne,STOXX Europe 600
@@ -1344,12 +1383,15 @@ LOGN.SW,Logitech International SA,Information technology,Europe,Suisse,SMI|STOXX
 LONN.SW,Lonza Group AG,Materials,Europe,Suisse,SMI|STOXX Europe 600
 LOOMIS.ST,Loomis Class B,,Europe,Suède,STOXX Europe 600
 LOTB.BR,Lotus Bakeries,Consumer Staples,Europe,Belgique,BEL 20|STOXX Europe 600
+LOUP.PA,LDC,,Europe,France,Moyennes valeurs (PEA)
 LOW,Lowe's,Consumer Discretionary,US,États-Unis,S&P 500
+LPE.PA,Laurent-Perrier,,Europe,France,Moyennes valeurs (PEA)
 LPP.WA,Lpp Sa,,Europe,Pologne,STOXX Europe 600
 LR.PA,Legrand,Industrials,Europe,France,CAC 40|STOXX Europe 600
 LRCX,Lam Research,Information Technology,US,États-Unis,S&P 500
 LRE.L,Lancashire Holdings,Nonlife Insurance,Europe,Royaume-Uni,FTSE 250
 LSEG.L,London Stock Exchange Group,Financial services,Europe,Royaume-Uni,FTSE 100|STOXX Europe 600
+LSS.PA,Lectra,,Europe,France,Moyennes valeurs (PEA)
 LTMC.MI,Lottomatica Group,Gambling,Europe,Italie,FTSE MIB|STOXX Europe 600
 LULU,Lululemon Athletica,Consumer Discretionary,US,États-Unis,S&P 500
 LUND-B.ST,Lundbergforetagen Class B,,Europe,Suède,STOXX Europe 600
@@ -1382,6 +1424,7 @@ MELE.BR,Melexis [nl],Electronic Equipment,Europe,Belgique,BEL 20
 MET,MetLife,Financials,US,États-Unis,S&P 500
 META,Meta Platforms,Communication Services,US,États-Unis,S&P 500
 METSO.HE,Metso,Industrials,Europe,Finlande,OMX Helsinki 25|STOXX Europe 600
+MF.PA,Wendel,,Europe,France,Moyennes valeurs (PEA)
 MGAM.L,Morgan Advanced Materials,Electronic & Electrical Equipment,Europe,Royaume-Uni,FTSE 250
 MGM,MGM Resorts,Consumer Discretionary,US,États-Unis,S&P 500
 MGNS.L,Morgan Sindall Group,Construction & Materials,Europe,Royaume-Uni,FTSE 250
@@ -1393,7 +1436,9 @@ MKS.L,Marks & Spencer,Food & drug retailing,Europe,Royaume-Uni,FTSE 100|STOXX Eu
 ML.PA,Michelin,Industrials,Europe,France,CAC 40|STOXX Europe 600
 MLC.IR,Malin Corp.,,Europe,Irlande,ISEQ 20
 MLM,Martin Marietta Materials,Materials,US,États-Unis,S&P 500
+MMB.PA,Lagardère,,Europe,France,Moyennes valeurs (PEA)
 MMM,3M,Industrials,US,États-Unis,S&P 500
+MMT.PA,M6 Métropole Télévision,,Europe,France,Moyennes valeurs (PEA)
 MNDI.L,Mondi,Containers & packaging,Europe,Royaume-Uni,FTSE 250|STOXX Europe 600
 MNG.L,M&G,Financial services,Europe,Royaume-Uni,FTSE 100|STOXX Europe 600
 MNKS.L,Monks Investment Trust,Investment Trusts,Europe,Royaume-Uni,FTSE 250
@@ -1416,6 +1461,7 @@ MRCH.L,Merchants Trust,Investment Trusts,Europe,Royaume-Uni,FTSE 250
 MRK,Merck & Co.,Health Care,US,États-Unis,S&P 500
 MRK.DE,Merck,Pharmaceuticals,Europe,Allemagne,DAX|STOXX Europe 600
 MRL.MC,Merlin Properties,Real Estate,Europe,Espagne,IBEX 35|STOXX Europe 600
+MRN.PA,Mersen,,Europe,France,Moyennes valeurs (PEA)
 MRNA,Moderna,Health Care,US,États-Unis,S&P 500
 MRO.L,Melrose Industries,Aerospace & defence,Europe,Royaume-Uni,FTSE 100|STOXX Europe 600
 MRSH,Marsh McLennan,Financials,US,États-Unis,S&P 500
@@ -1424,15 +1470,16 @@ MS,Morgan Stanley,Financials,US,États-Unis,S&P 500
 MSCI,MSCI,Financials,US,États-Unis,S&P 500
 MSFT,Microsoft,Information Technology,US,États-Unis,S&P 500
 MSI,Motorola Solutions,Information Technology,US,États-Unis,S&P 500
-MT.AS,ArcelorMittal,Basic Materials,Europe,Pays-Bas,CAC 40|AEX|STOXX Europe 600
+MT.AS,ArcelorMittal,Basic Materials,Europe,Pays-Bas,CAC 40|AEX|STOXX Europe 600|IBEX 35
 MTB,M&T Bank,Financials,US,États-Unis,S&P 500
 MTD,Mettler Toledo,Health Care,US,États-Unis,S&P 500
 MTLN.L,Metlen Energy & Metals,Multiline utilities,Europe,Royaume-Uni,FTSE 100|STOXX Europe 600
 MTO.L,Mitie,Support Services,Europe,Royaume-Uni,FTSE 250|STOXX Europe 600
 MTRO.L,Metro Bank,Banks,Europe,Royaume-Uni,FTSE 250
-MTS.MC,ArcelorMittal,Steel,Europe,Espagne,IBEX 35
+MTU.PA,Manitou,,Europe,France,Moyennes valeurs (PEA)
 MTX.DE,MTU Aero Engines,Aerospace & Defence,Europe,Allemagne,DAX|STOXX Europe 600
 MU,Micron Technology,Information Technology,US,États-Unis,S&P 500
+MUM.DE,Mensch und Maschine,,Europe,Allemagne,Moyennes valeurs (PEA)
 MUT.L,Murray Income Trust,Investment Trusts,Europe,Royaume-Uni,FTSE 250
 MUV2.DE,Munich Re,Financial Services,Europe,Allemagne,DAX|EURO STOXX 50|STOXX Europe 600
 MYCR.ST,Mycronic,,Europe,Suède,STOXX Europe 600
@@ -1445,9 +1492,7 @@ NBA.LS,Novabase,Technology,Europe,Portugal,PSI
 NBPE.L,Neuberger Private Equity Partners,Collective Investments,Europe,Royaume-Uni,FTSE 250
 NCC.L,NCC Group,Software and Computer Services,Europe,Royaume-Uni,FTSE 250
 NCLH,Norwegian Cruise Line Holdings,Consumer Discretionary,US,États-Unis,S&P 500
-NDA-FI.HE,Nordea,Financials,Europe,Finlande,OMX Helsinki 25|EURO STOXX 50
-NDA-SE.ST,Nordea Bank Abp,Financials,Europe,Suède,OMX Stockholm 30
-NDA.CO,Nordea Bank Abp,Banks,Europe,Danemark,OMX Copenhagen 25
+NDA-FI.HE,Nordea,Financials,Europe,Finlande,OMX Helsinki 25|EURO STOXX 50|OMX Stockholm 30|OMX Copenhagen 25
 NDA.DE,Aurubis Ag,,Europe,Allemagne,STOXX Europe 600
 NDAQ,"Nasdaq, Inc.",Financials,US,États-Unis,S&P 500
 NDSN,Nordson Corporation,Industrials,US,États-Unis,S&P 500
@@ -1464,6 +1509,7 @@ NG.L,National Grid plc,Multiline utilities,Europe,Royaume-Uni,FTSE 100
 NHY.OL,Norsk Hydro,aluminum,Europe,Norvège,OBX|STOXX Europe 600
 NI,NiSource,Utilities,US,États-Unis,S&P 500
 NIBE-B.ST,Nibe Industrier B,Industrials,Europe,Suède,OMX Stockholm 30|STOXX Europe 600
+NK.PA,Imerys,,Europe,France,Moyennes valeurs (PEA)
 NKE,"Nike, Inc.",Consumer Discretionary,US,États-Unis,S&P 500
 NKT.CO,NKT,Industrial Goods and Services,Europe,Danemark,OMX Copenhagen 25|STOXX Europe 600
 NN.AS,NN Group,Financials,Europe,Pays-Bas,AEX|STOXX Europe 600
@@ -1475,6 +1521,7 @@ NOVN.SW,Novartis International AG,Health care,Europe,Suisse,SMI|STOXX Europe 600
 NOVO-B.CO,Novo Nordisk,Health Care,Europe,Danemark,OMX Copenhagen 25|STOXX Europe 600
 NOW,ServiceNow,Information Technology,US,États-Unis,S&P 500
 NRG,NRG Energy,Utilities,US,États-Unis,S&P 500
+NRO.PA,Neurones,,Europe,France,Moyennes valeurs (PEA)
 NSC,Norfolk Southern,Industrials,US,États-Unis,S&P 500
 NSIS-B.CO,Novonesis,Health Care,Europe,Danemark,OMX Copenhagen 25|STOXX Europe 600
 NTAP,NetApp,Information Technology,US,États-Unis,S&P 500
@@ -1487,8 +1534,10 @@ NVR,"NVR, Inc.",Consumer Discretionary,US,États-Unis,S&P 500
 NWG.L,NatWest Group,Banks,Europe,Royaume-Uni,FTSE 100|STOXX Europe 600
 NWS,News Corp (Class B),Communication Services,US,États-Unis,S&P 500
 NWSA,News Corp (Class A),Communication Services,US,États-Unis,S&P 500
+NXI.PA,Nexity,,Europe,France,Moyennes valeurs (PEA)
 NXPI,NXP Semiconductors,Information Technology,US,États-Unis,S&P 500
 NXT.L,Next plc,General retailers,Europe,Royaume-Uni,FTSE 100|STOXX Europe 600
+NXU.DE,Nexus,,Europe,Allemagne,Moyennes valeurs (PEA)
 O,Realty Income,Real Estate,US,États-Unis,S&P 500
 OCDO.L,Ocado Group,Food & drug retailers,Europe,Royaume-Uni,FTSE 250
 OCI.L,Oakley Capital Investments,Investment Trusts,Europe,Royaume-Uni,FTSE 250
@@ -1499,6 +1548,7 @@ OMC,Omnicom Group,Communication Services,US,États-Unis,S&P 500
 OMV.VI,Omv,,Europe,Autriche,STOXX Europe 600
 ON,ON Semiconductor,Information Technology,US,États-Unis,S&P 500
 ONT.L,Oxford Nanopore Technologies,Health Care,Europe,Royaume-Uni,FTSE 250
+OPM.PA,OPmobility,,Europe,France,Moyennes valeurs (PEA)
 OR.PA,L'Oréal,Consumer Defensive,Europe,France,CAC 40|EURO STOXX 50|STOXX Europe 600
 ORA.PA,Orange,Communication Services,Europe,France,CAC 40|STOXX Europe 600
 ORCL,Oracle Corporation,Information Technology,US,États-Unis,S&P 500
@@ -1509,6 +1559,7 @@ ORSTED.CO,Ørsted,Utilities,Europe,Danemark,OMX Copenhagen 25|STOXX Europe 600
 OSB.L,OSB Group,Banks,Europe,Royaume-Uni,FTSE 250
 OTIS,Otis Worldwide,Industrials,US,États-Unis,S&P 500
 OUT1V.HE,Outokumpu,Materials,Europe,Finlande,OMX Helsinki 25
+OVH.PA,OVHcloud,,Europe,France,Moyennes valeurs (PEA)
 OXB.L,Oxford Biomedica,Pharmaceuticals and Biotechnology,Europe,Royaume-Uni,FTSE 250
 OXIG.L,Oxford Instruments,Electronic & Electrical Equipment,Europe,Royaume-Uni,FTSE 250
 OXY,Occidental Petroleum,Energy,US,États-Unis,S&P 500
@@ -1528,6 +1579,7 @@ PEG,Public Service Enterprise Group,Utilities,US,États-Unis,S&P 500
 PEO.WA,Bank Pekao Sa,,Europe,Pologne,STOXX Europe 600
 PEP,PepsiCo,Consumer Staples,US,États-Unis,S&P 500
 PETS.L,Pets at Home,Retailers,Europe,Royaume-Uni,FTSE 250
+PEUG.PA,Peugeot Invest,,Europe,France,Moyennes valeurs (PEA)
 PEY.L,Partners Group Private Equity,Investment Trusts,Europe,Royaume-Uni,FTSE 250
 PFD.L,Premier Foods,Food & Drug Retailers,Europe,Royaume-Uni,FTSE 250
 PFE,Pfizer,Health Care,US,États-Unis,S&P 500
@@ -1549,8 +1601,10 @@ PKG,Packaging Corporation of America,Materials,US,États-Unis,S&P 500
 PKN.WA,Orlen,,Europe,Pologne,STOXX Europe 600
 PKO.WA,Powszechna Kasa Oszczednosci Bank,,Europe,Pologne,STOXX Europe 600
 PLD,Prologis,Real Estate,US,États-Unis,S&P 500
+PLNW.PA,Planisware,,Europe,France,Moyennes valeurs (PEA)
 PLTR,Palantir Technologies,Information Technology,US,États-Unis,S&P 500
 PLUS.L,Plus500,Financial Services,Europe,Royaume-Uni,FTSE 250|STOXX Europe 600
+PLX.PA,Pluxee,,Europe,France,Moyennes valeurs (PEA)
 PM,Philip Morris International,Consumer Staples,US,États-Unis,S&P 500
 PNC,PNC Financial Services,Financials,US,États-Unis,S&P 500
 PNDORA.CO,Pandora,Consumer Products and Services,Europe,Danemark,OMX Copenhagen 25|STOXX Europe 600
@@ -1589,11 +1643,11 @@ PYPL,PayPal,Financials,US,États-Unis,S&P 500
 PZU.WA,Pzu Sa,,Europe,Pologne,STOXX Europe 600
 Q,Qnity Electronics,Information Technology,US,États-Unis,S&P 500
 QCOM,Qualcomm,Information Technology,US,États-Unis,S&P 500
+QDT.PA,Quadient,,Europe,France,Moyennes valeurs (PEA)
 QIA.DE,Qiagen,Biotech,Europe,Allemagne,DAX|STOXX Europe 600
 QLT.L,Quilter,Financial Services,Europe,Royaume-Uni,FTSE 250|STOXX Europe 600
 QQ.L,Qinetiq,Aerospace & Defence,Europe,Royaume-Uni,FTSE 250
 QTCOM.HE,Qt Group,Information Technology,Europe,Finlande,OMX Helsinki 25
-R3D.DE,Iveco Group Nv,,Europe,Allemagne,STOXX Europe 600
 R3NK.DE,Renk Group Ag,,Europe,Allemagne,STOXX Europe 600
 RAA.DE,Rational Ag,,Europe,Allemagne,STOXX Europe 600
 RACE.MI,Ferrari,Consumer Discretionary,Europe,Italie,EURO STOXX 50|FTSE MIB|STOXX Europe 600
@@ -1601,6 +1655,7 @@ RAND.AS,Randstad,Industrials,Europe,Pays-Bas,AEX|STOXX Europe 600
 RAT.L,Rathbones,Financial Services,Europe,Royaume-Uni,FTSE 250
 RBI.VI,Raiffeisen Bank International Ag,,Europe,Autriche,STOXX Europe 600
 RBREW.CO,Royal Unibrew,"Food, Beverage and Tobacco",Europe,Danemark,OMX Copenhagen 25|STOXX Europe 600
+RBT.PA,Robertet,,Europe,France,Moyennes valeurs (PEA)
 RCL,Royal Caribbean Group,Consumer Discretionary,US,États-Unis,S&P 500
 RCO.PA,Rémy Cointreau,consumer staples,Europe,France,CAC Next 20
 RCP.L,RIT Capital Partners,Investment Trusts,Europe,Royaume-Uni,FTSE 250
@@ -1609,12 +1664,12 @@ REC.MI,Recordati,Health Care,Europe,Italie,FTSE MIB|STOXX Europe 600
 RED.MC,Redeia Corporación,Energy,Europe,Espagne,IBEX 35|STOXX Europe 600
 REG,Regency Centers,Real Estate,US,États-Unis,S&P 500
 REGN,Regeneron Pharmaceuticals,Health Care,US,États-Unis,S&P 500
-REL.L,RELX,Media,Europe,Royaume-Uni,FTSE 100|STOXX Europe 600
-REN.AS,RELX,Consumer Discretionary,Europe,Pays-Bas,AEX
+REL.L,RELX,Media,Europe,Royaume-Uni,FTSE 100|STOXX Europe 600|AEX
 RENE.LS,Redes Energéticas Nacionais,Utilities,Europe,Portugal,PSI
 REP.MC,Repsol,Oil and Gas,Europe,Espagne,IBEX 35|STOXX Europe 600
 REY.MI,Reply,,Europe,Italie,STOXX Europe 600
 RF,Regions Financial Corporation,Financials,US,États-Unis,S&P 500
+RF.PA,Eurazeo,,Europe,France,Moyennes valeurs (PEA)
 RHIM.L,RHI Magnesita,Support Services,Europe,Royaume-Uni,FTSE 250
 RHM.DE,Rheinmetall,Aerospace & Defence,Europe,Allemagne,DAX|EURO STOXX 50|STOXX Europe 600
 RI.PA,Pernod Ricard,Consumer Defensive,Europe,France,CAC 40|STOXX Europe 600
@@ -1650,8 +1705,7 @@ RUI.PA,Rubis,,Europe,France,STOXX Europe 600
 RVTY,Revvity,Health Care,US,États-Unis,S&P 500
 RWE.DE,RWE,Utilities,Europe,Allemagne,DAX|STOXX Europe 600
 RXL.PA,Rexel,industrials,Europe,France,CAC Next 20|STOXX Europe 600
-RY4C.IR,Ryanair Holdings,,Europe,Irlande,ISEQ 20
-RYA.IR,Ryanair Holdings Plc,,Europe,Irlande,STOXX Europe 600
+RYA.IR,Ryanair Holdings Plc,,Europe,Irlande,STOXX Europe 600|ISEQ 20
 SAAB-B.ST,Saab B,Industrials,Europe,Suède,OMX Stockholm 30|STOXX Europe 600
 SAB.MC,Banco Sabadell,Financial Services,Europe,Espagne,IBEX 35|STOXX Europe 600
 SAF.PA,Safran,Industrials,Europe,France,CAC 40|EURO STOXX 50|STOXX Europe 600
@@ -1665,7 +1719,9 @@ SAN.MC,Banco Santander,Financials,Europe,Espagne,EURO STOXX 50|IBEX 35|STOXX Eur
 SAN.PA,Sanofi,Healthcare,Europe,France,CAC 40|EURO STOXX 50|STOXX Europe 600
 SAND.ST,Sandvik,Industrials,Europe,Suède,OMX Stockholm 30|STOXX Europe 600
 SAP.DE,SAP,Technology,Europe,Allemagne,DAX|EURO STOXX 50|STOXX Europe 600
+SAVE.PA,Savencia,,Europe,France,Moyennes valeurs (PEA)
 SAVE.ST,Nordnet,,Europe,Suède,STOXX Europe 600
+SAX.DE,Ströer,,Europe,Allemagne,Moyennes valeurs (PEA)
 SB1NO.OL,Sparebank  Sr-Norge,,Europe,Norvège,STOXX Europe 600
 SBAC,SBA Communications,Real Estate,US,États-Unis,S&P 500
 SBMO.AS,Sbm Offshore,,Europe,Pays-Bas,STOXX Europe 600
@@ -1673,6 +1729,7 @@ SBNOR.OL,Sparebanken Norge,,Europe,Norvège,STOXX Europe 600
 SBRY.L,Sainsbury's,Food & drug retailing,Europe,Royaume-Uni,FTSE 100|STOXX Europe 600
 SBUX,Starbucks,Consumer Discretionary,US,États-Unis,S&P 500
 SCA-B.ST,SCA B,Materials,Europe,Suède,OMX Stockholm 30
+SCHP.PA,Séché Environnement,,Europe,France,Moyennes valeurs (PEA)
 SCHP.SW,Schindler Holding Par Ag,,Europe,Suisse,STOXX Europe 600
 SCHW,Charles Schwab Corporation,Financials,US,États-Unis,S&P 500
 SCMN.SW,Swisscom AG,Communication services,Europe,Suisse,SMI|STOXX Europe 600
@@ -1690,6 +1747,8 @@ SECU-B.ST,Securitas Class B,,Europe,Suède,STOXX Europe 600
 SEIT.L,SDCL Efficiency Income Trust,Energy,Europe,Royaume-Uni,FTSE 250
 SEM.LS,Semapa,Basic Resources,Europe,Portugal,PSI
 SEQI.L,Sequoia Economic Infrastructure Income Fund,Financial Services,Europe,Royaume-Uni,FTSE 250
+SES.MI,Sesa,,Europe,Italie,Moyennes valeurs (PEA)
+SESG.PA,SES,,Europe,France,Moyennes valeurs (PEA)
 SFSN.SW,Sfs Group Ag,,Europe,Suisse,STOXX Europe 600
 SFZN.SW,Siegfried Holding Ag,,Europe,Suisse,STOXX Europe 600
 SGE.L,Sage Group,Software & computer services,Europe,Royaume-Uni,FTSE 100|STOXX Europe 600
@@ -1699,14 +1758,16 @@ SGSN.SW,Sgs Sa,,Europe,Suisse,STOXX Europe 600
 SHAW.L,Shawbrook Bank,Banking,Europe,Royaume-Uni,FTSE 250
 SHB-A.ST,Handelsbanken A,Financials,Europe,Suède,OMX Stockholm 30|STOXX Europe 600
 SHC.L,Shaftesbury Capital,Real Estate Investment Trusts,Europe,Royaume-Uni,FTSE 250|STOXX Europe 600
-SHEL.L,Shell plc,Oil & gas producers,Europe,Royaume-Uni,FTSE 100
-SHELL.AS,Shell plc,Energy,Europe,Pays-Bas,AEX|STOXX Europe 600
+SHEL.L,Shell plc,Oil & gas producers,Europe,Royaume-Uni,FTSE 100|AEX|STOXX Europe 600
 SHL.DE,Siemens Healthineers,Medical Equipment,Europe,Allemagne,DAX|STOXX Europe 600
 SHW,Sherwin-Williams,Materials,US,États-Unis,S&P 500
 SIE.DE,Siemens,Industrials,Europe,Allemagne,DAX|EURO STOXX 50|STOXX Europe 600
 SIGN.SW,Sig Group N Ag,,Europe,Suisse,STOXX Europe 600
+SII.PA,SII,,Europe,France,Moyennes valeurs (PEA)
 SIKA.SW,Sika AG,Materials,Europe,Suisse,SMI|STOXX Europe 600
+SIX2.DE,Sixt,,Europe,Allemagne,Moyennes valeurs (PEA)
 SJM,J.M. Smucker Company (The),Consumer Staples,US,États-Unis,S&P 500
+SK.PA,SEB,,Europe,France,Moyennes valeurs (PEA)
 SKA-B.ST,Skanska B,Industrials,Europe,Suède,OMX Stockholm 30|STOXX Europe 600
 SKF-B.ST,SKF B,Industrials,Europe,Suède,OMX Stockholm 30|STOXX Europe 600
 SLB,Schlumberger,Energy,US,États-Unis,S&P 500
@@ -1726,8 +1787,8 @@ SOBI.ST,Swedish Orphan Biovitrum,,Europe,Suède,STOXX Europe 600
 SOF.BR,Sofina,Financials,Europe,Belgique,BEL 20|STOXX Europe 600
 SOI.L,Schroder Oriental Income Fund,Financial Services,Europe,Royaume-Uni,FTSE 250
 SOI.PA,Soitec,technology,Europe,France,CAC Next 20|STOXX Europe 600
-SOLB.BR,Solvay,Basic Materials,Europe,Belgique,BEL 20
-SOLB.PA,Solvay,chemicals,Europe,France,CAC Next 20
+SOL.MI,SOL,,Europe,Italie,Moyennes valeurs (PEA)
+SOLB.BR,Solvay,Basic Materials,Europe,Belgique,BEL 20|CAC Next 20
 SOLV,Solventum,Health Care,US,États-Unis,S&P 500
 SON.LS,Sonae,"Personal Care, Drug & Grocery Stores",Europe,Portugal,PSI
 SONC.LS,Sonae Capital,Financial Services,Europe,Portugal,PSI
@@ -1755,13 +1816,13 @@ STAN.L,Standard Chartered,Banks,Europe,Royaume-Uni,FTSE 100|STOXX Europe 600
 STB.OL,Storebrand,life insurance,Europe,Norvège,OBX|STOXX Europe 600
 STE,Steris,Health Care,US,États-Unis,S&P 500
 STERV.HE,Stora Enso R,Materials,Europe,Finlande,OMX Helsinki 25|STOXX Europe 600
+STF.PA,STEF,,Europe,France,Moyennes valeurs (PEA)
 STJ.L,St. James's Place,Financial services,Europe,Royaume-Uni,FTSE 100|STOXX Europe 600
-STLAM.MI,Stellantis,Automobiles and Parts,Europe,Italie,FTSE MIB
-STLAP.PA,Stellantis,Consumer Cyclical,Europe,France,CAC 40|STOXX Europe 600
+STLAP.PA,Stellantis,Consumer Cyclical,Europe,France,CAC 40|STOXX Europe 600|FTSE MIB
 STLD,Steel Dynamics,Materials,US,États-Unis,S&P 500
-STMMI.MI,STMicroelectronics,Technology,Europe,Italie,FTSE MIB
+STM.DE,Stabilus,,Europe,Allemagne,Moyennes valeurs (PEA)
 STMN.SW,Straumann Holding Ag,,Europe,Suisse,STOXX Europe 600
-STMPA.PA,STMicroelectronics,Technology,Europe,France,CAC 40|STOXX Europe 600
+STMPA.PA,STMicroelectronics,Technology,Europe,France,CAC 40|STOXX Europe 600|FTSE MIB
 STT,State Street Corporation,Financials,US,États-Unis,S&P 500
 STX,Seagate Technology,Information Technology,US,États-Unis,S&P 500
 STZ,Constellation Brands,Consumer Staples,US,États-Unis,S&P 500
@@ -1778,6 +1839,7 @@ SWEC-B.ST,Sweco Class B,,Europe,Suède,STOXX Europe 600
 SWED-A.ST,Swedbank A,Financials,Europe,Suède,OMX Stockholm 30|STOXX Europe 600
 SWK,Stanley Black & Decker,Industrials,US,États-Unis,S&P 500
 SWKS,Skyworks Solutions,Information Technology,US,États-Unis,S&P 500
+SWP.PA,Sword Group,,Europe,France,Moyennes valeurs (PEA)
 SY1.DE,Symrise,Chemicals,Europe,Allemagne,DAX|STOXX Europe 600
 SYENS.BR,Syensqo,Basic Materials,Europe,Belgique,BEL 20|STOXX Europe 600
 SYF,Synchrony Financial,Financials,US,États-Unis,S&P 500
@@ -1800,14 +1862,17 @@ TEL2-B.ST,Tele2 B,Communication Services,Europe,Suède,OMX Stockholm 30|STOXX Eu
 TELIA.ST,Telia Company,Communication Services,Europe,Suède,OMX Stockholm 30|STOXX Europe 600
 TEM.L,Templeton Emerging Markets Investment Trust,Investment Trusts,Europe,Royaume-Uni,FTSE 250
 TEMN.SW,Temenos Ag,,Europe,Suisse,STOXX Europe 600
-TEN.MI,Tenaris,Energy,Europe,Italie,FTSE MIB
+TEN.MI,Tenaris,Energy,Europe,Italie,FTSE MIB|STOXX Europe 600
 TEP.L,Telecom Plus,Telecomms,Europe,Royaume-Uni,FTSE 250
 TEP.PA,Teleperformance,Communication Services,Europe,France,CAC 40|STOXX Europe 600
 TER,Teradyne,Information Technology,US,États-Unis,S&P 500
 TFC,Truist Financial,Financials,US,États-Unis,S&P 500
+TFI.PA,TF1,,Europe,France,Moyennes valeurs (PEA)
 TFIF.L,Twentyfour Income Fund,Investment Trusts,Europe,Royaume-Uni,FTSE 250
 TGS.OL,TGS ASA,oil equipment and services,Europe,Norvège,OBX|STOXX Europe 600
 TGT,Target Corporation,Consumer Staples,US,États-Unis,S&P 500
+TGYM.MI,Technogym,,Europe,Italie,Moyennes valeurs (PEA)
+THEP.PA,Thermador Groupe,,Europe,France,Moyennes valeurs (PEA)
 THG.L,THG,Personal Products,Europe,Royaume-Uni,FTSE 250
 THRL.L,Target Healthcare REIT,Real Estate Investment Trusts,Europe,Royaume-Uni,FTSE 250
 TIETO.HE,TietoEVRY,Information Technology,Europe,Finlande,OMX Helsinki 25
@@ -1815,6 +1880,7 @@ TIT.MI,Telecom Italia,Telecommunications,Europe,Italie,FTSE MIB|STOXX Europe 600
 TJX,TJX Companies,Consumer Discretionary,US,États-Unis,S&P 500
 TKA.DE,Thyssenkrupp Ag,,Europe,Allemagne,STOXX Europe 600
 TKO,TKO Group Holdings,Communication Services,US,États-Unis,S&P 500
+TKO.PA,Tikehau Capital,,Europe,France,Moyennes valeurs (PEA)
 TLX.DE,Talanx Ag,,Europe,Allemagne,STOXX Europe 600
 TMO,Thermo Fisher Scientific,Health Care,US,États-Unis,S&P 500
 TMPL.L,Temple Bar Investment Trust,Collective Investments,Europe,Royaume-Uni,FTSE 250
@@ -1827,6 +1893,7 @@ TPR,"Tapestry, Inc.",Consumer Discretionary,US,États-Unis,S&P 500
 TPRO.MI,Technoprobe Spa,,Europe,Italie,STOXX Europe 600
 TREL-B.ST,Trelleborg Class B,,Europe,Suède,STOXX Europe 600
 TRGP,Targa Resources,Energy,US,États-Unis,S&P 500
+TRI.PA,Trigano,,Europe,France,Moyennes valeurs (PEA)
 TRIG.L,The Renewables Infrastructure Group,Investment Trusts,Europe,Royaume-Uni,FTSE 250
 TRMB,Trimble Inc.,Information Technology,US,États-Unis,S&P 500
 TRN.L,Trainline,Industrial Transportation,Europe,Royaume-Uni,FTSE 250
@@ -1846,7 +1913,7 @@ TTWO,Take-Two Interactive,Communication Services,US,États-Unis,S&P 500
 TUB.BR,Financiere De Tubize Sa,,Europe,Belgique,STOXX Europe 600
 TUI1.DE,Tui N Ag,,Europe,Allemagne,STOXX Europe 600
 TW.L,Taylor Wimpey,Household goods & home construction,Europe,Royaume-Uni,FTSE 250
-TW10.DE,Tenaris Sa,,Europe,Allemagne,STOXX Europe 600
+TWEKA.AS,TKH Group,,Europe,Pays-Bas,Moyennes valeurs (PEA)
 TXN,Texas Instruments,Information Technology,US,États-Unis,S&P 500
 TXT,Textron,Industrials,US,États-Unis,S&P 500
 TYL,Tyler Technologies,Information Technology,US,États-Unis,S&P 500
@@ -1863,10 +1930,9 @@ UHR.SW,The Swatch Group Ag,,Europe,Suisse,STOXX Europe 600
 UHS,Universal Health Services,Health Care,US,États-Unis,S&P 500
 UKW.L,Greencoat UK Wind,"Gas, Water & Multiutilities",Europe,Royaume-Uni,FTSE 250
 ULTA,Ulta Beauty,Consumer Discretionary,US,États-Unis,S&P 500
-ULVR.L,Unilever,Personal goods,Europe,Royaume-Uni,FTSE 100|STOXX Europe 600
+ULVR.L,Unilever,Personal goods,Europe,Royaume-Uni,FTSE 100|STOXX Europe 600|AEX
 UMG.AS,Universal Music Group,Consumer Discretionary,Europe,Pays-Bas,AEX|STOXX Europe 600
 UMI.BR,Umicore,Basic Materials,Europe,Belgique,BEL 20|STOXX Europe 600
-UNA.AS,Unilever,Consumer Staples,Europe,Pays-Bas,AEX
 UNH,UnitedHealth Group,Health Care,US,États-Unis,S&P 500
 UNI.MC,Unicaja,Financial Services,Europe,Espagne,IBEX 35|STOXX Europe 600
 UNI.MI,Unipol,Insurance,Europe,Italie,FTSE MIB|STOXX Europe 600
@@ -1882,20 +1948,30 @@ UTG.L,Unite Group,Real estate investment trusts,Europe,Royaume-Uni,FTSE 250|STOX
 UU.L,United Utilities,Multiline utilities,Europe,Royaume-Uni,FTSE 100
 V,Visa Inc.,Financials,US,États-Unis,S&P 500
 VACN.SW,Vat Group Ag,,Europe,Suisse,STOXX Europe 600
+VAIAS.HE,Vaisala,,Europe,Finlande,Moyennes valeurs (PEA)
 VALMT.HE,Valmet,Industrials,Europe,Finlande,OMX Helsinki 25|STOXX Europe 600
 VAR.OL,Vår Energi ASA,offshore drilling and other services,Europe,Norvège,OBX|STOXX Europe 600
 VATN.SW,Valiant Holding Ag,,Europe,Suisse,STOXX Europe 600
 VCT.L,Victrex,Chemicals,Europe,Royaume-Uni,FTSE 250
+VCT.PA,Vicat,,Europe,France,Moyennes valeurs (PEA)
 VEEV,Veeva Systems,Health Care,US,États-Unis,S&P 500
 VEIL.L,Vietnam Enterprise Investments,General Financial,Europe,Royaume-Uni,FTSE 250
 VEND.OL,Vend Marketplaces,,Europe,Norvège,STOXX Europe 600
 VER.VI,Verbund Ag,,Europe,Autriche,STOXX Europe 600
+VETO.PA,Vétoquinol,,Europe,France,Moyennes valeurs (PEA)
 VICI,Vici Properties,Real Estate,US,États-Unis,S&P 500
+VID.MC,Vidrala,,Europe,Espagne,Moyennes valeurs (PEA)
 VIE.PA,Veolia,Industrials,Europe,France,CAC 40|STOXX Europe 600
+VIRI.PA,Viridien,,Europe,France,Moyennes valeurs (PEA)
+VIRP.PA,Virbac,,Europe,France,Moyennes valeurs (PEA)
+VIS.MC,Viscofan,,Europe,Espagne,Moyennes valeurs (PEA)
 VIV.PA,Vivendi,consumer discretionary,Europe,France,CAC Next 20
 VK.PA,Vallourec Sa,,Europe,France,STOXX Europe 600
+VLA.PA,Valneva,,Europe,France,Moyennes valeurs (PEA)
+VLK.AS,Van Lanschot Kempen,,Europe,Pays-Bas,Moyennes valeurs (PEA)
 VLO,Valero Energy,Energy,US,États-Unis,S&P 500
 VLTO,Veralto,Industrials,US,États-Unis,S&P 500
+VLTSA.PA,Voltalia,,Europe,France,Moyennes valeurs (PEA)
 VLX.L,Volex,Industrial Goods and Services,Europe,Royaume-Uni,FTSE 250
 VMC,Vulcan Materials Company,Materials,US,États-Unis,S&P 500
 VMRK,Vivmark Residential,Real Estate,US,États-Unis,S&P 500
@@ -1907,6 +1983,7 @@ VOLV-B.ST,Volvo B,Industrials,Europe,Suède,OMX Stockholm 30|STOXX Europe 600
 VOW.DE,Volkswagen Group,Consumer Discretionary,Europe,Allemagne,EURO STOXX 50
 VOW3.DE,Volkswagen Group,Automotive,Europe,Allemagne,DAX|STOXX Europe 600
 VPK.AS,Koninklijke Vopak,,Europe,Pays-Bas,STOXX Europe 600
+VRLA.PA,Verallia,,Europe,France,Moyennes valeurs (PEA)
 VRSK,Verisk Analytics,Industrials,US,États-Unis,S&P 500
 VRSN,Verisign,Information Technology,US,États-Unis,S&P 500
 VRT,Vertiv,Industrials,US,États-Unis,S&P 500
@@ -1917,13 +1994,16 @@ VSVS.L,Vesuvius,General Industrials,Europe,Royaume-Uni,FTSE 250
 VTR,Ventas,Real Estate,US,États-Unis,S&P 500
 VTRS,Viatris,Health Care,US,États-Unis,S&P 500
 VTY.L,Vistry Group,Home Construction,Europe,Royaume-Uni,FTSE 250
+VU.PA,VusionGroup,,Europe,France,Moyennes valeurs (PEA)
 VWS.CO,Vestas Wind Systems,Energy,Europe,Danemark,OMX Copenhagen 25|STOXX Europe 600
 VZ,Verizon,Communication Services,US,États-Unis,S&P 500
 VZN.SW,Vz Holding Ag,,Europe,Suisse,STOXX Europe 600
 WAB,Wabtec,Industrials,US,États-Unis,S&P 500
 WAT,Waters Corporation,Health Care,US,États-Unis,S&P 500
+WAVE.PA,Wavestone,,Europe,France,Moyennes valeurs (PEA)
 WAWI.OL,Wallenius Wilhelmsen,marine transportation,Europe,Norvège,OBX
 WBD,Warner Bros. Discovery,Communication Services,US,États-Unis,S&P 500
+WCH.DE,Wacker Chemie,,Europe,Allemagne,Moyennes valeurs (PEA)
 WDAY,"Workday, Inc.",Information Technology,US,États-Unis,S&P 500
 WDC,Western Digital,Information Technology,US,États-Unis,S&P 500
 WDP.BR,WDP [nl],Real Estate,Europe,Belgique,BEL 20|STOXX Europe 600
@@ -1936,6 +2016,7 @@ WIX.L,Wickes,Retailers,Europe,Royaume-Uni,FTSE 250
 WIZZ.L,Wizz Air,Travel & Leisure,Europe,Royaume-Uni,FTSE 250
 WKL.AS,Wolters Kluwer,Industrials,Europe,Pays-Bas,EURO STOXX 50|AEX|STOXX Europe 600
 WKP.L,Workspace Group,Real Estate Investment Trusts,Europe,Royaume-Uni,FTSE 250
+WLN.PA,Worldline,,Europe,France,Moyennes valeurs (PEA)
 WM,Waste Management,Industrials,US,États-Unis,S&P 500
 WMB,Williams Companies,Energy,US,États-Unis,S&P 500
 WMT,Walmart,Consumer Staples,US,États-Unis,S&P 500
@@ -1967,4 +2048,3 @@ ZEG.L,Zegona Communications Plc,,Europe,Royaume-Uni,STOXX Europe 600
 ZIG.L,Zigup,Support Services,Europe,Royaume-Uni,FTSE 250
 ZTS,Zoetis,Health Care,US,États-Unis,S&P 500
 ZURN.SW,Zurich Insurance Group AG,Financials,Europe,Suisse,SMI|STOXX Europe 600
-nan.SW,,,Europe,Suisse,SMI

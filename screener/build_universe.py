@@ -247,6 +247,83 @@ def _with_price(tickers: list[str]) -> set[str]:
     return ok
 
 
+# --- Retouches à la main (décembre 2026, passe PEA demandée par Enzo), appliquées après chaque reconstruction ---
+
+# Moyennes valeurs absentes des indices ci-dessus, éligibles au PEA : le SBF 120 et au-delà pour la France (avant :
+# 76 actions françaises, en gros CAC 40 + Next 20), et des valeurs européennes de qualité hors STOXX 600.
+EXTRA_LABEL = "Moyennes valeurs (PEA)"
+EXTRA = {
+    "France": [
+        ("LSS.PA", "Lectra"), ("VIRP.PA", "Virbac"), ("THEP.PA", "Thermador Groupe"), ("RBT.PA", "Robertet"),
+        ("ITP.PA", "Interparfums"), ("VU.PA", "VusionGroup"), ("TRI.PA", "Trigano"), ("WAVE.PA", "Wavestone"),
+        ("ATE.PA", "Alten"), ("SK.PA", "SEB"), ("IPS.PA", "Ipsos"), ("PLNW.PA", "Planisware"),
+        ("EXA.PA", "Exail Technologies"), ("AUB.PA", "Aubay"), ("EQS.PA", "Equasens"), ("FII.PA", "Lisi"),
+        ("MRN.PA", "Mersen"), ("QDT.PA", "Quadient"), ("MTU.PA", "Manitou"), ("JCQ.PA", "Jacquet Metals"),
+        ("VCT.PA", "Vicat"), ("COFA.PA", "Coface"), ("VRLA.PA", "Verallia"), ("ERA.PA", "Eramet"),
+        ("VIRI.PA", "Viridien"), ("DBG.PA", "Derichebourg"), ("OVH.PA", "OVHcloud"), ("VLTSA.PA", "Voltalia"),
+        ("IDL.PA", "ID Logistics"), ("PLX.PA", "Pluxee"), ("SESG.PA", "SES"), ("TFI.PA", "TF1"),
+        ("ELIOR.PA", "Elior"), ("NXI.PA", "Nexity"), ("FNAC.PA", "Fnac Darty"), ("NK.PA", "Imerys"),
+        ("RF.PA", "Eurazeo"), ("MF.PA", "Wendel"), ("BB.PA", "Société BIC"), ("CDI.PA", "Christian Dior"),
+        ("CLARI.PA", "Clariane"), ("ANTIN.PA", "Antin Infrastructure Partners"), ("TKO.PA", "Tikehau Capital"),
+        ("WLN.PA", "Worldline"), ("VLA.PA", "Valneva"), ("SCHP.PA", "Séché Environnement"), ("OPM.PA", "OPmobility"),
+        ("DEC.PA", "JCDecaux"), ("MMT.PA", "M6 Métropole Télévision"), ("MMB.PA", "Lagardère"),
+        ("VETO.PA", "Vétoquinol"), ("BOI.PA", "Boiron"), ("GBT.PA", "Guerbet"), ("NRO.PA", "Neurones"),
+        ("SII.PA", "SII"), ("ASY.PA", "Assystem"), ("LPE.PA", "Laurent-Perrier"), ("BON.PA", "Bonduelle"),
+        ("SAVE.PA", "Savencia"), ("LOUP.PA", "LDC"), ("STF.PA", "STEF"), ("KOF.PA", "Kaufman & Broad"),
+        ("BEN.PA", "Bénéteau"), ("PEUG.PA", "Peugeot Invest"), ("EXENS.PA", "Exosens"), ("SWP.PA", "Sword Group"),
+    ],
+    "Allemagne": [
+        ("AFX.DE", "Carl Zeiss Meditec"), ("AOF.DE", "Atoss Software"), ("SIX2.DE", "Sixt"),
+        ("MUM.DE", "Mensch und Maschine"), ("NXU.DE", "Nexus"), ("ELG.DE", "Elmos Semiconductor"),
+        ("KRN.DE", "Krones"), ("JEN.DE", "Jenoptik"), ("GXI.DE", "Gerresheimer"), ("WCH.DE", "Wacker Chemie"),
+        ("STM.DE", "Stabilus"), ("SAX.DE", "Ströer"),
+    ],
+    "Italie": [
+        ("BRE.MI", "Brembo"), ("SES.MI", "Sesa"), ("CRL.MI", "Carel Industries"), ("TGYM.MI", "Technogym"),
+        ("ELN.MI", "El.En."), ("DAN.MI", "Danieli"), ("SOL.MI", "SOL"),
+    ],
+    "Belgique": [("KIN.BR", "Kinepolis"), ("BAR.BR", "Barco"), ("EVS.BR", "EVS Broadcast Equipment")],
+    "Pays-Bas": [("CRBN.AS", "Corbion"), ("TWEKA.AS", "TKH Group"), ("FUR.AS", "Fugro"), ("VLK.AS", "Van Lanschot Kempen")],
+    "Espagne": [("VID.MC", "Vidrala"), ("CIE.MC", "CIE Automotive"), ("FAE.MC", "Faes Farma"), ("VIS.MC", "Viscofan"),
+                ("EBRO.MC", "Ebro Foods")],
+    "Finlande": [("VAIAS.HE", "Vaisala"), ("HARVIA.HE", "Harvia")],
+    "Suède": [("CAMX.ST", "Camurus")],
+    "Norvège": [("KIT.OL", "Kitron")],
+}
+
+# Même action cotée sur deux places (ou cotation secondaire en Allemagne trouvée par OpenFIGI) : elle sortait deux
+# fois dans le Marché. On garde la cotation principale, en euros quand elle existe ; les indices sont réunis.
+DUPLICATES = {
+    "1AE.DE": "ARGX.BR", "8ZQ.DE": "FER.MC", "R3D.DE": "IVG.MI", "TW10.DE": "TEN.MI", "MTS.MC": "MT.AS",
+    "STLAM.MI": "STLAP.PA", "STMMI.MI": "STMPA.PA", "SOLB.PA": "SOLB.BR", "NDA-SE.ST": "NDA-FI.HE",
+    "NDA.CO": "NDA-FI.HE", "RY4C.IR": "RYA.IR", "IAG.L": "IAG.MC", "ABB.ST": "ABBN.SW", "AZN.ST": "AZN.L",
+    "REN.AS": "REL.L", "UNA.AS": "ULVR.L", "SHELL.AS": "SHEL.L", "HMSO.IR": "HMSO.L", "DSFIR.SW": "DSFIR.AS",
+}
+# Lignes mortes : Golden Ocean absorbée par CMB.Tech (2025), ligne vide lue sur Wikipedia
+REMOVED = {"GOGL.OL", "nan.SW"}
+# Noms périmés sur Wikipedia (le nom affiché vient ensuite de Yahoo, mais sert à la recherche avant la 1re analyse)
+RENAMED = {"EO.PA": "Forvia"}
+
+
+def curate(universe: dict[str, dict]) -> dict[str, dict]:
+    for gone, kept in DUPLICATES.items():
+        entry = universe.pop(gone, None)
+        if entry and kept in universe:
+            universe[kept]["indices"] += [i for i in entry["indices"] if i not in universe[kept]["indices"]]
+    for ticker in REMOVED:
+        universe.pop(ticker, None)
+    for ticker, name in RENAMED.items():
+        if ticker in universe:
+            universe[ticker]["name"] = name
+    for country, rows in EXTRA.items():
+        for ticker, name in rows:
+            entry = universe.setdefault(ticker, {"ticker": ticker, "name": name, "sector": None, "region": "Europe",
+                                                 "country": country, "indices": []})
+            if EXTRA_LABEL not in entry["indices"]:
+                entry["indices"].append(EXTRA_LABEL)
+    return universe
+
+
 def build() -> list[dict]:
     universe: dict[str, dict] = {}
 
@@ -295,13 +372,22 @@ def build() -> list[dict]:
     except Exception as e:
         print(f"!! STOXX Europe 600 ignoré : {e}")
 
-    return sorted(universe.values(), key=lambda e: e["ticker"])
+    return sorted(curate(universe).values(), key=lambda e: e["ticker"])
+
+
+def curate_existing() -> list[dict]:
+    """Applique les retouches au fichier actuel sans rien télécharger (python screener/build_universe.py --curate)."""
+    with OUTPUT.open(encoding="utf-8") as f:
+        universe = {r["ticker"]: {**r, "indices": r["indices"].split("|") if r["indices"] else []}
+                    for r in csv.DictReader(f)}
+    return sorted(curate(universe).values(), key=lambda e: e["ticker"])
 
 
 def main():
-    universe = build()
+    import sys
+    universe = curate_existing() if "--curate" in sys.argv else build()
     with OUTPUT.open("w", newline="", encoding="utf-8") as f:
-        writer = csv.DictWriter(f, fieldnames=["ticker", "name", "sector", "region", "country", "indices"])
+        writer = csv.DictWriter(f, fieldnames=["ticker", "name", "sector", "region", "country", "indices"], lineterminator="\n")
         writer.writeheader()
         for entry in universe:
             writer.writerow({**entry, "indices": "|".join(entry["indices"])})
