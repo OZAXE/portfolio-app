@@ -1,5 +1,7 @@
 # Notifications à heure fixe (cron-job.org)
 
+> Décembre 2026 : non utilisé (choix d'Enzo). Les notifications partent des horaires planifiés de GitHub, avec retard.
+
 ## Pourquoi
 
 Les notifications (brief, récap du samedi, alertes) partent du workflow `notifications.yml`. Planifié par GitHub à
