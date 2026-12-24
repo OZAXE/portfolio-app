@@ -73,7 +73,9 @@ def compute_alerts(positions: set[str], watchlist: set[str], screener: dict, inv
                                "message": f"{name} recule de {abs(move) * 100:.1f} % sur la dernière séance"})
 
         score, prev_score = s.get("quality_score"), s.get("prev_quality_score")
-        if score is not None and prev_score is not None and prev_score - score >= SCORE_DROP:
+        # Formule de la note changée dans la nuit (score_version) : l'écart ne dit rien de l'entreprise
+        same_formula = s.get("score_version") == s.get("prev_score_version")
+        if same_formula and score is not None and prev_score is not None and prev_score - score >= SCORE_DROP:
             events.append({**base, "type": "score",
                            "message": f"Score qualité de {name} en baisse : {prev_score:.1f} → {score:.1f} / 20"})
 

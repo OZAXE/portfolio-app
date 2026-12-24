@@ -50,7 +50,7 @@ def is_balance_sheet_business(industry: str | None) -> bool:
 
 @dataclass(frozen=True)
 class ScoreProfile:
-    """Paliers (5 / 3,5 / 2 points) de chaque pilier. None = pilier non pertinent pour la famille."""
+    """Paliers (5 / 3,5 / 2 points) de chaque critère. None = critère non pertinent pour la famille."""
     label: str
     roe: tuple[float, float, float] | None = (0.20, 0.12, 0.05)  # au-dessus = mieux
     operating_margin: tuple[float, float, float] | None = (0.20, 0.10, 0.03)  # au-dessus = mieux
@@ -59,6 +59,9 @@ class ScoreProfile:
     price_to_book: tuple[float, float, float] | None = None  # en dessous = mieux
     # PER « normal » de la famille sur longue période : sert au prix juste (bénéfice par action x ce PER)
     fair_pe: float = 17
+    # Note de qualité (quality.py) : rentabilité du capital investi, et dette nette en années d'EBITDA
+    roic: tuple[float, float, float] | None = (0.15, 0.10, 0.06)  # au-dessus = mieux
+    net_debt: tuple[float, float, float] | None = (1.0, 2.0, 3.5)  # en dessous = mieux
 
 
 DEFAULT_PROFILE = ScoreProfile("général")
@@ -72,13 +75,16 @@ PROFILES = {
     "Matériaux": ScoreProfile("matériaux", operating_margin=(0.18, 0.10, 0.04), pe=(12, 18, 28), fair_pe=14),
     "Énergie": ScoreProfile("énergie", operating_margin=(0.18, 0.10, 0.04), debt_to_equity=(40, 80, 150), pe=(10, 15, 25), fair_pe=12),
     "Services publics": ScoreProfile("services publics", roe=(0.12, 0.09, 0.05), operating_margin=(0.20, 0.12, 0.06),
-                                     debt_to_equity=(100, 175, 275), pe=(14, 20, 28), fair_pe=16),
+                                     debt_to_equity=(100, 175, 275), pe=(14, 20, 28), fair_pe=16,
+                                     roic=(0.08, 0.055, 0.035), net_debt=(3.0, 4.5, 6.0)),
     "Immobilier": ScoreProfile("immobilier", roe=(0.10, 0.07, 0.03), operating_margin=(0.40, 0.25, 0.10),
-                               debt_to_equity=(80, 150, 250), pe=(15, 25, 40), fair_pe=18),
+                               debt_to_equity=(80, 150, 250), pe=(15, 25, 40), fair_pe=18,
+                               roic=(0.07, 0.045, 0.025), net_debt=(5.0, 7.0, 10.0)),
     "Finance": ScoreProfile("finance", pe=(14, 22, 35), fair_pe=15),
 }
 
-# Banques, assurances, gestionnaires : notées sur ROE, PER et cours / valeur comptable
+# Banques, assurances, gestionnaires : qualité sur le ROE (dernier et médian) et la croissance, prix sur PER et cours /
+# valeur comptable
 BALANCE_SHEET_PROFILE = ScoreProfile(
     "banque / assurance", roe=(0.14, 0.10, 0.06), operating_margin=None, debt_to_equity=None,
     pe=(9, 13, 20), price_to_book=(1.0, 1.6, 2.5), fair_pe=11,

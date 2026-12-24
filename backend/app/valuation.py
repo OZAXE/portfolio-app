@@ -2,7 +2,7 @@
 Logique de valorisation, inspirée de ce que font Baggr / Mungr :
 - un DCF simplifié pour estimer une valeur intrinsèque
 - une marge de sécurité (écart entre valeur intrinsèque et prix actuel)
-- un score de qualité composite sur 20
+- une note de qualité et une note de prix sur 20 (quality.py)
 - un prix juste qui croise plusieurs méthodes (DCF, PER du secteur, cours /
   valeur comptable justifié pour les banques), avec un verdict sous-évaluée /
   correcte / surévaluée
@@ -14,6 +14,7 @@ d'actualisation) et voir l'impact direct sur le résultat.
 
 from dataclasses import dataclass
 from .data import STATEMENTS_SOURCE, CompanyFinancials
+from .funds import is_fund
 from .sectors import DEFAULT_PROFILE, ScoreProfile, is_balance_sheet_business, score_profile
 
 
@@ -23,8 +24,16 @@ class ValuationResult:
     intrinsic_value_per_share: float | None
     current_price: float | None
     margin_of_safety_pct: float | None  # positif = sous-évaluée, négatif = surévaluée
-    quality_score: float | None  # sur 20
+    quality_score: float | None  # sur 20, sans le prix (quality.py)
     notes: list[str]
+    quality_points: list[dict] | None = None  # détail critère par critère, affiché dans la fiche
+    quality_missing: list[str] | None = None
+    quality_years: list[list] | None = None  # [année, marge, ROIC, ROE]
+    price_score: float | None = None  # sur 20 : haute = bon marché
+    price_points: list[dict] | None = None
+    pe: float | None = None  # PER de Yahoo, sinon cours / bénéfice du dernier exercice archivé
+    pe_from_year: int | None = None  # exercice de ce bénéfice archivé
+    is_fund: bool = False
     # False quand l'écart avec le prix est tel que le DCF simple ne capte manifestement pas l'entreprise
     dcf_reliable: bool = False
     growth_rate_used: float | None = None
@@ -54,6 +63,8 @@ class ValuationResult:
     # libre par action, recalculé chaque nuit avec le cours du jour
     fcf_per_share: float | None = None
     fcf_yield: float | None = None
+    fcf_unusual: str | None = None  # "bas" / "haut" : dernier cash-flow libre très différent de la moyenne sur 3 ans
+    fcf_per_share_avg: float | None = None
     net_debt_ebitda: float | None = None
     roic: float | None = None  # dernier exercice
     roic_median: float | None = None  # médiane des 5 derniers exercices au plus
@@ -102,6 +113,8 @@ DIVERGENCE_MAX = 2.0
 # Au-delà de ce rapport entre PER passé et PER prévisionnel, les deux ne décrivent pas le même bénéfice
 # (erreur de devise Yahoo, pence au lieu de livres à Londres) : seul le PER passé, publié, est gardé
 MAX_EPS_GAP = 3.0
+# Bornes d'un PER calculé sur le bénéfice archivé (au-delà : bénéfice quasi nul ou nombre d'actions faux)
+MIN_ARCHIVE_PE, MAX_ARCHIVE_PE = 1.0, 300.0
 # Bornes du cours / valeur comptable justifié : un ROE exceptionnel ne justifie pas 10 fois les fonds propres
 MIN_JUSTIFIED_PB = 0.3
 MAX_JUSTIFIED_PB = 3.0
@@ -192,54 +205,39 @@ def equity_value_per_share(
     return equity_value / shares_outstanding
 
 
-def _tier_points(value: float, tiers: tuple[float, float, float], higher_is_better: bool) -> float:
-    """5 / 3,5 / 2 / 0 points selon le palier atteint."""
-    for points, threshold in zip((5, 3.5, 2), tiers):
-        if (value > threshold) if higher_is_better else (value < threshold):
-            return points
-    return 0
+def _missing_text(missing: list[str]) -> str:
+    names = {"roic": "rentabilité du capital", "roe": "ROE", "roe_median": "ROE sur plusieurs années",
+             "margin": "marge opérationnelle", "growth": "croissance", "net_debt": "dette nette"}
+    return ", ".join(names[k] for k in missing)
 
 
-def compute_quality_score(cf: CompanyFinancials) -> tuple[float | None, list[str]]:
-    """
-    Score composite sur 20 : rentabilité (ROE), marges, endettement, valorisation
-    (PER, et cours / valeur comptable pour les banques). Chaque pilier vaut 5 points,
-    avec des paliers propres au secteur (voir sectors.py). Ramené sur 20 même si
-    certains piliers sont indisponibles.
-    """
-    if cf.quote_type == "ETF":
-        return None, ["Score qualité non pertinent pour un ETF, pas de fondamentaux d'entreprise"]
+def _add_scores(result: "ValuationResult", cf: CompanyFinancials, pe_history: dict | None, years: list[dict] | None) -> None:
+    """Notes de qualité et de prix (quality.py), à calculer après les ratios (_add_metrics)."""
+    from .quality import median_roe, price_score, quality_score, yearly_quality
 
-    profile = score_profile(cf.sector, cf.industry)
-    notes = []
-    points = 0.0
-    pillars_scored = 0
-
-    pillars = [
-        (cf.return_on_equity, profile.roe, True, "ROE faible : rentabilité des capitaux propres à surveiller"),
-        (cf.operating_margin, profile.operating_margin, True, "Marge opérationnelle faible pour le secteur"),
-        (cf.debt_to_equity, profile.debt_to_equity, False, "Endettement élevé pour le secteur"),
-        (cf.trailing_pe if cf.trailing_pe and cf.trailing_pe > 0 else None, profile.pe, False,
-         "Valorisation élevée sur le PER pour le secteur (à mettre en regard de la croissance attendue)"),
-        (cf.price_to_book if cf.price_to_book and cf.price_to_book > 0 else None, profile.price_to_book, False,
-         "Cours élevé par rapport à la valeur comptable"),
-    ]
-    for value, tiers, higher_is_better, weak_note in pillars:
-        if value is None or tiers is None:
-            continue
-        pillars_scored += 1
-        earned = _tier_points(value, tiers, higher_is_better)
-        points += earned
-        if earned == 0:
-            notes.append(weak_note)
-
-    if pillars_scored == 0:
-        return None, ["Données insuffisantes pour calculer un score"]
-
+    profile, bank = score_profile(cf.sector, cf.industry), is_balance_sheet_business(cf.industry)
+    score, criteria, missing = quality_score({
+        "roe": cf.return_on_equity, "roe_median": median_roe(years), "roic": result.roic, "roic_median": result.roic_median,
+        "operating_margin": cf.operating_margin, "revenue_cagr": result.revenue_cagr, "eps_cagr": result.eps_cagr,
+        "net_debt_ebitda": result.net_debt_ebitda, "debt_to_equity": cf.debt_to_equity}, profile, bank)
+    result.quality_score, result.quality_points, result.quality_missing = score, criteria, missing
+    result.quality_years = yearly_quality(years, cf.industry)
+    result.pe = cf.trailing_pe
+    # Yahoo ne donne le PER d'aucune action coréenne : bénéfice du dernier exercice archivé. Pas pour une entreprise
+    # passée en perte depuis (ROE négatif), dont le PER manque pour une bonne raison
+    if not result.pe and cf.current_price and (cf.return_on_equity or 0) >= 0 and (pe_history or {}).get("eps"):
+        pe = cf.current_price / pe_history["eps"]
+        if MIN_ARCHIVE_PE <= pe <= MAX_ARCHIVE_PE:
+            result.pe, result.pe_from_year = round(pe, 2), pe_history.get("eps_year")
+    result.price_score, result.price_points = price_score({
+        "pe": result.pe, "hist_pe_median": result.hist_pe_median, "fcf_yield": result.fcf_yield, "pb": cf.price_to_book},
+        profile, bank)
+    if score is None:
+        result.notes.insert(0, f"Pas de note de qualité : données insuffisantes ({_missing_text(missing)})")
+    elif missing:
+        result.notes.insert(0, f"Note calculée sans : {_missing_text(missing)} (donnée absente)")
     if profile is not DEFAULT_PROFILE:
-        notes.append(f"Score calibré sur les standards du secteur : {profile.label}")
-    score_on_20 = (points / (pillars_scored * 5)) * 20
-    return round(score_on_20, 1), notes
+        result.notes.append(f"Notes calibrées sur les standards du secteur : {profile.label}")
 
 
 def normalized_eps(price: float | None, trailing_pe: float | None, forward_pe: float | None) -> float | None:
@@ -373,10 +371,17 @@ def evaluate_company(cf: CompanyFinancials, pe_history: dict | None = None,
                      years: list[dict] | None = None) -> ValuationResult:
     """pe_history et years : PER historique et comptes annuels archivés par screener/financials.py (facultatifs,
     absents tant que l'action n'y est pas passée)."""
+    if is_fund(cf.ticker, cf.name, cf.industry, cf.summary):
+        return ValuationResult(
+            ticker=cf.ticker, intrinsic_value_per_share=None, current_price=cf.current_price, margin_of_safety_pct=None,
+            quality_score=None, is_fund=True,
+            notes=["Fonds d'investissement coté : son bénéfice est la variation de valeur de son portefeuille. Ni note ni "
+                   "prix juste, qui se calculent sur les comptes d'une entreprise"])
     result = _evaluate_dcf(cf)
     if cf.quote_type != "ETF":
         _add_fair_value(result, cf, pe_history)
         _add_metrics(result, cf, pe_history, years)
+        _add_scores(result, cf, pe_history, years)
     return result
 
 
@@ -398,15 +403,24 @@ def _add_metrics(result: ValuationResult, cf: CompanyFinancials, pe_history: dic
     # Cash-flow libre dans la devise de cotation seulement (converti par data.py quand un taux existe) ; nombre
     # d'actions = capitalisation / cours, comme le DCF (Alphabet : plusieurs classes d'actions)
     same_currency = not cf.financial_currency or not cf.currency or cf.financial_currency == cf.currency
-    if same_currency and cf.free_cash_flow is not None and cf.market_cap and cf.current_price:
-        per_share = cf.free_cash_flow / (cf.market_cap / cf.current_price)
+    # Cash-flow libre du dernier exercice publié (exploitation - investissements) avant celui de Yahoo sur 12 mois, calculé
+    # autrement et parfois sans rapport avec les comptes : Air Liquide 0,24 Md contre 2,8 Md par an, soit 0,2 % affichés
+    history = [x for x in cf.fcf_history if x is not None]
+    fcf = history[-1] if history else cf.free_cash_flow
+    if same_currency and fcf is not None and cf.market_cap and cf.current_price:
+        shares = cf.market_cap / cf.current_price
+        per_share = fcf / shares
+        average = normalized_fcf(history) if len(history) >= NORMALIZATION_YEARS else None
+        if average and average > 0:
+            result.fcf_per_share_avg = round(average / shares, 4)
+            result.fcf_unusual = "bas" if fcf < 0.5 * average else "haut" if fcf > 2 * average else None
         if fcf_yield(per_share, cf.current_price) is not None:
             result.fcf_per_share = round(per_share, 4)
             result.fcf_yield = round(per_share / cf.current_price, 4)
 
 
 def _evaluate_dcf(cf: CompanyFinancials) -> ValuationResult:
-    quality_score, notes = compute_quality_score(cf)
+    notes = ["Pas de note pour un ETF : il n'a pas de comptes d'entreprise"] if cf.quote_type == "ETF" else []
     if cf.data_source == STATEMENTS_SOURCE and cf.quote_type != "ETF":
         notes.append(
             "Ratios recalculés sur le dernier exercice annuel (données Yahoo en temps réel "
@@ -418,7 +432,7 @@ def _evaluate_dcf(cf: CompanyFinancials) -> ValuationResult:
         intrinsic_value_per_share=None,
         current_price=cf.current_price,
         margin_of_safety_pct=None,
-        quality_score=quality_score,
+        quality_score=None,
         notes=notes,
     )
     if cf.quote_type == "ETF":

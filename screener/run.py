@@ -36,6 +36,7 @@ from app.data import SOURCE_UNAVAILABLE_ERROR, fetch_company_financials  # noqa:
 from app.sectors import normalize_sector  # noqa: E402
 from app.valuation import RELIABLE_RATIO_MAX, RELIABLE_RATIO_MIN, blend_fair_value, evaluate_company  # noqa: E402
 from app.metrics import fcf_yield  # noqa: E402
+from app.quality import SCORE_VERSION  # noqa: E402
 from translate_profiles import keep_translation  # noqa: E402
 from followed import load_followed  # noqa: E402
 from pea import load_isins, mark_pea  # noqa: E402
@@ -50,7 +51,7 @@ HISTORY_EVERY_DAYS = 6  # un relevé par semaine (le run du samedi, après la cl
 
 # Valeurs de la veille gardées sur chaque fiche : les alertes comparent avec elles
 TRACKED_FIELDS = ("price", "intrinsic_value", "margin_of_safety", "dcf_reliable", "quality_score", "dividend_cut",
-                  "fair_value_verdict")
+                  "fair_value_verdict", "score_version")
 
 PRICE_BATCH = 150
 DELAY_BETWEEN_TICKERS = 0.8  # secondes
@@ -142,7 +143,8 @@ def analyze(entry: dict, data_dir: Path | None = None) -> dict:
         "price": cf.current_price,
         "price_scale": 1.0,  # cours Yahoo brut -> unité principale (0.01 pour les pence de Londres)
         "market_cap": cf.market_cap,
-        "pe": cf.trailing_pe,
+        "pe": v.pe if v.pe is not None else cf.trailing_pe,
+        "pe_from_year": v.pe_from_year,
         "forward_pe": cf.forward_pe,
         "pb": cf.price_to_book,
         "ev_ebitda": cf.ev_to_ebitda,
@@ -150,6 +152,13 @@ def analyze(entry: dict, data_dir: Path | None = None) -> dict:
         "operating_margin": cf.operating_margin,
         "debt_to_equity": cf.debt_to_equity,
         "quality_score": v.quality_score,
+        "quality_points": v.quality_points,
+        "quality_missing": v.quality_missing,
+        "quality_years": v.quality_years,
+        "price_score": v.price_score,
+        "price_points": v.price_points,
+        "score_version": SCORE_VERSION,
+        "fund": v.is_fund,
         "intrinsic_value": v.intrinsic_value_per_share,
         "margin_of_safety": v.margin_of_safety_pct,
         "dcf_reliable": v.dcf_reliable,
@@ -189,6 +198,8 @@ def analyze(entry: dict, data_dir: Path | None = None) -> dict:
         "shares_years": v.shares_years,
         "fcf_per_share": v.fcf_per_share,
         "fcf_yield": v.fcf_yield,
+        "fcf_per_share_avg": v.fcf_per_share_avg,
+        "fcf_unusual": v.fcf_unusual,
         "net_debt_ebitda": v.net_debt_ebitda,
         "roic": v.roic,
         "roic_median": v.roic_median,
@@ -251,6 +262,28 @@ def infer_price_scale(record: dict, raw_price: float | None) -> None:
     if raw_price and record.get("price"):
         ratio = record["price"] / raw_price
         record["price_scale"] = 0.01 if 0.005 < ratio < 0.02 else 1.0
+
+
+STALE_POINTS = 3  # relevés hebdomadaires identiques au cours du jour avant de juger un cours figé
+
+
+def mark_stale(stocks: dict[str, dict], history_path: Path) -> None:
+    """Cours figé depuis au moins 3 relevés hebdomadaires : l'action a été rachetée ou retirée de la cote (Kenvue après
+    Kimberly-Clark, Warner Bros. Discovery après Paramount), Yahoo garde son dernier cours. stale_since = date du plus
+    ancien relevé au même cours ; l'appli la signale et ne la propose plus."""
+    history = json.loads(history_path.read_text(encoding="utf-8")) if history_path.exists() else {"dates": [], "series": {}}
+    for ticker, record in stocks.items():
+        record["stale_since"] = None
+        price = record.get("price")
+        if price is None:
+            continue
+        same = 0
+        for point in reversed(history["series"].get(ticker, [])):
+            if not point or point[0] is None or abs(point[0] - price) > max(1e-4, abs(price) * 1e-6):
+                break
+            same += 1
+        if same >= STALE_POINTS:
+            record["stale_since"] = history["dates"][-same]
 
 
 def add_market_cap_eur(stocks: dict[str, dict]) -> None:
@@ -342,6 +375,7 @@ def main():
         time.sleep(DELAY_BETWEEN_TICKERS)
 
     add_market_cap_eur(stocks)
+    mark_stale(stocks, Path(args.data_dir) / HISTORY_NAME)
     save(out_path, stocks)
     update_history(Path(args.data_dir) / HISTORY_NAME, stocks)
     log.info("terminé : %d fondamentaux mis à jour en %.0f min", done, (time.monotonic() - started) / 60)
@@ -366,6 +400,9 @@ def update_history(path: Path, stocks: dict[str, dict]) -> None:
         return round(x, digits) if isinstance(x, (int, float)) else None
 
     n = len(history["dates"])
+    # Date de la nouvelle note (sans le prix) : le bilan de l'appli ne mélange pas les deux
+    if any(s.get("score_version") == SCORE_VERSION for s in stocks.values()):
+        history.setdefault("score_v2_from", today.isoformat())
     history["dates"].append(today.isoformat())
     for ticker, s in stocks.items():
         if s.get("error") or s.get("price") is None:

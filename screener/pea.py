@@ -61,7 +61,7 @@ SEATS = {
     "BWLPG.OL": "Singapour",     # BW LPG, redomiciliée en 2023
     "MTS.MC": "Luxembourg",      # ArcelorMittal
     "TEN.MI": "Luxembourg",      # Tenaris
-    "APAM.BR": "Luxembourg",     # Aperam
+    "APAM.AS": "Luxembourg",     # Aperam
     "IAG.MC": "Espagne",         # International Airlines Group, S.A. (Madrid)
     "ARGX.BR": "Pays-Bas",       # argenx SE
     "FER.MC": "Pays-Bas",        # Ferrovial SE depuis 2023

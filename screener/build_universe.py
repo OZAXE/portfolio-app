@@ -268,13 +268,13 @@ EXTRA = {
         ("WLN.PA", "Worldline"), ("VLA.PA", "Valneva"), ("SCHP.PA", "Séché Environnement"), ("OPM.PA", "OPmobility"),
         ("DEC.PA", "JCDecaux"), ("MMT.PA", "M6 Métropole Télévision"), ("MMB.PA", "Lagardère"),
         ("VETO.PA", "Vétoquinol"), ("BOI.PA", "Boiron"), ("GBT.PA", "Guerbet"), ("NRO.PA", "Neurones"),
-        ("SII.PA", "SII"), ("ASY.PA", "Assystem"), ("LPE.PA", "Laurent-Perrier"), ("BON.PA", "Bonduelle"),
+        ("ASY.PA", "Assystem"), ("LPE.PA", "Laurent-Perrier"), ("BON.PA", "Bonduelle"),
         ("SAVE.PA", "Savencia"), ("LOUP.PA", "LDC"), ("STF.PA", "STEF"), ("KOF.PA", "Kaufman & Broad"),
         ("BEN.PA", "Bénéteau"), ("PEUG.PA", "Peugeot Invest"), ("EXENS.PA", "Exosens"), ("SWP.PA", "Sword Group"),
     ],
     "Allemagne": [
         ("AFX.DE", "Carl Zeiss Meditec"), ("AOF.DE", "Atoss Software"), ("SIX2.DE", "Sixt"),
-        ("MUM.DE", "Mensch und Maschine"), ("NXU.DE", "Nexus"), ("ELG.DE", "Elmos Semiconductor"),
+        ("MUM.DE", "Mensch und Maschine"), ("ELG.DE", "Elmos Semiconductor"),
         ("KRN.DE", "Krones"), ("JEN.DE", "Jenoptik"), ("GXI.DE", "Gerresheimer"), ("WCH.DE", "Wacker Chemie"),
         ("STM.DE", "Stabilus"), ("SAX.DE", "Ströer"),
     ],
@@ -300,9 +300,13 @@ DUPLICATES = {
     "REN.AS": "REL.L", "UNA.AS": "ULVR.L", "SHELL.AS": "SHEL.L", "HMSO.IR": "HMSO.L", "DSFIR.SW": "DSFIR.AS",
 }
 # Lignes mortes : Golden Ocean absorbée par CMB.Tech (2025), ligne vide lue sur Wikipedia
-REMOVED = {"GOGL.OL", "nan.SW"}
+# Nexus (rachetée par TA), SII (retirée par sa famille fondatrice) et Sonae Capital : plus cotées (décembre 2026)
+REMOVED = {"GOGL.OL", "nan.SW", "NXU.DE", "SII.PA", "SONC.LS"}
+# Code changé : Wikipedia garde l'ancien, Yahoo ne connaît que le nouveau (Kojamo devenue Lumo en mars 2026 ; Aperam
+# suivie à Amsterdam, sa cotation principale)
+MOVED = {"EO.PA": "FRVIA.PA", "KOJAMO.HE": "LUMO.HE", "APAM.BR": "APAM.AS"}
 # Noms périmés sur Wikipedia (le nom affiché vient ensuite de Yahoo, mais sert à la recherche avant la 1re analyse)
-RENAMED = {"EO.PA": "Forvia"}
+RENAMED = {"FRVIA.PA": "Forvia", "LUMO.HE": "Lumo Kodit (ex-Kojamo)"}
 
 
 def curate(universe: dict[str, dict]) -> dict[str, dict]:
@@ -310,6 +314,11 @@ def curate(universe: dict[str, dict]) -> dict[str, dict]:
         entry = universe.pop(gone, None)
         if entry and kept in universe:
             universe[kept]["indices"] += [i for i in entry["indices"] if i not in universe[kept]["indices"]]
+    for old, new in MOVED.items():
+        entry = universe.pop(old, None)
+        if entry:
+            kept = universe.setdefault(new, {**entry, "ticker": new, "indices": []})
+            kept["indices"] += [i for i in entry["indices"] if i not in kept["indices"]]
     for ticker in REMOVED:
         universe.pop(ticker, None)
     for ticker, name in RENAMED.items():

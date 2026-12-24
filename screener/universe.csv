@@ -665,7 +665,7 @@ AOF.DE,Atoss Software,,Europe,Allemagne,Moyennes valeurs (PEA)
 AON,Aon plc,Financials,US,États-Unis,S&P 500
 AOS,A. O. Smith,Industrials,US,États-Unis,S&P 500
 APA,APA Corporation,Energy,US,États-Unis,S&P 500
-APAM.BR,Aperam,Basic Materials,Europe,Belgique,BEL 20
+APAM.AS,Aperam,Basic Materials,Europe,Belgique,BEL 20
 APD,Air Products,Materials,US,États-Unis,S&P 500
 APH,Amphenol,Information Technology,US,États-Unis,S&P 500
 APN.L,Applied Nutrition,Food Producers,Europe,Royaume-Uni,FTSE 250
@@ -1010,7 +1010,6 @@ ENOG.L,Energean,Oil & Gas Producers,Europe,Royaume-Uni,FTSE 250
 ENR.DE,Siemens Energy,Energy technology,Europe,Allemagne,DAX|EURO STOXX 50|STOXX Europe 600
 ENT.L,Entain,Travel & leisure,Europe,Royaume-Uni,FTSE 250|STOXX Europe 600
 ENX.PA,Euronext,stock exchange,Europe,France,CAC Next 20
-EO.PA,Forvia,automotive parts,Europe,France,CAC Next 20
 EOAN.DE,E.ON,Utilities,Europe,Allemagne,DAX|STOXX Europe 600
 EOG,EOG Resources,Energy,US,États-Unis,S&P 500
 EPI-A.ST,Epiroc A,Industrials,Europe,Suède,OMX Stockholm 30|STOXX Europe 600
@@ -1098,6 +1097,7 @@ FRE.DE,Fresenius,Healthcare,Europe,Allemagne,DAX|STOXX Europe 600
 FRES.L,Fresnillo plc,Mining,Europe,Royaume-Uni,FTSE 100|STOXX Europe 600
 FRO.OL,Frontline,marine transportation,Europe,Norvège,OBX|STOXX Europe 600
 FRT,Federal Realty Investment Trust,Real Estate,US,États-Unis,S&P 500
+FRVIA.PA,Forvia,automotive parts,Europe,France,CAC Next 20
 FSG.L,Foresight Group,Investment Banking and Brokerage Services,Europe,Royaume-Uni,FTSE 250
 FSLR,First Solar,Information Technology,US,États-Unis,S&P 500
 FSV.L,Fidelity Special Values,Investment Trusts,Europe,Royaume-Uni,FTSE 250
@@ -1347,7 +1347,6 @@ KNOS.L,Kainos,Software & Computer Services,Europe,Royaume-Uni,FTSE 250
 KO,Coca-Cola Company (The),Consumer Staples,US,États-Unis,S&P 500
 KOF.PA,Kaufman & Broad,,Europe,France,Moyennes valeurs (PEA)
 KOG.OL,Kongsberg Gruppen,diversified industrials,Europe,Norvège,OBX|STOXX Europe 600
-KOJAMO.HE,Kojamo [fi],Real Estate,Europe,Finlande,OMX Helsinki 25
 KPN.AS,KPN,Telecommunications,Europe,Pays-Bas,AEX|STOXX Europe 600
 KR,Kroger,Consumer Staples,US,États-Unis,S&P 500
 KRN.DE,Krones,,Europe,Allemagne,Moyennes valeurs (PEA)
@@ -1394,6 +1393,7 @@ LSEG.L,London Stock Exchange Group,Financial services,Europe,Royaume-Uni,FTSE 10
 LSS.PA,Lectra,,Europe,France,Moyennes valeurs (PEA)
 LTMC.MI,Lottomatica Group,Gambling,Europe,Italie,FTSE MIB|STOXX Europe 600
 LULU,Lululemon Athletica,Consumer Discretionary,US,États-Unis,S&P 500
+LUMO.HE,Lumo Kodit (ex-Kojamo),Real Estate,Europe,Finlande,OMX Helsinki 25
 LUND-B.ST,Lundbergforetagen Class B,,Europe,Suède,STOXX Europe 600
 LUV,Southwest Airlines,Industrials,US,États-Unis,S&P 500
 LVS,Las Vegas Sands,Consumer Discretionary,US,États-Unis,S&P 500
@@ -1537,7 +1537,6 @@ NWSA,News Corp (Class A),Communication Services,US,États-Unis,S&P 500
 NXI.PA,Nexity,,Europe,France,Moyennes valeurs (PEA)
 NXPI,NXP Semiconductors,Information Technology,US,États-Unis,S&P 500
 NXT.L,Next plc,General retailers,Europe,Royaume-Uni,FTSE 100|STOXX Europe 600
-NXU.DE,Nexus,,Europe,Allemagne,Moyennes valeurs (PEA)
 O,Realty Income,Real Estate,US,États-Unis,S&P 500
 OCDO.L,Ocado Group,Food & drug retailers,Europe,Royaume-Uni,FTSE 250
 OCI.L,Oakley Capital Investments,Investment Trusts,Europe,Royaume-Uni,FTSE 250
@@ -1763,7 +1762,6 @@ SHL.DE,Siemens Healthineers,Medical Equipment,Europe,Allemagne,DAX|STOXX Europe 
 SHW,Sherwin-Williams,Materials,US,États-Unis,S&P 500
 SIE.DE,Siemens,Industrials,Europe,Allemagne,DAX|EURO STOXX 50|STOXX Europe 600
 SIGN.SW,Sig Group N Ag,,Europe,Suisse,STOXX Europe 600
-SII.PA,SII,,Europe,France,Moyennes valeurs (PEA)
 SIKA.SW,Sika AG,Materials,Europe,Suisse,SMI|STOXX Europe 600
 SIX2.DE,Sixt,,Europe,Allemagne,Moyennes valeurs (PEA)
 SJM,J.M. Smucker Company (The),Consumer Staples,US,États-Unis,S&P 500
@@ -1791,7 +1789,6 @@ SOL.MI,SOL,,Europe,Italie,Moyennes valeurs (PEA)
 SOLB.BR,Solvay,Basic Materials,Europe,Belgique,BEL 20|CAC Next 20
 SOLV,Solventum,Health Care,US,États-Unis,S&P 500
 SON.LS,Sonae,"Personal Care, Drug & Grocery Stores",Europe,Portugal,PSI
-SONC.LS,Sonae Capital,Financial Services,Europe,Portugal,PSI
 SOON.SW,Sonova Holding Ag,,Europe,Suisse,STOXX Europe 600
 SOP.PA,Sopra Steria Group Sa,,Europe,France,STOXX Europe 600
 SPG,Simon Property Group,Real Estate,US,États-Unis,S&P 500
