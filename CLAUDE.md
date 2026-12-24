@@ -456,7 +456,6 @@ Pour voir le front sans backend : servir `frontend/` (`python -m http.server`) e
   pe_history, years)` ; l'API lit l'archive entière (`_archive`). Front : rubrique **Croissance**, ROIC prioritaire sur
   le ROE pour la couleur de Rentabilité, dette nette / EBITDA prioritaire sur dette / fonds propres pour la Santé
   financière (seuils 1,5 / 3 : `NET_DEBT_LOW/HIGH`), filtres et tris du screener, lignes de la comparaison, lexique.
-  Le score qualité sur 20 n'a pas changé (recalibrer ses paliers serait un autre chantier).
 
 - **Concentration et rééquilibrage (octobre 2026, demande d'Enzo).** Tout dans le front, sans toucher au Sheet.
   Concentration (`concentrationOf`, carte de l'onglet Répartition, `renderConcentration`) : poids par titre, PEA et
@@ -802,6 +801,26 @@ Pour voir le front sans backend : servir `frontend/` (`python -m http.server`) e
   réunis), `REMOVED`, `RENAMED`. Tickers des ajouts non vérifiables depuis le conteneur (Yahoo bloqué) : un ticker faux
   sort en erreur dans screener.json, à corriger après la première nuit.
 
+- **Notes de qualité et de prix séparées (décembre 2026, revue validée par Enzo).** `quality.py`, `SCORE_VERSION = 2`. Avant, la note
+  contenait le PER (Visa 13,5, Société Générale 16) et ignorait les critères sans donnée (82 « très solides » sur 690 notées sur
+  1 ou 2 critères). Qualité (`quality_score`) : ROIC médian (sinon ROE), marge, croissance (moyenne ventes / BPA), dette nette /
+  EBITDA (sinon dette / fonds propres) ; banques : ROE, ROE médian, croissance. Prix (`price_score`, haute = bon marché) : PER face au
+  secteur, PER face à `hist_pe_median`, rendement du cash-flow libre, cours / valeur comptable pour une banque. Points
+  interpolés entre les paliers de `sectors.py` ; minimum 3 critères sur 4 dont la rentabilité du capital (banque 2 sur 3), prix 2.
+  Paliers relevés après simulation sur les 2 049 actions (623 à 15 et plus, 60 à 20/20). Détail dans `quality_points` /
+  `price_points` (rubriques Qualité et Valorisation), 10 ans au plus dans `quality_years` (`regularityBlock`). Prix juste inchangé.
+  Calculées côté Python seulement (pas de double en JS). Changer la formule = augmenter `SCORE_VERSION` (les alertes ne comparent
+  pas deux versions) ; `history.score_v2_from` sépare les deux notes dans le bilan (Plus > Bilan, `scoreTrackHtml`).
+  - Fonds cotés (`funds.py`, `fund`, 93) : ni note ni prix juste. Reconnus au nom, à la présentation ou à une liste à la main.
+  - `stale_since` (`mark_stale`) : même cours sur 3 relevés hebdomadaires = action rachetée ; signalée dans la fiche. Fonds et cours
+    figés restent trouvables mais hors des sections du Marché.
+  - PER coréen (Yahoo n'en donne aucun) : cours / BPA du dernier exercice archivé (`pe_from_year`), affichage et note de prix seulement.
+  - Cash-flow libre : dernier exercice des comptes avant le `freeCashflow` de Yahoo (Air Liquide 0,24 Md contre 2,8 Md) ;
+    `fcf_unusual` quand il s'écarte du simple au double de la moyenne sur 3 ans.
+  - Championnes (`is_champion`) : ROIC médian >= 15 %, ventes et BPA >= 5 %/an, dette nette < 2 ans d'EBITDA. `good_moment` : PER sous 95 %
+    du PER habituel (sortie à 100 %) ; alerte « bon moment » sur positions et watchlist.
+  - Codes changés dans `build_universe.MOVED` (FRVIA.PA, LUMO.HE, APAM.AS), à vérifier après la première nuit.
+
 ## Tester le front (banc Playwright)
 
 Le banc réutilisable est dans le dépôt (`tests/front_bench.py`) : partir de lui pour vérifier un écran à la main
@@ -879,7 +898,7 @@ TestClient par `page.route`. Créer le contexte avec `service_workers="block"`, 
 - (Fait en novembre 2026) Alerte « passe sous-évaluée » d'après le verdict du prix juste (`alerts.py`,
   `prev_fair_value_verdict` dans `TRACKED_FIELDS`) ; une fiche sans prix juste garde l'ancienne règle du DCF.
 - Suite du compte-rendu d'octobre 2026 (points non retenus pour l'instant) : moins-values reportables dans l'impôt
-  du CTO (Enzo n'en a pas encore), intégrer ROIC / cash-flow libre au score qualité, notification ntfy de
+  du CTO (Enzo n'en a pas encore), notification ntfy de
   concentration (aujourd'hui seulement dans « À regarder »), rééquilibrage par enveloppe, momentum
   comme filtre du screener, import des divisions Trade Republic (format du CSV à observer sur un vrai cas).
 - Tracer le prix juste hebdomadaire sur la courbe de cours de la fiche (aujourd'hui seulement le prix juste

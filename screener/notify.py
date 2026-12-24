@@ -52,7 +52,7 @@ SCREENER_START = clock(21, 47)  # heure planifiée du calcul (screener.yml, UTC)
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
 log = logging.getLogger("notify")
 
-EVENT_TAGS = {"sous-évaluée": "moneybag", "baisse": "chart_with_downwards_trend",
+EVENT_TAGS = {"sous-évaluée": "moneybag", "bon moment": "star", "baisse": "chart_with_downwards_trend",
               "score": "warning", "super investisseur": "eyes", "dividende": "scissors", "prix": "bell"}
 
 

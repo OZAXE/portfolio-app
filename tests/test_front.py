@@ -239,9 +239,14 @@ def test_parcours_des_cinq_onglets_sans_erreur(app_page):
     # PEA (screener/pea.py) : filtre, section de l'accueil du Marché et mention sous le nom de la fiche
     assert page.evaluate("filteredStocks({ ...marketFilters, ...NO_FILTERS, query: '', preset: '', pea: true }).length") == 7  # les 7 françaises de l'échantillon
     assert "Solides et éligibles au PEA" in page.inner_text("#market-sections")
+    # Notes séparées (quality.py) : section Championnes, détail des critères et rentabilité année par année dans la fiche
+    assert "Championnes" in page.inner_text("#market-sections")
     page.evaluate("openStockByTicker('AAPL')")
     page.wait_for_selector("#view-stock:not([hidden]) .pea-line")
     assert "Hors PEA · siège aux États-Unis" in page.inner_text(".pea-line")
+    fiche = page.evaluate("document.getElementById('stock-body').textContent")
+    for text in ["Rentabilité du capital", "Note de prix", "ROIC année par année", "Le prix n'y entre pas"]:
+        assert text in fiche, text
     page.go_back()
     page.wait_for_selector("#view-market:not([hidden])")
 
@@ -258,6 +263,8 @@ def test_parcours_des_cinq_onglets_sans_erreur(app_page):
     for name in ["patrimoine", "projection", "goals", "accounts", "appearance", "track"]:
         page.click(f'#settings-home [data-spage="{name}"]')
         page.wait_for_selector(f'.spage[data-page="{name}"]:not([hidden])')
+        if name == "track":
+            page.wait_for_function("!document.getElementById('track-record').textContent.includes('Chargement')")
         if name == "patrimoine":
             savings = page.inner_text("#savings")
             assert "Livret Jeune" in savings and "remplacé par ce solde" in savings and "Patrimoine total" in savings

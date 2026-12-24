@@ -60,7 +60,8 @@ def test_retouches_doublons_lignes_mortes_et_moyennes_valeurs():
     out = build_universe.curate(universe)
     assert "STLAM.MI" not in out and out["STLAP.PA"]["indices"] == ["CAC 40", "FTSE MIB"]
     assert "nan.SW" not in out
-    assert out["EO.PA"]["name"] == "Forvia"
+    # Forvia : l'ancien code (EO.PA) ne répond plus chez Yahoo, l'action continue sous le nouveau
+    assert "EO.PA" not in out and out["FRVIA.PA"]["name"] == "Forvia" and out["FRVIA.PA"]["indices"] == ["CAC Next 20"]
     assert out["LSS.PA"] == {"ticker": "LSS.PA", "name": "Lectra", "sector": None, "region": "Europe",
                              "country": "France", "indices": [build_universe.EXTRA_LABEL]}
 
@@ -69,5 +70,5 @@ def test_univers_sans_doublon_et_toutes_les_moyennes_valeurs_presentes():
     rows = build_universe.curate_existing()
     tickers = [r["ticker"] for r in rows]
     assert len(tickers) == len(set(tickers))
-    assert not set(build_universe.DUPLICATES) & set(tickers)
+    assert not (set(build_universe.DUPLICATES) | set(build_universe.MOVED) | build_universe.REMOVED) & set(tickers)
     assert {t for rows_ in build_universe.EXTRA.values() for t, _ in rows_} <= set(tickers)

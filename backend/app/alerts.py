@@ -66,6 +66,12 @@ def compute_alerts(positions: set[str], watchlist: set[str], screener: dict, inv
                 events.append({**base, "type": "sous-évaluée",
                                "message": f"{name} passe sous sa valeur intrinsèque (marge de sécurité {s['margin_of_safety']:.0f} %)"})
 
+        # Championne (quality.py) payée sous son PER habituel. Absent la veille : première nuit, pas de rafale
+        if s.get("good_moment") and s.get("prev_good_moment") is False and not s.get("stale_since"):
+            events.append({**base, "type": "bon moment",
+                           "message": f"{name}, une championne, passe sous son PER habituel "
+                                      f"({s['pe']:.0f} contre {s['hist_pe_median']:.0f})"})
+
         price, prev_price = s.get("price"), s.get("prev_price")
         if price and prev_price:
             move = price / prev_price - 1

@@ -9,7 +9,6 @@ from app.valuation import (
     VERDICT_UNSURE,
     blend_fair_value,
     compute_dcf,
-    compute_quality_score,
     estimate_discount_rate,
     estimate_growth_rate,
     evaluate_company,
@@ -105,37 +104,6 @@ def test_dcf_ingredients_exposed():
     assert result.base_fcf == pytest.approx(5e9)
     assert result.net_debt == pytest.approx(5e9)
     assert result.shares_used == pytest.approx(1e9)
-
-
-@pytest.mark.parametrize("sector,industry,pe,expected_min", [
-    ("Technology", "Software - Application", 32, 18),  # PER de 32 normal en logiciel
-    ("Industrials", "Specialty Industrial Machinery", 32, 0),
-])
-def test_sector_calibrated_score(sector, industry, pe, expected_min):
-    cf = company(sector=sector, industry=industry, return_on_equity=0.28, operating_margin=0.30,
-                 debt_to_equity=40, trailing_pe=pe)
-    score, _ = compute_quality_score(cf)
-    assert score >= expected_min
-
-
-def test_software_scores_higher_than_industrial_at_same_pe():
-    common = dict(return_on_equity=0.15, operating_margin=0.12, debt_to_equity=60, trailing_pe=32)
-    tech, _ = compute_quality_score(company(sector="Technology", industry="Software", **common))
-    indus, _ = compute_quality_score(company(**common))
-    assert tech > indus
-
-
-def test_bank_scored_on_price_to_book():
-    cf = company(sector="Financial Services", industry="Banks - Regional", return_on_equity=0.11,
-                 operating_margin=0.35, debt_to_equity=300, trailing_pe=8, price_to_book=0.9)
-    score, notes = compute_quality_score(cf)
-    assert score == 18.0
-    assert any("banque" in n for n in notes)
-
-
-def test_infinite_pe_is_ignored():
-    score, _ = compute_quality_score(company(trailing_pe=None, return_on_equity=0.2))
-    assert score is not None
 
 
 def test_eps_averages_trailing_and_forward():

@@ -36,7 +36,7 @@ from app.data import SOURCE_UNAVAILABLE_ERROR, fetch_company_financials  # noqa:
 from app.sectors import normalize_sector  # noqa: E402
 from app.valuation import RELIABLE_RATIO_MAX, RELIABLE_RATIO_MIN, blend_fair_value, evaluate_company  # noqa: E402
 from app.metrics import fcf_yield  # noqa: E402
-from app.quality import SCORE_VERSION  # noqa: E402
+from app.quality import SCORE_VERSION, is_champion, is_good_moment  # noqa: E402
 from translate_profiles import keep_translation  # noqa: E402
 from followed import load_followed  # noqa: E402
 from pea import load_isins, mark_pea  # noqa: E402
@@ -51,7 +51,7 @@ HISTORY_EVERY_DAYS = 6  # un relevé par semaine (le run du samedi, après la cl
 
 # Valeurs de la veille gardées sur chaque fiche : les alertes comparent avec elles
 TRACKED_FIELDS = ("price", "intrinsic_value", "margin_of_safety", "dcf_reliable", "quality_score", "dividend_cut",
-                  "fair_value_verdict", "score_version")
+                  "fair_value_verdict", "score_version", "good_moment")
 
 PRICE_BATCH = 150
 DELAY_BETWEEN_TICKERS = 0.8  # secondes
@@ -288,13 +288,15 @@ def mark_stale(stocks: dict[str, dict], history_path: Path) -> None:
         price = record.get("price")
         if price is None:
             continue
-        same = 0
-        for point in reversed(history["series"].get(ticker, [])):
-            if not point or point[0] is None or abs(point[0] - price) > max(1e-4, abs(price) * 1e-6):
+        same = []
+        for day, point in zip(reversed(history["dates"]), reversed(history["series"].get(ticker, []))):
+            if not point or point[0] is None:
+                continue  # semaine sans analyse : ni preuve ni démenti
+            if abs(point[0] - price) > max(1e-4, abs(price) * 1e-6):
                 break
-            same += 1
-        if same >= STALE_POINTS:
-            record["stale_since"] = history["dates"][-same]
+            same.append(day)
+        if len(same) >= STALE_POINTS:
+            record["stale_since"] = same[-1]
 
 
 def add_market_cap_eur(stocks: dict[str, dict]) -> None:
@@ -388,6 +390,9 @@ def main():
         time.sleep(DELAY_BETWEEN_TICKERS)
 
     add_market_cap_eur(stocks)
+    for record in stocks.values():
+        record["champion"] = is_champion(record)
+        record["good_moment"] = is_good_moment(record, record.get("prev_good_moment"))
     mark_stale(stocks, Path(args.data_dir) / HISTORY_NAME)
     save(out_path, stocks)
     update_history(Path(args.data_dir) / HISTORY_NAME, stocks)

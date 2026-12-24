@@ -20,19 +20,20 @@ from .sectors import ScoreProfile, is_balance_sheet_business
 SCORE_VERSION = 2
 LEVELS = (5.0, 3.5, 2.0)
 MIN_PRICE_CRITERIA = 2
+MIN_PB = 0.1  # Berkshire B à 0,001 chez Yahoo : donnée fausse, pas une affaire
 
-REVENUE_GROWTH = (0.08, 0.04, 0.0)
-EPS_GROWTH = (0.10, 0.05, 0.0)
+REVENUE_GROWTH = (0.12, 0.06, 0.01)
+EPS_GROWTH = (0.15, 0.08, 0.01)
 BANK_MEDIAN_ROE_YEARS = 3
-# PER actuel / PER médian de l'action : 0,85 = 15 % moins chère que d'habitude
-PE_VS_PAST = (0.85, 1.1, 1.4)
-FCF_YIELD = (0.06, 0.04, 0.02)
+# PER actuel / PER médian de l'action : 0,75 = 25 % moins chère que d'habitude
+PE_VS_PAST = (0.75, 1.0, 1.3)
+FCF_YIELD = (0.08, 0.05, 0.025)
 
 
 def points(value: float, tiers: tuple[float, float, float], higher_is_better: bool = True) -> float:
     """5 points au premier palier, 3,5 au deuxième, 2 au troisième, en ligne droite entre deux ; sous le troisième,
-    de 2 à 0 sur la même largeur que l'écart entre les deux derniers. Ex. ROIC à 12 % avec (15, 10, 6) : 3,5 +
-    1,5 x (12 - 10) / (15 - 10) = 4,1."""
+    de 2 à 0 sur la même largeur que l'écart entre les deux derniers. Ex. ROIC à 17,3 % avec (25, 14, 7) : 3,5 +
+    1,5 x (17,3 - 14) / (25 - 14) = 3,95, arrondi à 4."""
     if not higher_is_better:
         value, tiers = -value, tuple(-t for t in tiers)
     top, middle, low = tiers
@@ -100,7 +101,7 @@ def price_score(m: dict, profile: ScoreProfile, bank: bool) -> tuple[float | Non
     criteria = [
         _criterion("pe", pe, profile.pe, False),
         _criterion("pe_past", pe / past if pe and past else None, PE_VS_PAST, False),
-        _criterion("pb", pb if pb and pb > 0 else None, profile.price_to_book, False) if bank
+        _criterion("pb", pb if pb and pb >= MIN_PB else None, profile.price_to_book, False) if bank
         else _criterion("fcf", m.get("fcf_yield"), FCF_YIELD),
     ]
     criteria = [c for c in criteria if c]
@@ -123,3 +124,24 @@ def yearly_quality(years: list[dict] | None, industry: str | None) -> list[list]
     rows = [[y["year"], None if bank else short(y.get("operating_margin")), None if bank else short(roic(y)), short(y.get("roe"))]
             for y in sorted(years or [], key=lambda y: y["year"])]
     return [r for r in rows if any(v is not None for v in r[1:])][-10:]
+
+
+# « Championnes » : ce qui fait la valeur d'une action gardée 10 ans. Seuils volontairement exigeants (moins d'une action sur 10)
+CHAMPION_ROIC, CHAMPION_GROWTH, CHAMPION_NET_DEBT = 0.15, 0.05, 2.0
+GOOD_MOMENT_ENTRY = 0.95  # 5 % sous son PER habituel pour entrer, retour au-dessus pour sortir : pas d'alerte à chaque aller-retour
+
+
+def is_champion(r: dict) -> bool:
+    """Fiche du screener : capital très rentable sur la durée, ventes et bénéfice par action en hausse, peu de dette."""
+    at_least = lambda key, floor: r.get(key) is not None and r[key] >= floor
+    return (not r.get("fund") and r.get("quality_score") is not None and at_least("roic_median", CHAMPION_ROIC)
+            and at_least("revenue_cagr", CHAMPION_GROWTH) and at_least("eps_cagr", CHAMPION_GROWTH)
+            and r.get("net_debt_ebitda") is not None and r["net_debt_ebitda"] < CHAMPION_NET_DEBT)
+
+
+def is_good_moment(r: dict, before: bool | None) -> bool:
+    """Championne payée moins cher que d'habitude : PER sous son PER médian. before : réponse de la veille."""
+    pe, past = r.get("pe"), r.get("hist_pe_median")
+    if not is_champion(r) or not pe or pe <= 0 or not past:
+        return False
+    return pe / past <= (1.0 if before else GOOD_MOMENT_ENTRY)

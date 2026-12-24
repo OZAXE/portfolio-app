@@ -343,6 +343,18 @@
     .gauge .ends { position: absolute; top: 42px; left: 0; right: 0; display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
     .caveat { margin-top: 8px; font-size: 13px; color: var(--muted); display: flex; gap: 6px; }
     .caveat.warn { color: var(--warn); }
+    /* « Pourquoi cette note ? » : un critère par ligne, barre des points sur 5 */
+    .crit { padding: 8px 0; border-top: 1px solid var(--line); }
+    .crit:first-child { border-top: 0; }
+    .crit-top { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; }
+    .crit-top b { white-space: nowrap; }
+    .crit-bar { height: 4px; margin: 6px 0 4px; background: var(--line); border-radius: 2px; overflow: hidden; }
+    .crit-bar i { display: block; height: 100%; }
+    .crit small { font-size: 13px; color: var(--muted); }
+    .years { display: flex; align-items: flex-end; gap: 4px; margin: 8px 0 2px; }
+    .years > div { flex: 1; min-width: 0; text-align: center; font-size: 12px; color: var(--muted); }
+    .years i { display: block; background: var(--accent); opacity: 0.75; border-radius: 1px; margin: 2px auto; max-width: 28px; }
+    .years i.neg { background: var(--negative, var(--accent-neg)); }
     .vfoot { margin-top: 8px; font-size: 13px; color: var(--muted); }
     .vfoot [data-term] { text-decoration: underline dotted; text-underline-offset: 3px; cursor: help; }
     .pillars { display: grid; gap: 8px; margin-top: 12px; }
@@ -1357,7 +1369,7 @@
       <div class="group-title">Aide</div><div class="group">
         <button class="setting" data-spage="help"><span class="ic" style="background:#2563eb"><svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/></svg></span><span style="min-width:0"><span class="t">Guide d'utilisation</span><span class="d">Comment tout marche, étape par étape</span></span><span class="chev" aria-hidden="true">›</span></button>
         <button class="setting" data-spage="lexicon"><span class="ic" style="background:#2563eb"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></svg></span><span style="min-width:0"><span class="t">Lexique des indicateurs</span><span class="d">PER, ROE, prix juste... expliqués simplement</span></span><span class="chev" aria-hidden="true">›</span></button>
-        <button class="setting" data-spage="track"><span class="ic" style="background:#0f766e"><svg viewBox="0 0 24 24"><path d="M4 19V5M4 19h16M7 14l3-3 3 2 5-6"/><circle cx="18" cy="7" r="1.5"/></svg></span><span style="min-width:0"><span class="t">Bilan du prix juste</span><span class="d">Les actions jugées sous-évaluées ont-elles fait mieux ensuite ?</span></span><span class="chev" aria-hidden="true">›</span></button>
+        <button class="setting" data-spage="track"><span class="ic" style="background:#0f766e"><svg viewBox="0 0 24 24"><path d="M4 19V5M4 19h16M7 14l3-3 3 2 5-6"/><circle cx="18" cy="7" r="1.5"/></svg></span><span style="min-width:0"><span class="t">Bilan du prix juste et de la note</span><span class="d">Les actions jugées sous-évaluées ont-elles fait mieux ensuite ?</span></span><span class="chev" aria-hidden="true">›</span></button>
       </div>
       </div>
       <div class="spage" data-page="patrimoine" hidden>
@@ -1535,7 +1547,7 @@
       </div>
       </div>
       <div class="spage" data-page="track" hidden>
-        <div class="stock-top"><button class="back" data-spage-back aria-label="Retour">‹</button><strong class="spage-title">Bilan du prix juste</strong></div>
+        <div class="stock-top"><button class="back" data-spage-back aria-label="Retour">‹</button><strong class="spage-title">Bilan du prix juste et de la note</strong></div>
         <div class="card" id="track-record"><div class="status">Chargement…</div></div>
       </div>
       <div class="spage" data-page="help" hidden>
@@ -1658,6 +1670,7 @@
     };
 
     function fairValueOf(s) {
+      if (s.fund) return null;  // fonds coté : son bénéfice est la variation de son portefeuille (backend/app/funds.py)
       const v = valuationOf(s);
       const plausible = (x) => x > 0 && s.price > 0 && x / s.price >= RELIABLE_MIN && x / s.price <= RELIABLE_MAX;
       const methods = [
@@ -1715,9 +1728,12 @@
       const f = a.financials, v = a.valuation;
       return {
         ticker, name: f.name, currency: f.currency, price: f.current_price, market_cap: f.market_cap, sector: f.sector, industry: f.industry,
-        pe: f.trailing_pe, forward_pe: f.forward_pe, pb: f.price_to_book, ev_ebitda: f.ev_to_ebitda,
+        pe: v.pe ?? f.trailing_pe, forward_pe: f.forward_pe, pb: f.price_to_book, ev_ebitda: f.ev_to_ebitda,
         roe: f.return_on_equity, operating_margin: f.operating_margin, debt_to_equity: f.debt_to_equity,
-        quality_score: v.quality_score, intrinsic_value: v.intrinsic_value_per_share, margin_of_safety: v.margin_of_safety_pct,
+        quality_score: v.quality_score, quality_points: v.quality_points, quality_missing: v.quality_missing, quality_years: v.quality_years,
+        price_score: v.price_score, price_points: v.price_points, fund: v.is_fund, score_version: v.is_fund != null ? 2 : null,
+        pe_from_year: v.pe_from_year, fcf_unusual: v.fcf_unusual, fcf_per_share_avg: v.fcf_per_share_avg,
+        intrinsic_value: v.intrinsic_value_per_share, margin_of_safety: v.margin_of_safety_pct,
         dcf_reliable: v.dcf_reliable, growth_rate: v.growth_rate_used, discount_rate: v.discount_rate_used,
         base_fcf: v.base_fcf, net_debt: v.net_debt, shares: v.shares_used,
         fair_value_pe: v.fair_value_pe, fair_value_pb: v.fair_value_pb, fair_pe_used: v.fair_pe_used, justified_pb_used: v.justified_pb_used,
@@ -3561,6 +3577,8 @@
       if (q == null) return "non notée";
       return q >= 15 ? "très solide" : q >= 12 ? "solide" : q >= 8 ? "moyenne" : "fragile";
     }
+    // Note de prix (quality.py) : haute = bon marché
+    const priceWord = (p) => (p == null ? null : p >= 15 ? "attractif" : p >= 9 ? "raisonnable" : "élevé");
     const SECTOR_HUE = { "Technologie": 212, "Santé": 170, "Finance": 262, "Industrie": 28, "Consommation": 330, "Énergie": 45, "Matériaux": 95,
       "Communication": 190, "Immobilier": 12, "Services publics": 140 };
     // Logos : dépôt public nvstly/icons (tickers américains et cryptos, servi par jsDelivr) pour les actions cotées aux
@@ -3630,8 +3648,8 @@
       const f = fairValueOf(s);
       const lines = marketDetailed()
         ? `<div class="sub">${escapeHtml(s.ticker)} · ${escapeHtml(s.sector || "")}${owned ? " · en portefeuille" : ""}</div>
-           <div class="sub">Qualité ${s.quality_score != null ? num(s.quality_score) + "/20" : "N/A"} · PER ${num(s.pe)}${f?.upside != null ? ` · ${f.upside > 0 ? "+" : ""}${num(f.upside, 0)} %` : ""}${investors?.by_ticker?.[s.ticker] ? ` · ${investors.by_ticker[s.ticker].length} super inv.` : ""}</div>`
-        : `<div class="sub">${escapeHtml(s.ticker)} · ${escapeHtml(s.country || "")} · qualité ${qualityWord(s.quality_score)}${owned ? " · en portefeuille" : ""}</div>`;
+           <div class="sub">Qualité ${s.quality_score != null ? num(s.quality_score) + "/20" : "N/A"}${s.price_score != null ? ` · Prix ${num(s.price_score)}/20` : ""} · PER ${num(s.pe)}${f?.upside != null ? ` · ${f.upside > 0 ? "+" : ""}${num(f.upside, 0)} %` : ""}${investors?.by_ticker?.[s.ticker] ? ` · ${investors.by_ticker[s.ticker].length} super inv.` : ""}</div>`
+        : `<div class="sub">${escapeHtml(s.ticker)} · ${escapeHtml(s.country || "")} · ${s.fund ? "fonds coté" : `qualité ${qualityWord(s.quality_score)}`}${owned ? " · en portefeuille" : ""}</div>`;
       return `<button class="mrow" data-open-stock="${escapeHtml(s.ticker)}">
           ${avatar(s)}
           <div style="min-width:0"><div class="name">${escapeHtml(s.name)}</div>${lines}</div>
@@ -3644,6 +3662,9 @@
       all: { title: "Toutes les actions", hint: "", sort: "score", pick: () => true },
       owned: { title: "Tes actions", hint: "Tes positions présentes dans le screener", sort: "score", pick: (s) => ownedTickers().has(s.ticker) },
       watch: { title: "Ta watchlist", hint: "Les actions que tu surveilles", sort: "score", pick: (s) => watchlist.has(s.ticker) },
+      // champion et good_moment : calculés la nuit (quality.py), absents des fiches d'avant décembre 2026
+      champions: { title: "Championnes", hint: "Capital très rentable, ventes et bénéfices en hausse, peu de dette", sort: "score", pick: (s) => !!s.champion },
+      moment: { title: "Championnes à bon prix", hint: "Payées moins cher que leur PER habituel", sort: "price", pick: (s) => !!s.good_moment },
       cheap: { title: "Solides et sous-évaluées", hint: "Qualité 12/20 ou plus, sans alerte sur l'estimation", sort: "fair",
         pick: (s) => { const f = fairValueOf(s); return f?.verdict === "under" && (s.quality_score ?? 0) >= 12 && !fairCaveats(s, f).some((c) => c.warn); } },
       // Siège dans l'UE ou l'EEE, hors foncières exonérées d'impôt (champ pea du screener, screener/pea.py)
@@ -3653,8 +3674,10 @@
       dividend: { title: "Dividendes réguliers", hint: "10 ans de hausse ou plus, rendement de 2,5 % ou plus", sort: "yield",
         pick: (s) => (s.dividend_streak ?? 0) >= 10 && (s.dividend_yield ?? 0) >= 0.025 && !s.dividend_cut },
     };
+    // Fonds cotés et actions au cours figé (rachetées, plus cotées) : visibles et trouvables, jamais mis en avant
+    const OPEN_PRESETS = ["all", "owned", "watch"];
     const MARKET_SORTS = {
-      score: "Qualité", fair: "Potentiel estimé", margin: "Marge de sécurité (DCF)", yield: "Rendement du dividende", cap: "Taille de l'entreprise", pe: "PER le plus bas",
+      score: "Qualité", price: "Note de prix", fair: "Potentiel estimé", margin: "Marge de sécurité (DCF)", yield: "Rendement du dividende", cap: "Taille de l'entreprise", pe: "PER le plus bas",
       roic: "ROIC", fcf: "Rendement du cash-flow libre", growth: "Croissance du chiffre d'affaires",
     };
     const activeFilterCount = (f = marketFilters) => Object.keys(NO_FILTERS).filter((k) => f[k]).length;
@@ -3697,7 +3720,7 @@
       const ranks = new Map();
       let list = market.stocks.filter((s) =>
         (!q || ranks.set(s, searchRank(s, q)).get(s) != null) &&
-        (!preset || preset.pick(s)) &&
+        (!preset || (preset.pick(s) && (OPEN_PRESETS.includes(f.preset) || (!s.fund && !s.stale_since)))) &&
         (!f.region || s.region === f.region) &&
         (!f.sector || s.sector === f.sector) &&
         (!f.verdict || fairValueOf(s)?.verdict === f.verdict) &&
@@ -3718,6 +3741,7 @@
         margin: (s) => { const v = valuationOf(s); return v.reliable ? v.margin : null; },
         fair: (s) => fairValueOf(s)?.upside ?? null,
         score: (s) => s.quality_score,
+        price: (s) => s.price_score ?? null,
         pe: (s) => (s.pe > 0 ? -s.pe : null),
         cap: (s) => s.market_cap_eur ?? null,
         yield: (s) => (s.dividend_yield > 0 ? s.dividend_yield : null),
@@ -3726,7 +3750,9 @@
         growth: (s) => s.revenue_cagr ?? null,
       }[f.sort];
       // Avec une recherche : les plus pertinentes d'abord, le tri choisi départage les autres
-      return list.sort((a, b) => (q ? ranks.get(a) - ranks.get(b) : 0) || (key(b) ?? -Infinity) - (key(a) ?? -Infinity));
+      return list.sort((a, b) => (q ? ranks.get(a) - ranks.get(b) : 0) || (key(b) ?? -Infinity) - (key(a) ?? -Infinity)
+        // À égalité, la plus grande d'abord : l'ordre du fichier (code boursier) ouvrait la liste sur Hong Kong et Séoul
+        || (b.market_cap_eur ?? 0) - (a.market_cap_eur ?? 0) || 0);
     }
 
     // Titres hors screener trouvables par la recherche : tes positions (ETF, crypto, ADR comme TSMC) et ta watchlist.
@@ -3762,6 +3788,8 @@
       else analyzeLive(ticker);  // un ETF de la watchlist ouvre une fiche réduite (voir analyzeLive)
     }
 
+    // Alphabet A et C, Volkswagen ordinaire et préférence : une seule des deux dans les sections de l'accueil
+    const onePerName = (list) => list.filter((s, i) => list.findIndex((x) => x.name === s.name) === i);
     function renderMarketSections() {
       const section = (key, n = 4) => {
         const p = MARKET_PRESETS[key];
@@ -3770,10 +3798,10 @@
         return `<section class="msection">
             <div class="msection-head"><div><h2>${p.title}</h2><p>${p.hint} · ${list.length} action${list.length > 1 ? "s" : ""}</p></div>
               ${list.length > n ? `<button class="see-all" data-preset="${key}">Tout voir</button>` : ""}</div>
-            <div class="mlist">${list.slice(0, n).map(marketRow).join("")}</div>
+            <div class="mlist">${onePerName(list).slice(0, n).map(marketRow).join("")}</div>
           </section>`;
       };
-      document.getElementById("market-sections").innerHTML = section("owned", 6) + section("watch", 4) + section("cheap") + section("pea") + section("solid") + section("dividend")
+      document.getElementById("market-sections").innerHTML = section("owned", 6) + section("watch", 4) + section("champions") + section("moment") + section("cheap") + section("pea") + section("solid") + section("dividend")
         + `<button class="btn more" data-preset="all" id="market-all" style="margin-top:16px">Voir les ${market.stocks.length} actions</button>
            <p class="help" style="margin-top:10px">Verdicts et scores indicatifs, calculés chaque nuit à partir des données Yahoo : pas un conseil en investissement.</p>`;
     }
@@ -3916,7 +3944,59 @@
           <div class="pbody">${body}</div></details>`;
     }
 
+    // --- « Pourquoi cette note ? » : détail des critères (quality_points et price_points, quality.py) ---
+    const CRITERIA = {
+      roic: ["Rentabilité du capital", "ROIC", pctPlain], roe: ["Rentabilité", "ROE", pctPlain], roe_median: ["Rentabilité sur plusieurs années", "ROE", pctPlain],
+      margin: ["Marge opérationnelle", "Marge opérationnelle", pctPlain], growth: ["Croissance", "Croissance du chiffre d'affaires", null],
+      net_debt: ["Dette nette / EBITDA", "Dette nette / EBITDA", (x) => (x < 0 ? "trésorerie nette" : num(x, 1))],
+      debt_equity: ["Dette / fonds propres", "Dette / fonds propres", (x) => `${num(x, 0)} %`],
+      pe: ["PER face au secteur", "PER", (x) => num(x)], pe_past: ["PER face à son habitude", "PER historique", (x) => `${x >= 1 ? "+" : "−"}${num(Math.abs(x - 1) * 100, 0)} %`],
+      fcf: ["Rendement du cash-flow libre", "Rendement du cash-flow libre", pctPlain], pb: ["Cours / valeur comptable", "Cours / valeur comptable", (x) => num(x)],
+    };
+    function criterionText(c) {
+      if (c.key === "growth") {
+        return [c.revenue != null ? `ventes ${perYear(c.revenue)}` : "", c.eps != null ? `bénéfice par action ${perYear(c.eps)}` : ""].filter(Boolean).join(", ")
+          + (c.points < 5 ? " · le maximum : +12 % et +15 %" : "");
+      }
+      const show = CRITERIA[c.key][2], [top, middle] = c.tiers, lower = top < middle;
+      const target = c.key === "pe_past" ? `${num((1 - top) * 100, 0)} % sous son PER habituel` : c.key === "net_debt" && top <= 0 ? "sans dette nette" : `${lower ? "sous" : "à partir de"} ${show(top)}`;
+      return `${show(c.value)}${c.points < 5 ? ` · le maximum : ${target}` : ""}`;
+    }
+    function criteriaBlock(criteria) {
+      return `<div>${criteria.map((c) => {
+        const [label, term] = CRITERIA[c.key];
+        const color = PILLAR_COLOR[c.points >= 3.5 ? "good" : c.points >= 2 ? "warn" : "bad"];
+        return `<div class="crit"><div class="crit-top"><span data-term="${term}">${label}</span><b>${num(c.points)} / 5</b></div>
+          <div class="crit-bar"><i style="width:${c.points * 20}%;background:${color}"></i></div><small>${criterionText(c)}</small></div>`;
+      }).join("")}</div>`;
+    }
+    // Une phrase sur ce qui tire la note vers le bas
+    function weakest(criteria, good) {
+      const low = [...criteria].sort((a, b) => a.points - b.points)[0];
+      return low.points >= 4 ? `<div class="hypotheses">${good}</div>`
+        : `<div class="hypotheses">Ce qui pèse le plus : <b>${CRITERIA[low.key][0].toLowerCase().replace(/^per/, "PER").replace("ebitda", "EBITDA")}</b> (${num(low.points)} / 5).</div>`;
+    }
+
+    // Rentabilité année par année (quality_years : [année, marge, ROIC, ROE]) : une bonne note sur une seule bonne
+    // année ne vaut pas la même chose que dix bonnes années
+    function regularityBlock(s) {
+      const rows = s.quality_years || [];
+      const col = rows.filter((y) => y[2] != null).length >= 3 ? 2 : rows.filter((y) => y[3] != null).length >= 3 ? 3 : 0;
+      if (!col) return "";
+      const years = rows.filter((y) => y[col] != null), name = col === 2 ? "ROIC" : "ROE";
+      const max = Math.max(...years.map((y) => Math.abs(y[col])), 0.01);
+      const values = years.map((y) => y[col]), mid = median(values), low = Math.min(...values);
+      const steady = mid <= 0 ? "rarement rentable" : low >= 0.7 * mid ? "régulière" : low > 0 ? "variable" : "irrégulière, avec au moins une année de perte";
+      return `<div class="crit"><div class="crit-top"><span>${name} année par année</span><b>${steady}</b></div>
+          <div class="years">${years.map((y) => `<div>${num(y[col] * 100, 0)} %<i class="${y[col] < 0 ? "neg" : ""}" style="height:${Math.max(2, Math.round(Math.abs(y[col]) / max * 44))}px"></i>${String(y[0]).slice(2)}</div>`).join("")}</div>
+          <small>${years.length} exercices, de ${pctPlain(low)} à ${pctPlain(Math.max(...values))}.${years.length < 6 ? " C'est court : aucune crise dedans, donc à prendre avec prudence (le PER historique aussi)." : ""}</small></div>`;
+    }
+
     function fairSummary(s, f, cur) {
+      if (s.fund) {
+        return `<div class="verdict-card"><div class="vtitle"><span class="dot" style="background:var(--muted)"></span>Fonds d'investissement coté</div>
+          <p class="vtext">Son bénéfice est la variation de valeur de son portefeuille, pas celui d'une entreprise : ni note ni prix juste ici. À juger comme un ETF, sur ses frais, sa performance et sa décote.</p></div>`;
+      }
       if (!f) {
         return `<div class="verdict-card"><div class="vtitle"><span class="dot" style="background:var(--muted)"></span>Pas d'estimation fiable</div>
           <p class="vtext">Les méthodes disponibles donnent un prix juste trop éloigné du cours pour être crédible (données Yahoo incomplètes ou entreprise atypique).</p></div>`;
@@ -3961,20 +4041,25 @@
         ? `<div class="hypotheses">Hypothèses DCF${v.custom ? ' <span class="custom-flag">(personnalisées)</span>' : ""} : croissance ${pctPlain(v.g)} décroissante, actualisation ${pctPlain(v.r)}${v.custom ? `, long terme ${pctPlain(settings.terminal ?? DEFAULT_TERMINAL)}` : ""}</div>` : "";
       const valuation = pillar("Valorisation", verdictColor, f ? { under: "Paraît sous-évaluée", fair: "Prix correct", over: "Paraît chère", unsure: "Estimation incertaine" }[f.verdict] : "Pas d'estimation fiable",
         (f ? fRow("Prix juste", `<b>${money(f.value, cur)}</b>`) + fRow("Potentiel", `${f.upside > 0 ? "+" : ""}${num(f.upside)} %`, "", signClass(f.upside)) : fRow("Prix juste", "N/A"))
-        + fRow("PER", num(s.pe), "Combien d'années de bénéfices coûte l'action au prix actuel : plus c'est bas, moins c'est cher.")
+        + (s.price_points?.length ? `<div class="crit-top" style="margin-top:12px"><span data-term="Note de prix">Note de prix</span><b>${s.price_score != null ? `${num(s.price_score)} / 20 · ${priceWord(s.price_score)}` : "pas assez de données"}</b></div>${criteriaBlock(s.price_points)}` : "")
+        + fRow("PER", num(s.pe) + (s.pe_from_year ? ` <span class="muted">(bénéfice ${s.pe_from_year})</span>` : ""), "Combien d'années de bénéfices coûte l'action au prix actuel : plus c'est bas, moins c'est cher.")
         + fRow("PER prévisionnel", num(s.forward_pe), "Même calcul avec les bénéfices attendus l'an prochain.")
         + (s.hist_pe_median != null ? fRow("PER historique", `${num(s.hist_pe_median)} <span class="muted">(médiane ${s.hist_pe_years} ans)</span>`, "Le PER habituel de cette action sur ses dernières années : au-dessus, elle est plus chère que d'habitude.") : "")
         + fRow("Cours / valeur comptable", num(s.pb), "Prix payé pour 1 de fonds propres de l'entreprise.")
         + fRow("VE / EBITDA", num(s.ev_ebitda), "Comme le PER, mais en tenant compte de la dette : autour de 10, prix moyen.")
-        + (fcfYieldOf(s) != null ? fRow("Rendement du cash-flow libre", `<span class="${signClass(fcfYieldOf(s))}">${pctPlain(fcfYieldOf(s))}</span>`, "Cash-flow libre par action rapporté au cours : au-dessus de 5 %, l'action est peu chère au regard de l'argent qu'elle produit.") : "")
+        + (fcfYieldOf(s) != null ? fRow("Rendement du cash-flow libre", `<span class="${signClass(fcfYieldOf(s))}">${pctPlain(fcfYieldOf(s))}</span>`, "Cash-flow libre par action rapporté au cours : au-dessus de 5 %, l'action est peu chère au regard de l'argent qu'elle produit.")
+          + (s.fcf_unusual && s.fcf_per_share_avg && s.price ? `<div class="caveat">ⓘ <span>Dernier exercice ${s.fcf_unusual === "bas" ? "bien plus faible" : "bien plus élevé"} que d'habitude : sur la moyenne de 3 ans, ce rendement serait de ${pctPlain(s.fcf_per_share_avg / s.price)}.</span></div>` : "") : "")
         + consensusRows(s, cur)
         + fRow("Capitalisation", s.market_cap != null ? compact.format(s.market_cap) + " " + cur : "N/A")
         + dcf + hypotheses);
 
       const q = s.quality_score;
       const quality = pillar("Qualité", q == null ? "na" : q >= 12 ? "good" : q >= 8 ? "warn" : "bad",
-        q == null ? "Non notée" : `${qualityWord(q)[0].toUpperCase()}${qualityWord(q).slice(1)} · ${num(q)}/20`,
-        fRow("Score qualité", q != null ? num(q) + " / 20" : "N/A", "Note sur 20 : rentabilité, dette, croissance et prix, comparés aux standards du secteur.")
+        s.fund ? "Fonds : pas de note" : q == null ? "Non notée : données insuffisantes" : `${qualityWord(q)[0].toUpperCase()}${qualityWord(q).slice(1)} · ${num(q)}/20`,
+        fRow("Score qualité", q != null ? num(q) + " / 20" : "N/A", s.score_version === 2
+          ? "Rentabilité du capital, marge, croissance et dette, comparées aux standards du secteur. Le prix n'y entre pas : il a sa propre note, dans Valorisation."
+          : "Ancienne note (rentabilité, marge, dette et PER) : la nouvelle, sans le prix et avec la croissance, arrive au prochain calcul de nuit.")
+        + (s.quality_points?.length ? criteriaBlock(s.quality_points) + (q != null ? weakest(s.quality_points, "Bonne note sur tous les critères.") : "") : "")
         + ((s.notes || []).length ? `<ul>${s.notes.map((n) => `<li>${escapeHtml(n)}</li>`).join("")}</ul>` : ""));
 
       // ROIC quand il est connu (l'endettement ne le gonfle pas), sinon ROE ; mêmes paliers de 15 et 8 %
@@ -3984,7 +4069,8 @@
         (s.roic != null ? fRow("ROIC", `${pctPlain(s.roic)}${s.roic_median != null ? ` <span class="muted">(médiane ${s.roic_years} ans : ${pctPlain(s.roic_median)})</span>` : ""}`,
           "Bénéfice d'exploitation après impôt pour 100 investis par les actionnaires et les prêteurs : au-dessus de 15 %, l'entreprise crée beaucoup de valeur.") : "")
         + fRow("ROE", pctPlain(roe), "Bénéfice gagné pour 100 de fonds propres : au-dessus de 15 %, c'est très bon.")
-        + fRow("Marge opérationnelle", pctPlain(s.operating_margin), "Ce qui reste de 100 de ventes une fois les coûts d'exploitation payés."));
+        + fRow("Marge opérationnelle", pctPlain(s.operating_margin), "Ce qui reste de 100 de ventes une fois les coûts d'exploitation payés.")
+        + regularityBlock(s));
 
       const bank = BALANCE_SHEET.test(`${s.industry || ""}`) || s.sector === "Finance";
       // Dette nette / EBITDA quand il est connu (plus fiable quand les fonds propres sont faibles), sinon dette / fonds propres
@@ -4016,6 +4102,7 @@
       return `
         <div class="analysis fiche">
           ${extraRows}
+          ${s.stale_since ? `<div class="caveat warn">⚠ <span>Cours inchangé depuis le ${dayFmt.format(new Date(s.stale_since + "T12:00:00"))} : l'action a sans doute été rachetée ou retirée de la bourse. Verdict et notes n'ont plus de sens.</span></div>` : ""}
           ${fairSummary(s, f, cur)}
           <div class="pillars">${valuation}${quality}${profitability}${growth}${health}${dividend}</div>
           ${holdersLine(s.ticker)}
@@ -4729,6 +4816,7 @@
       { label: "Prix juste", term: "Prix juste", show: (s) => { const f = fairValueOf(s); return f ? money(f.value, s.currency) : "N/A"; } },
       { label: "Potentiel", value: (s) => fairValueOf(s)?.upside ?? null, show: (s, v) => (v == null ? "N/A" : `${v > 0 ? "+" : ""}${num(v, 0)} %`), better: "high" },
       { label: "Score qualité", term: "Score qualité", value: (s) => s.quality_score, show: (s, v) => (v == null ? "N/A" : `${num(v)}/20`), better: "high" },
+      { label: "Note de prix", term: "Note de prix", value: (s) => s.price_score ?? null, show: (s, v) => (v == null ? "N/A" : `${num(v)}/20`), better: "high" },
       { label: "PER", term: "PER", value: (s) => (s.pe > 0 ? s.pe : null), show: (s, v) => num(v), better: "low" },
       { label: "PER prévisionnel", term: "PER prévisionnel", value: (s) => (s.forward_pe > 0 ? s.forward_pe : null), show: (s, v) => num(v), better: "low" },
       { label: "PER / son historique", term: "PER historique", value: (s) => (s.pe > 0 && s.hist_pe_median ? s.pe / s.hist_pe_median - 1 : null),
@@ -4977,7 +5065,7 @@
     }
 
     // --- Alertes (calculées par l'API sur le screener de la nuit) ---
-    const ALERT_ICONS = { "sous-évaluée": "💰", baisse: "📉", score: "⚠️", "super investisseur": "👀", dividende: "✂️" };
+    const ALERT_ICONS = { "sous-évaluée": "💰", baisse: "📉", score: "⚠️", "bon moment": "⭐", "super investisseur": "👀", dividende: "✂️" };
 
     let serverAlerts = [];  // alertes du screener (/alerts), complétées par celles de concentration (calculées ici)
     function loadAlerts(mode) {
@@ -5236,6 +5324,37 @@
       }
       return [...starts.entries()].sort((a, b) => a[0] - b[0]);
     }
+    // Bilan de la note (décembre 2026) : les mieux notées ont-elles fait mieux ? La note a changé de formule à
+    // history.score_v2_from : un point de départ plus ancien juge l'ancienne note, et on le dit
+    const SCORE_GROUPS = [["Très solides (15 et plus)", 15, 21], ["Solides (12 à 15)", 12, 15], ["Moyennes (8 à 12)", 8, 12], ["Fragiles (moins de 8)", -1, 8]];
+    function scoreTrackFrom(h, i) {
+      const last = h.dates.length - 1, moves = [];
+      for (const series of Object.values(h.series)) {
+        const a = series[i], b = series[last];
+        if (!(a?.[0] > 0) || a[3] == null || !(b?.[0] > 0)) continue;
+        const ret = b[0] / a[0] - 1;
+        if (ret <= 3 && ret >= -0.75) moves.push([a[3], ret]);
+      }
+      const universe = median(moves.map((m) => m[1]));
+      return { universe, n: moves.length, old: !h.score_v2_from || h.dates[i] < h.score_v2_from,
+        rows: SCORE_GROUPS.map(([label, min, max]) => {
+          const g = moves.filter(([q]) => q >= min && q < max).map((m) => m[1]);
+          return { label, n: g.length, med: median(g), beat: g.length ? g.filter((r) => r > universe).length / g.length : null };
+        }) };
+    }
+    function scoreTrackHtml(h, starts) {
+      const days = (a, b) => Math.round((new Date(b) - new Date(a)) / 864e5), end = h.dates[h.dates.length - 1];
+      return `<h2 style="margin:22px 0 4px">Bilan de la note de qualité</h2>
+        <p class="help" style="margin-top:0">Même question pour la note : les entreprises les mieux notées ont-elles fait mieux ensuite ?</p>`
+        + starts.map(([i, label]) => {
+          const t = scoreTrackFrom(h, i);
+          return `<h3 style="margin:14px 0 2px">${label} <span class="muted" style="font-weight:400;font-size:13px">${days(h.dates[i], end)} jours${t.old ? " · ancienne note" : ""}</span></h3>
+            <table class="fees-table perf-table"><tr><th>Note à cette date</th><th>Cours depuis</th><th>Mieux que la médiane</th></tr>
+            ${t.rows.filter((r) => r.n).map((r) => `<tr><td>${r.label} <span class="muted">(${r.n})</span></td><td class="${signClass(r.med)}">${pctFmt.format(r.med)}</td><td>${pctPlain(r.beat)}</td></tr>`).join("")}
+            <tr><td><b>Toutes</b> <span class="muted">(${t.n})</span></td><td class="${signClass(t.universe)}"><b>${t.universe == null ? "—" : pctFmt.format(t.universe)}</b></td><td>50 %</td></tr></table>`;
+        }).join("")
+        + `<p class="help" style="margin:8px 0 0">« Ancienne note » : jusqu'en décembre 2026, elle comprenait le PER et pas la croissance. Le bilan de la nouvelle commence à son premier relevé.</p>`;
+    }
     async function renderTrackRecord() {
       const el = document.getElementById("track-record");
       let h;
@@ -5263,6 +5382,7 @@
       el.innerHTML = `<p class="help" style="margin-top:0">Pour chaque date, on reprend le verdict du prix juste donné ce jour-là à chaque action du screener, et on regarde l'évolution de son cours jusqu'au dernier relevé (${dayFmt.format(new Date(h.dates[h.dates.length - 1] + "T12:00:00"))}). Si le modèle vaut quelque chose, les « sous-évaluées » doivent faire mieux que l'ensemble, et les « chères » moins bien.</p>
         ${longest < 182 ? `<div class="caveat warn">⚠ <span>Seulement ${longest} jours de recul : sur moins de 6 mois à un an, le hasard du marché pèse bien plus que la valorisation. Ne conclus rien avant d'avoir au moins un an.</span></div>` : ""}
         ${blocks}
+        ${scoreTrackHtml(h, starts)}
         <p class="help" style="margin-top:12px">Médianes, dividendes non comptés, chaque action dans sa devise ; mouvements de plus de x4 ou -75 % écartés (division d'actions, donnée erronée). Avant novembre 2026, les verdicts sont déduits du prix juste relevé, sans la catégorie « incertaine ». Le modèle a aussi changé en cours de route (méthodes ajoutées) : c'est le bilan des verdicts tels qu'affichés à l'époque. Pas un conseil en investissement.</p>`;
     }
 
@@ -5294,6 +5414,8 @@
       const notes = [`Relevés hebdomadaires, hypothèses DCF standard${customHypotheses() ? " (pas tes hypothèses personnelles)" : ""}`];
       if (!fairFrom) notes.push("prix juste relevé chaque semaine à partir de la prochaine analyse de nuit de cette action");
       else if (fairFrom !== points[0]) notes.push(`prix juste relevé depuis le ${dateFmt.format(new Date(fairFrom.d))}`);
+      const v2 = historyData.score_v2_from;
+      if (v2 && points.some((x) => x.d < v2)) notes.push(`note recalculée sans le prix depuis le ${dateFmt.format(new Date(v2))}`);
       notes.push(`Score qualité : ${points.map((x) => x.p[3] ?? "—").join(" → ")}`);
       // Puces à la place de la légende Chart.js (qui masquait aussi une courbe au toucher, sans que ça se voie)
       const lines = [
@@ -8427,7 +8549,9 @@
         "ROE": "<p>Return on Equity : bénéfice net ÷ capitaux propres. Ce que l'entreprise gagne avec l'argent de ses actionnaires.</p><p>Repère : au-dessus de 15 % c'est bien, au-dessus de 20 % excellent. Attention, une grosse dette gonfle artificiellement le ROE.</p>",
         "Marge opérationnelle": "<p>Résultat d'exploitation ÷ chiffre d'affaires : ce qui reste de 100 € de ventes une fois payés les coûts de l'activité.</p><p>Une marge élevée et stable signale souvent un avantage durable (marque, brevets). Elle dépend beaucoup du secteur : 25 % est courant dans le logiciel, rare dans la distribution.</p>",
         "Dette / fonds propres": "<p>Dette totale ÷ capitaux propres, en %.</p><p>Repère : sous 50 % l'entreprise est peu endettée, au-dessus de 200 % elle l'est beaucoup (normal pour les services publics ou l'immobilier, plus risqué ailleurs).</p>",
-        "Score qualité": "<p>Note sur 20 calculée par l'appli, sur 5 critères notés chacun sur 5 : ROE, marge opérationnelle, dette / fonds propres, PER, et cours / valeur comptable pour les banques.</p><p>Les seuils dépendent du secteur (une banque n'est pas jugée comme une entreprise tech). Un critère sans donnée est ignoré, la note reste ramenée sur 20. Au-dessus de 14, l'entreprise coche la plupart des cases.</p>",
+        "Score qualité": "<p>Note sur 20 de l'entreprise seule, sans regarder son prix : une excellente entreprise peut être une mauvaise affaire si on la paie trop cher, d'où deux notes séparées.</p><p>Quatre critères sur 5 points : rentabilité du capital (ROIC, médiane sur 5 ans), marge opérationnelle, croissance des ventes et du bénéfice par action, dette nette. Pour une banque ou un assureur : ROE, ROE sur plusieurs années et croissance. Les seuils dépendent du secteur, et les points montent progressivement entre deux seuils.</p><p>Pas de note quand il manque trop de données, ni pour un fonds coté. Le détail est dans la rubrique Qualité de chaque fiche.</p>",
+        "Note de prix": "<p>Note sur 20 de ce que tu paies : plus elle est haute, moins l'action est chère. Elle croise le PER face au secteur, le PER face à l'habitude de cette action, et le rendement du cash-flow libre (cours / valeur comptable pour une banque).</p><p>Attractif à partir de 15, raisonnable de 9 à 15, élevé en dessous. Elle complète le prix juste sans le remplacer. Attention aux cycliques : en haut de cycle, le bénéfice est gonflé et le prix paraît bas.</p>",
+        "Championnes": "<p>Entreprises qui réunissent ce qui compte pour garder une action longtemps : ROIC médian d'au moins 15 %, ventes et bénéfice par action en hausse d'au moins 5 % par an, dette nette sous 2 années d'EBITDA.</p><p>« À bon prix » : son PER est au moins 5 % sous son PER habituel. Si elle est dans ta watchlist ou tes positions, tu es prévenu le matin où elle y passe. Un prix en baisse a parfois une bonne raison : vérifie ce qui a changé.</p>",
       }],
       ["Dividende", {
         "Rendement": "<p>Dividendes versés sur un an ÷ cours. 3 % = 3 € par an pour 100 € investis.</p><p>Un rendement très élevé (plus de 7 %) est souvent un signal d'alerte : le cours a chuté, et le dividende risque d'être réduit.</p>",
