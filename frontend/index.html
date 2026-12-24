@@ -4502,9 +4502,10 @@
       if (withMa50) datasets.push({ label: "Moyenne 50 jours", data: idx.map((i) => ma50[i]), borderColor: cssVar("--warn"), borderWidth: 1.2, pointRadius: 0, tension: 0.1 });
       if (withMa) datasets.push({ label: "Moyenne 200 jours", data: idx.map((i) => ma[i]), borderColor: cssVar("--muted"), borderWidth: 1.2, pointRadius: 0, tension: 0.1 });
       if (fairOnChart) datasets.push({ label: "Prix juste actuel", data: idx.map(() => f.value), borderColor: cssVar("--series-pea"), borderDash: [5, 4], borderWidth: 1.2, pointRadius: 0 });
+      // Devant la courbe (order) et cerclés d'encre : un achat vert sur une courbe verte ne se voyait pas
       if (withMine) for (const [kind, style] of Object.entries(TRADE_MARKS)) {
         const data = idx.map((i, k) => (mine[k]?.some((t) => t.type === kind) ? closes[i] : null));
-        if (data.some((v) => v != null)) datasets.push({ label: kind, trades: mine, data, showLine: false, pointHoverRadius: 8, borderColor: cssVar("--bg"), borderWidth: 1, ...style, backgroundColor: cssVar(style.color) });
+        if (data.some((v) => v != null)) datasets.push({ label: kind, trades: mine, data, showLine: false, order: -1, pointHoverRadius: 8, borderColor: cssVar("--text"), borderWidth: 1.5, ...style, backgroundColor: cssVar(style.color) });
       }
 
       if (priceChart) priceChart.destroy();
