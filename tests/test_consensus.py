@@ -1,8 +1,8 @@
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 
 import pytest
 
-from app.data import CompanyFinancials, _fill_consensus, _normalize_minor_currency
+from app.data import CompanyFinancials, _fill_consensus, _normalize_minor_currency, earnings_day
 
 
 def london(price_pence):
@@ -30,7 +30,16 @@ def test_objectif_aberrant_ou_trop_peu_d_analystes_ignore():
 
 
 def test_date_des_resultats():
-    stamp = datetime(2026, 10, 23, 16, 0, tzinfo=timezone.utc).timestamp()
+    day = datetime.now(timezone.utc) + timedelta(days=20)
+    stamp = day.timestamp()
     cf = CompanyFinancials(ticker="AI.PA", currency="EUR", current_price=170)
     _fill_consensus(cf, {"earningsTimestampStart": stamp})
-    assert cf.earnings_date == "2026-10-23"
+    assert cf.earnings_date == day.date().isoformat()
+
+
+def test_date_des_resultats_perimee_ignoree():
+    today = date(2026, 12, 24)
+    assert earnings_day([date(2025, 8, 11)], today) is None  # Hitejinro, date de 2025 encore donnée fin 2026
+    assert earnings_day([date(2025, 8, 11), date(2027, 2, 12), date(2027, 2, 16)], today) == "2027-02-12"  # la plus proche
+    assert earnings_day([date(2026, 10, 30)], today) == "2026-10-30"  # publiés il y a 55 jours : gardée
+    assert earnings_day([], today) is None

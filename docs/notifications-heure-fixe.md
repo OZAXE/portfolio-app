@@ -1,6 +1,7 @@
 # Notifications à heure fixe (cron-job.org)
 
-> Décembre 2026 : non utilisé (choix d'Enzo). Les notifications partent des horaires planifiés de GitHub, avec retard.
+> Décembre 2026 : non utilisé (choix d'Enzo), et plus nécessaire. Le calcul de la nuit lance lui-même le passage du matin,
+> celui du soir part en avance, et chacun attend son heure (`screener/attente.py`). La suite est gardée pour mémoire.
 
 ## Pourquoi
 
