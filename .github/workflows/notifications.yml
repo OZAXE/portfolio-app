@@ -1,24 +1,23 @@
 # Envoi des notifications, à part du calcul (screener.yml, le soir) pour qu'elles arrivent à des heures
 # normales. Léger : l'API (réglages de chaque utilisateur, briefs, récap) et les données déjà publiées sur
 # la branche screener-data.
-#   - matin : nouveau brief, récap de la semaine le samedi, alertes de la nuit (attend jusqu'à 3 h les données
-#     de la nuit si le calcul tourne encore, puis échoue : mail de GitHub ; calcul pas encore lancé par GitHub :
-#     simple avertissement, rien à attendre) ;
-#   - soir : nouveau brief déposé dans la journée (le samedi), annoncé le soir même.
+#   - matin (8 h 07 à Paris) : nouveau brief, alertes de la nuit, récap de la semaine le samedi ;
+#   - soir (18 h 07) : nouveau brief déposé dans la journée (le samedi), annoncé le soir même.
 #
-# Déclenchement (novembre 2026) : GitHub lançait les deux passages planifiés avec 6 à 9 h de retard (le
-# « matin » vers 17 h, le « soir » vers minuit à Paris). Le vrai déclencheur est maintenant cron-job.org, à
-# heure fixe de Paris (été compris), par l'API workflow_dispatch : voir docs/notifications-heure-fixe.md.
-# Les horaires planifiés ci-dessous restent en secours : ils ne font rien si le même passage a déjà été
-# déclenché par cron-job.org dans les 14 dernières heures (étape « Déjà envoyé ? »).
+# Déclenchement (décembre 2026) : GitHub lance ses horaires planifiés avec 3 à 10 h de retard. On part donc en avance et
+# on attend l'heure (screener/attente.py) : le matin est lancé par screener.yml dès que le calcul est fini, le soir est
+# planifié à 11 h 37 UTC. L'horaire planifié du matin reste en secours, si le calcul a échoué.
+# Un seul envoi par passage et par jour : un envoi complet laisse une marque (artefact « envoye-matin-2026-12-25 ») que les
+# lancements suivants cherchent. Un matin sans données de la nuit ne laisse pas de marque : le calcul, une fois fini, relance
+# le passage et les alertes partent quand même.
 
 name: Notifications
-run-name: Notifications (${{ github.event_name == 'workflow_dispatch' && inputs.passage || (github.event.schedule == '7 17 * * *' && 'soir' || 'matin') }}, ${{ github.event_name == 'schedule' && 'secours' || 'déclenché' }})
+run-name: Notifications (${{ github.event_name == 'workflow_dispatch' && inputs.passage || (github.event.schedule == '37 11 * * *' && 'soir' || 'matin') }}, ${{ github.event_name == 'schedule' && 'planifié' || (inputs.attendre && 'enchaîné' || 'à la main') }})
 
 on:
   schedule:
-    - cron: "7 7 * * *"    # 8 h 07 à Paris l'hiver, 9 h 07 l'été
-    - cron: "7 17 * * *"   # 18 h 07 à Paris l'hiver, 19 h 07 l'été
+    - cron: "7 7 * * *"     # matin, en secours
+    - cron: "37 11 * * *"   # soir : part en avance, attend 18 h 07 à Paris
   workflow_dispatch:
     inputs:
       passage:
@@ -26,56 +25,75 @@ on:
         type: choice
         options: [matin, soir]
         default: matin
+      attendre:
+        description: "Attendre l'heure d'envoi (8 h 07 ou 18 h 07) et ne rien renvoyer si c'est déjà fait"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
-  actions: read  # étape « Déjà envoyé ? » : liste des lancements de ce workflow
+  actions: write  # attente.py relance ce workflow quand l'heure est à plus de 3 h ; lecture des marques d'envoi
 
+# Par passage : un matin qui attend ne bloque pas le soir
 concurrency:
-  group: notifications
+  group: notifications-${{ github.event_name == 'workflow_dispatch' && inputs.passage || (github.event.schedule == '37 11 * * *' && 'soir' || 'matin') }}
   cancel-in-progress: false
 
 jobs:
   send:
     runs-on: ubuntu-latest
-    timeout-minutes: 200
+    timeout-minutes: 358  # 170 min d'attente de l'heure + 180 min d'attente d'un calcul en cours
     env:
-      PASSAGE: ${{ github.event_name == 'workflow_dispatch' && inputs.passage || (github.event.schedule == '7 17 * * *' && 'soir' || 'matin') }}
+      PASSAGE: ${{ github.event_name == 'workflow_dispatch' && inputs.passage || (github.event.schedule == '37 11 * * *' && 'soir' || 'matin') }}
+      AUTO: ${{ (github.event_name == 'schedule' || inputs.attendre) && '1' || '' }}  # vide : lancé à la main, envoie toujours
+      GH_TOKEN: ${{ github.token }}
     steps:
-      # Secours seulement : un passage déclenché (cron-job.org ou à la main) du même nom, réussi ou en cours,
-      # dans les 14 dernières heures suffit. Sinon le brief et le récap partiraient deux fois.
-      - name: Déjà envoyé ?
-        id: deja
-        if: github.event_name == 'schedule'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          since=$(date -u -d '14 hours ago' +%Y-%m-%dT%H:%M:%SZ)
-          found=$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/notifications.yml/runs?event=workflow_dispatch&per_page=20" \
-            --jq "[.workflow_runs[] | select(.created_at >= \"$since\") | select(.display_title | startswith(\"Notifications ($PASSAGE,\"))
-                   | select(.conclusion == null or .conclusion == \"success\")] | length")
-          echo "Passage $PASSAGE déclenché depuis $since : $found"
-          if [ "$found" -gt 0 ]; then echo "skip=1" >> "$GITHUB_OUTPUT"; fi
       - uses: actions/checkout@v4
-        if: steps.deja.outputs.skip != '1'
       - uses: actions/setup-python@v5
-        if: steps.deja.outputs.skip != '1'
         with:
           python-version: "3.12"
           cache: pip
           cache-dependency-path: backend/requirements.txt
       - run: pip install -r backend/requirements.txt
-        if: steps.deja.outputs.skip != '1'
+      - name: Attend l'heure d'envoi
+        id: attente
+        if: env.AUTO
+        run: python screener/attente.py "$PASSAGE"
+      # Après l'attente : un autre lancement a pu envoyer entre-temps
+      - name: Déjà envoyé ?
+        id: deja
+        run: |
+          mark() { gh api "repos/${GITHUB_REPOSITORY}/actions/artifacts?name=envoye-$1&per_page=1" --jq .total_count; }
+          export TZ=Europe/Paris
+          echo "marque=envoye-$PASSAGE-$(date +%F)" >> "$GITHUB_OUTPUT"
+          if [ -n "$AUTO" ] && [ "$(mark "$PASSAGE-$(date +%F)")" -gt 0 ]; then echo "skip=1" >> "$GITHUB_OUTPUT"; fi
+          # Dimanche : récap de la semaine rattrapé si le passage du samedi n'est jamais parti
+          if [ "$PASSAGE" = matin ] && [ "$(date +%u)" = 7 ] && [ "$(mark "matin-$(date -d yesterday +%F)")" -eq 0 ]; then
+            echo "rattrapage=1" >> "$GITHUB_OUTPUT"
+          fi
       - name: Envoie les notifications
-        if: steps.deja.outputs.skip != '1'
+        id: envoi
+        if: steps.attente.outputs.relais != '1' && steps.attente.outputs.trop_tard != '1' && steps.deja.outputs.skip != '1'
         env:
           ROBOT_ACCESS_TOKEN: ${{ secrets.ROBOT_ACCESS_TOKEN }}  # code robot (audit de décembre 2026)
           APP_ACCESS_TOKEN: ${{ secrets.APP_ACCESS_TOKEN }}  # ancien code administrateur, en secours tant que le robot n'est pas configuré
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
-          GH_TOKEN: ${{ github.token }}  # matin : le calcul de la nuit tourne-t-il ? (sinon inutile d'attendre)
+          RECAP_MANQUE: ${{ steps.deja.outputs.rattrapage }}
         run: |
           if [ "$PASSAGE" = "soir" ]; then
             python screener/notify.py --briefs-only
           else
             python screener/notify.py --morning
           fi
+      # notify.py écrit complet=1 quand tout ce que le passage devait envoyer est parti
+      - name: Prépare la marque d'envoi
+        if: steps.envoi.outputs.complet == '1'
+        run: date > envoye.txt
+      - name: Marque le passage comme envoyé
+        if: steps.envoi.outputs.complet == '1'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.deja.outputs.marque }}
+          path: envoye.txt
+          retention-days: 3
+          overwrite: true

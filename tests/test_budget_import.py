@@ -408,3 +408,23 @@ def test_revenu_d_une_autre_banque_corrige_garde_sa_cle(sheet, monkeypatch):
                                          "category": "Revenus", "subcategory": "Prime", "remember": True})
     line = br.Line(date(2026, 12, 3), row[1], 10, True, True)
     assert row[7] and done["rule"] == br.line_key(line)
+
+
+def test_deux_imports_simultanes_ne_doublent_rien(sheet, monkeypatch):
+    # Bouton touché pendant le passage automatique : avant le verrou, les 2 opérations étaient ajoutées deux fois
+    import threading
+    import time
+
+    tabs, settings, drive = sheet
+    drive.files = {"c1": ("releve.csv", "2026-11-06T09:00:00Z", BOURSO_CSV)}
+    monkeypatch.setattr(bi.bank_balances, "refresh", lambda *a: None)
+    monkeypatch.setattr(bi.bank_balances, "backfill", lambda *a: None)
+    download = bi.download
+    monkeypatch.setattr(bi, "download", lambda f: (time.sleep(0.1), download(f))[1])
+    added = []
+    threads = [threading.Thread(target=lambda: added.append(bi.sync("s", today=date(2026, 11, 6))["added"])) for _ in range(2)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert sorted(added) == [0, 2]

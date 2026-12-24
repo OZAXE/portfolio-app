@@ -110,8 +110,7 @@ def daily_summary(holdings, operations: list[Operation], envelopes: dict[str, st
             by_line.setdefault((str(envelopes.get(op.account, "CTO")).upper(), op.ticker.upper()), []).append(op)
 
     lines, fx_lines, missing = {}, {}, []
-    total = base = 0.0
-    fx_total, fx_by_currency, sessions = 0.0, {}, []
+    fx_total, fx_by_currency, counted = 0.0, {}, []
     for h in holdings:
         ticker = str(h.yahoo_ticker or h.ticker).upper()
         envelope = str(h.envelope or "").upper()
@@ -135,9 +134,7 @@ def daily_summary(holdings, operations: list[Operation], envelopes: dict[str, st
                 lines[key] = {"change": round(amount, 2), "pct": amount / start if start > 0 else None,
                               "stock_pct": quote.change, "fx_pct": fx_quote.change if fx_quote else None,
                               "session": quote.day.isoformat()}
-                total += amount
-                base += start
-                sessions.append(quote.day)
+                counted.append((quote.day, ticker, amount, start, h.value))
             else:
                 missing.append(ticker)
         history = fx_history.get(currency) if currency != "EUR" else None
@@ -154,10 +151,16 @@ def daily_summary(holdings, operations: list[Operation], envelopes: dict[str, st
                 entry["value"] += h.value
     by_currency = sorted(({**e, "effect": round(e["effect"], 2), "value": round(e["value"], 2)} for e in fx_by_currency.values()),
                          key=lambda e: -e["value"])
+    # Une seule séance dans le total : à 10 h à Paris, Apple n'a que sa variation d'hier soir, l'ajouter à celle
+    # d'aujourd'hui compterait deux séances sous « Aujourd'hui » (décembre 2026). Elle reste dans la valeur de départ,
+    # pour un pourcentage sur tout le portefeuille, et passe dans `waiting`
+    session = max((day for day, *_ in counted), default=None)
+    total = sum(amount for day, _, amount, _, _ in counted if day == session)
+    base = sum(start if day == session else value for day, _, _, start, value in counted)
     return {
-        "session": max(sessions).isoformat() if sessions else None,
+        "session": session.isoformat() if session else None,
         "total": {"change": round(total, 2), "pct": total / base if base > 0 else None, "lines": len(lines),
-                  "missing": sorted(set(missing))},
+                  "missing": sorted(set(missing)), "waiting": sorted({t for day, t, *_ in counted if day != session})},
         "lines": lines,
         "currency": {"total": round(fx_total, 2), "by_currency": by_currency, "lines": fx_lines},
     }
