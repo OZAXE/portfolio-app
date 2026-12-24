@@ -66,6 +66,12 @@ def compute_alerts(positions: set[str], watchlist: set[str], screener: dict, inv
                 events.append({**base, "type": "sous-évaluée",
                                "message": f"{name} passe sous sa valeur intrinsèque (marge de sécurité {s['margin_of_safety']:.0f} %)"})
 
+        # Championne (quality.py) payée sous son PER habituel. Absent la veille : première nuit, pas de rafale
+        if s.get("good_moment") and s.get("prev_good_moment") is False and not s.get("stale_since"):
+            events.append({**base, "type": "bon moment",
+                           "message": f"{name}, une championne, passe sous son PER habituel "
+                                      f"({s['pe']:.0f} contre {s['hist_pe_median']:.0f})"})
+
         price, prev_price = s.get("price"), s.get("prev_price")
         if price and prev_price:
             move = price / prev_price - 1
@@ -75,7 +81,9 @@ def compute_alerts(positions: set[str], watchlist: set[str], screener: dict, inv
                                "message": f"{name} recule de {abs(move) * 100:.1f} % sur la dernière séance{doubt}"})
 
         score, prev_score = s.get("quality_score"), s.get("prev_quality_score")
-        if score is not None and prev_score is not None and prev_score - score >= SCORE_DROP:
+        # Formule de la note changée dans la nuit (score_version) : l'écart ne dit rien de l'entreprise
+        same_formula = s.get("score_version") == s.get("prev_score_version")
+        if same_formula and score is not None and prev_score is not None and prev_score - score >= SCORE_DROP:
             events.append({**base, "type": "score",
                            "message": f"Score qualité de {name} en baisse : {prev_score:.1f} → {score:.1f} / 20"})
 
