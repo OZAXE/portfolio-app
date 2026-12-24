@@ -981,6 +981,34 @@
     /* Matelas plein : une ligne repliable (demande d'Enzo, 02/12/2026) */
   .bud-cushion-full > details > summary { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
   .bud-cushion-done { font-size: 14px; color: var(--muted); }
+    /* « Pourquoi ça bouge » (décembre 2026) : phrase sous un chiffre, détail au toucher */
+    .why-line { font-size: 14px; color: var(--muted); font-weight: 400; margin-top: 4px; line-height: 1.45; }
+    .why-line:empty, .why-box:empty { display: none; }
+    .why-line b { font-weight: 600; }
+    .why-toggle { background: none; border: 0; border-bottom: 1px solid var(--muted); color: var(--text); font: inherit; font-size: 14px; font-weight: 500; padding: 8px 0 2px; min-height: 36px; cursor: pointer; }
+    .why-box { border-top: 1px solid var(--line); margin-top: 8px; padding-top: 8px; font-size: 14px; font-weight: 400; }
+    .why-box p { margin: 0 0 8px; line-height: 1.5; }
+    .why-row { display: grid; grid-template-columns: minmax(0, 1fr) 34% auto; gap: 10px; align-items: center; min-height: 32px; font-size: 14px; }
+    .why-row > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .why-row > span:last-child { text-align: right; font-variant-numeric: tabular-nums; min-width: 72px; }
+    /* Barre qui part du milieu : à droite ce qui ajoute, à gauche ce qui retire */
+    .why-bar { position: relative; height: 6px; border-left: 1px solid var(--line); border-right: 1px solid var(--line); background: linear-gradient(var(--muted), var(--muted)) center / 1px 100% no-repeat; }
+    .why-bar i { position: absolute; top: 0; bottom: 0; }
+    .home-more summary, .fold summary { cursor: pointer; min-height: 40px; display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 14px; list-style: none; }
+    .home-more summary::-webkit-details-marker, .fold summary::-webkit-details-marker { display: none; }
+    .home-more summary::after, .fold summary::after { content: "›"; color: var(--muted); font-size: 18px; transform: rotate(90deg); }
+    .home-more[open] summary::after, .fold[open] summary::after { transform: rotate(-90deg); }
+    .home-more { border-top: 1px solid var(--line); margin-top: 8px; }
+    .realized-grid > .envelope:only-child { grid-column: 1 / -1; }
+    .why-years { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .why-years th, .why-years td { text-align: right; padding: 5px 0; border-top: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+    .why-years th:first-child, .why-years td:first-child { text-align: left; }
+    details.bud-why-row > summary { cursor: pointer; list-style: none; }
+    details.bud-why-row > summary::-webkit-details-marker { display: none; }
+    details.bud-why-row .bud-body { padding: 0 0 8px; }
+    .segmented[hidden] { display: none; }
+    #patri-curve { margin-top: 18px; }
+    .patri-curve { height: 190px; position: relative; margin-top: 8px; }
 </style>
   <script>
     const APP_ICONS = [["barres", "Barres"], ["courbe", "Courbe"], ["anneau", "Anneau"], ["euro", "Euro"], ["clair", "Clair"], ["violet", "Violet"]];
@@ -1016,11 +1044,16 @@
           <div class="label"><span>Valeur des placements</span><button class="link-btn" data-goto="portfolio">Détail ›</button></div>
           <div class="value" id="total-value"></div>
           <div class="day" id="day-change" hidden></div>
+          <div class="why-line" id="day-why"></div>
           <svg class="spark" id="home-spark" viewBox="0 0 300 56" preserveAspectRatio="none" aria-hidden="true" hidden></svg>
           <div class="segmented chart-periods" id="spark-periods" hidden></div>
           <div class="spark-change" id="spark-change"></div>
-          <div class="gain" id="total-gain"></div>
-          <div class="returns" id="total-returns" hidden></div>
+          <div id="spark-why"></div>
+          <details class="home-more">
+            <summary><span id="total-gain-short"></span></summary>
+            <div class="gain" id="total-gain"></div>
+            <div class="returns" id="total-returns" hidden></div>
+          </details>
         </div>
         <div class="card hero home-patrimony" id="home-patrimony" hidden></div>
         <div class="section-head"><h2>À regarder</h2><span class="muted" id="watch-count"></span></div>
@@ -1091,6 +1124,7 @@
             </select>
           </div>
           <div class="price-change" id="history-change" style="margin-top:10px"></div>
+          <div id="history-why"></div>
           <div class="line-chips" id="chart-legend" style="margin-top:6px"></div>
           <div class="chart-box"><canvas id="history-chart"></canvas></div>
           <div class="segmented chart-periods" id="history-periods"></div>
@@ -1853,6 +1887,8 @@
       const gainEl = document.getElementById("total-gain");
       gainEl.className = `gain ${signClass(t.gain)}`;
       gainEl.innerHTML = `${signedEur(t.gain)} (${pctFmt.format(t.gain_pct)}) sur ${eur.format(t.invested)} investis`;
+      // Quatre pourcentages se suivaient dans la carte (jour, période, depuis l'achat, par an) : les deux derniers au toucher
+      document.getElementById("total-gain-short").innerHTML = `Depuis tes achats : <b class="${signClass(t.gain)}">${signedEur(t.gain)}</b>`;
 
       const colors = { PEA: "var(--series-pea)", CTO: "var(--series-cto)" };
       document.getElementById("envelopes").innerHTML = Object.entries(overview.envelopes)
@@ -2014,7 +2050,7 @@
       perfIndexLoading = api("/portfolio/index")
         .then((data) => { perfIndex = data?.envelopes ? data : { failed: "historique à l'ancien format" }; })
         .catch((e) => { perfIndex = { failed: e.message }; })
-        .finally(() => { perfIndexLoading = null; renderSpark(); if (!benchmarkKey) renderChart(); });
+        .finally(() => { perfIndexLoading = null; renderSpark(); renderPatrimonyCurve(); if (!benchmarkKey) renderChart(); });
     }
 
     // Variation de la période en euros (demande d'Enzo) au-dessus de la courbe, en Valeur comme en Performance :
@@ -2033,12 +2069,108 @@
       if (!since || from > since) return `depuis le ${dayFmt.format(new Date(from + "T12:00:00"))}`;
       return HISTORY_PERIOD_LABELS[key];
     }
+    // ===== « Pourquoi ça bouge » (décembre 2026, demande d'Enzo) : les lignes derrière un chiffre =====
+    const WHY_CURRENCY = { USD: "dollar", GBP: "livre", CHF: "franc suisse", JPY: "yen", SEK: "couronne suédoise", DKK: "couronne danoise", NOK: "couronne norvégienne", HKD: "dollar de Hong Kong" };
+    // Lignes qui font l'essentiel d'une variation : deux au plus dans le sens du total, puis la plus forte en sens
+    // contraire si elle pèse au moins un quart du total. +58 Air Liquide, +20 LVMH, -5 Apple -> Air Liquide et LVMH
+    function whyMovers(lines, total) {
+      const sign = total >= 0 ? 1 : -1;
+      const same = lines.filter((l) => l.gain * sign > 0).sort((a, b) => Math.abs(b.gain) - Math.abs(a.gain));
+      const other = lines.filter((l) => l.gain * sign < 0).sort((a, b) => Math.abs(b.gain) - Math.abs(a.gain))[0];
+      const biggest = Math.abs(same[0]?.gain || 0);
+      return { main: same.slice(0, 2).filter((l) => Math.abs(l.gain) >= biggest * 0.2),
+        against: other && Math.abs(other.gain) >= Math.abs(total) / 4 ? other : null };
+    }
+    const whyName = (l) => `${escapeHtml(shortName(l.name) || l.name)} <b class="${signClass(l.gain)}">${signedEur(l.gain)}</b>`;
+    function whySentence(lines, total) {
+      const { main, against } = whyMovers(lines, total);
+      if (!main.length) return "";
+      return `${lines.length > main.length ? "Surtout " : ""}${main.map(whyName).join(" et ")}${against ? `, en partie effacé par ${whyName(against)}` : ""}.`;
+    }
+    function whyBar(value, max) {
+      const w = max > 0 ? Math.max(Math.abs(value) / max * 50, 1) : 0;
+      return `<span class="why-bar" aria-hidden="true"><i style="${value >= 0 ? "left" : "right"}:50%;width:${w}%;background:${value >= 0 ? "var(--positive)" : "var(--accent-neg)"}"></i></span>`;
+    }
+    const whyRow = (name, value, max) => `<div class="why-row"><span>${escapeHtml(name)}</span>${whyBar(value, max)}<span class="${signClass(value)}">${signedEur(value)}</span></div>`;
+
+    // Séance du jour : lignes de /portfolio/daily et part due aux devises. Une ligne en dollars à 1 200 € la veille,
+    // dollar -0,5 % -> -6 €, compris dans sa variation
+    function dayLines() {
+      return Object.entries(daily?.lines || {}).map(([key, l]) => {
+        const h = overview?.holdings?.find((x) => dailyKey(x) === key);
+        const start = l.pct ? l.change / l.pct : h?.value || 0;
+        return { name: h?.name || key.split("|")[1], gain: l.change, fx: (l.fx_pct || 0) * start };
+      });
+    }
+    function renderDayWhy() {
+      const el = document.getElementById("day-why"), t = daily?.total;
+      const lines = t?.lines && overview ? dayLines() : [];
+      if (lines.length < 2 || Math.abs(t.change) < 0.01) { el.innerHTML = ""; return; }
+      const fx = lines.reduce((a, l) => a + l.fx, 0);
+      el.innerHTML = whySentence(lines, t.change)
+        + (Math.abs(fx) >= 1 && Math.abs(fx) >= Math.abs(t.change) * 0.05 ? ` Les devises y sont pour <b class="${signClass(fx)}">${signedEur(fx)}</b>.` : "")
+        + ` <button class="link-btn" style="padding:0" data-why-day>Toutes les lignes ›</button>`;
+    }
+
+    // Période de la courbe : calculée à la demande (/portfolio/why relit les cours de chaque titre à la date de départ)
+    const whyRequests = {}, whyOpen = {};
+    function whySlot(id, from) {
+      const el = document.getElementById(id);
+      if (!from) { el.innerHTML = ""; return; }
+      const open = whyOpen[id] === from;
+      el.innerHTML = `<button class="why-toggle" data-why="${id}" data-from="${from}" aria-expanded="${open}">${open ? "Masquer l'explication" : "Pourquoi ?"}</button>${open ? `<div class="why-box">${whyRequests[from]?.html || "Calcul en cours…"}</div>` : ""}`;
+    }
+    function whyHtml(d) {
+      const lines = d.lines;
+      if (!lines.length) return `<p>${d.missing.length ? "Cours de départ introuvables chez Yahoo pour l'instant : réessaie dans quelques minutes." : "Aucune ligne n'a bougé sur cette période."}</p>`;
+      const max = Math.max(...lines.map((l) => Math.abs(l.gain)));
+      const shown = [...lines].sort((a, b) => Math.abs(b.gain) - Math.abs(a.gain)).slice(0, 6), rest = lines.filter((l) => !shown.includes(l));
+      const twice = new Set(lines.map((l) => l.ticker).filter((t, i, a) => a.indexOf(t) !== i));
+      const label = (l) => `${shortName(l.name) || l.name}${twice.has(l.ticker) ? ` (${l.envelope})` : ""}`;
+      const facts = [];
+      if (d.dividends > 0) facts.push(`<b>${eur.format(d.dividends)}</b> viennent des dividendes reçus`);
+      for (const [c, v] of Object.entries(d.currency || {}).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, 2)) {
+        if (Math.abs(v) >= 1) facts.push(`${WHY_CURRENCY[c] ? `le ${WHY_CURRENCY[c]}`.replace("le livre", "la livre").replace("le couronne", "la couronne") : escapeHtml(c)} a ${v < 0 ? "coûté" : "rapporté"} <b class="${signClass(v)}">${eur.format(Math.abs(v))}</b>`);
+      }
+      const b = d.benchmark;
+      return `<p>${whySentence(lines, d.total)}</p>${shown.map((l) => whyRow(label(l), l.gain, max)).join("")}
+        ${rest.length ? whyRow(`${rest.length} autre${rest.length > 1 ? "s" : ""} ligne${rest.length > 1 ? "s" : ""}`, rest.reduce((a, l) => a + l.gain, 0), max) : ""}
+        ${facts.length ? `<p style="margin-top:8px">Dans ce total, ${facts.join(" et ")}.</p>` : ""}
+        ${b ? `<p style="margin-top:8px">Le marché, pour comparer : ${escapeHtml(b.name)} <b class="${signClass(b.pct)}">${pctFmt.format(b.pct)}</b> sur la même période.</p>` : ""}
+        <p class="help" style="margin:0">Gain de chaque ligne depuis le ${dayFmt.format(new Date(d.from + "T12:00:00"))}, achats et ventes retirés. Calculé sur les cours Yahoo : quelques euros d'écart possibles avec le chiffre du dessus.${d.missing.length ? ` Sans ${d.missing.map(escapeHtml).join(", ")} (cours de départ introuvable).` : ""}</p>`;
+    }
+    async function toggleWhy(id, from) {
+      whyOpen[id] = whyOpen[id] === from ? null : from;
+      whySlot(id, from);
+      if (!whyOpen[id] || whyRequests[from]) return;
+      whyRequests[from] = {};
+      try {
+        const d = await api(`/portfolio/why?since=${from}`);
+        whyRequests[from] = { html: whyHtml(d) };
+        if (d.missing.length) setTimeout(() => delete whyRequests[from], 60000);
+      }
+      catch (e) { whyRequests[from] = null; if (whyOpen[id] === from) document.querySelector(`#${id} .why-box`).textContent = `Explication indisponible : ${e.message}`; return; }
+      for (const slot of ["spark-why", "history-why"]) if (whyOpen[slot] === from) whySlot(slot, from);
+    }
+    document.addEventListener("click", (e) => {
+      const why = e.target.closest("[data-why]");
+      if (why) { toggleWhy(why.dataset.why, why.dataset.from); return; }
+      if (e.target.closest("[data-why-day]")) {
+        portfolioView.sort = "day";
+        showView("portfolio");
+        showPortfolioTab("positions");
+        renderPositions();
+        document.getElementById("portfolio-tabs").scrollIntoView({ block: "start" });
+      }
+    });
+
     const envelopeGain = (name, key) => periodGain((perfIndex.envelopes[name] || [])
       .map(([date, idx, value, flow]) => ({ date, idx, value, flow })), key);
     const gainHtml = (g) => `<span class="${g.gain >= 0 ? "positive" : "negative"}">${signedEur(g.gain)}</span> `
       + `<span class="muted">(${pctFmt.format(g.pct)})</span>`;
     function renderHistoryChange(benchData) {
       const el = document.getElementById("history-change");
+      whySlot("history-why", null);
       if (benchData) {
         // Comparaison : flux = écart du montant investi (achats - ventes au prix de vente), dividendes non comptés
         const byDate = new Map(benchData.points.map((p) => [p.date, p]));
@@ -2053,6 +2185,7 @@
       const of = (name) => envelopeGain(name);
       const total = of("Total");
       if (!total) { el.innerHTML = ""; return; }
+      whySlot("history-why", total.from);
       const parts = [["p-pea", "PEA"], ["p-cto", "CTO"]].filter(([key, name]) => lineShown(key) && perfIndex.envelopes[name])
         .map(([, name]) => [name, of(name)]).filter(([, g]) => g);
       el.innerHTML = `${gainHtml(total)} <span class="when">${periodWhen(total.from)}, dividendes compris</span>`
@@ -2132,6 +2265,19 @@
       ]);
       const fmt = chartMode === "value" ? chartAmount : (v) => pctFmt.format(v);
 
+      // Tes opérations posées sur la courbe Total (la seule qui les contient toutes), au relevé du jour ou au suivant
+      if (!transactions) loadTrades();
+      const totalLine = datasets.find((d) => d.label === "Total"), ops = (transactions || []).filter((t) => TRADE_MARKS[t.type]);
+      if (ops.length) document.getElementById("chart-legend").innerHTML += lineChip("p-trades", "Tes opérations", cssVar("--text"), totalLine ? "" : "Allume la courbe Total");
+      if (totalLine && lineShown("p-trades") && totalLine.data.length) {
+        const marks = marksOn(totalLine.data.map((p) => new Date(p.x).toISOString().slice(0, 10)), ops);
+        for (const [kind, style] of Object.entries(TRADE_MARKS)) {
+          const data = Object.entries(marks).filter(([, l]) => l.some((t) => t.type === kind)).map(([i, l]) => ({ ...totalLine.data[i], ops: l.filter((t) => t.type === kind) }));
+          if (data.length) datasets.push({ label: kind, data, showLine: false, order: -1, pointHoverRadius: 7, borderColor: cssVar("--bg"), borderWidth: 1, ...style, pointRadius: style.pointRadius - 1, backgroundColor: cssVar(style.color) });
+        }
+        if (Object.keys(marks).length) document.getElementById("bench-summary").insertAdjacentHTML("beforeend", " ▲ achat, ▼ vente, ● dividende : touche la courbe pour les lire.");
+      }
+
       if (chart) chart.destroy();
       chart = new Chart(document.getElementById("history-chart"), {
         type: "line",
@@ -2146,7 +2292,8 @@
               callbacks: {
                 title: (items) => dateFmt.format(new Date(items[0].parsed.x))
                   + (items[0].parsed.x === livePointTime(points) ? " (en direct)" : ""),
-                label: (item) => ` ${item.dataset.label} : ${fmt(item.parsed.y)}`,
+                label: (item) => (item.raw.ops ? [...item.raw.ops.slice(0, 3).map(tradeLine), ...(item.raw.ops.length > 3 ? [` et ${item.raw.ops.length - 3} autres`] : [])]
+                  : ` ${item.dataset.label} : ${fmt(item.parsed.y)}`),
               },
             },
           },
@@ -2203,8 +2350,11 @@
     const portfolioView = { sort: "value", envelope: "" };
     function positionRecord(h) {
       const a = portfolioAnalyses[h.yahoo_ticker];
-      if (a?.valuation) return analysisToRecord(a, a.ticker);
-      return market?.stocks.find((x) => x.ticker === h.yahoo_ticker) || null;
+      const listed = market?.stocks.find((x) => x.ticker === h.yahoo_ticker) || null;
+      const live = a?.valuation ? analysisToRecord(a, a.ticker) : null;
+      // Yahoo muet : l'analyse en direct revient vide (ni cours ni note) et cachait la fiche complète du screener
+      if (live && listed && (live.price == null || live.quality_score == null)) return listed;
+      return live || listed;
     }
     // PRU en euros, frais inclus = investi ÷ quantité (colonnes G et E de l'onglet Positions, la F rejoue les opérations) :
     // Air Liquide, 10 actions pour 1 523 € investis -> PRU 152,30 €. En euros même pour une action en dollars, comme
@@ -2344,7 +2494,7 @@
       const rec = positionRecord(h);
       nextLine = ["PEA", "CTO"].includes(String(h.envelope).toUpperCase())
         ? { ticker: String(h.yahoo_ticker || h.ticker).toUpperCase(), envelope: String(h.envelope).toUpperCase() } : null;
-      if (rec) { openStock(rec, positionCard(h), !portfolioAnalyses[h.yahoo_ticker]); return; }
+      if (rec) { openStock(rec, positionCard(h), rec === market?.stocks.find((x) => x.ticker === h.yahoo_ticker)); return; }
       // ETF, crypto ou action hors screener sans analyse : fiche réduite à la position
       const note = h.kind === "Crypto" ? "Pas de valeur intrinsèque ni de score pour une crypto : elle n'a ni bénéfices ni cash-flows."
         : h.kind === "ETF" ? "Un ETF réplique un indice : pas de prix juste ni de score. Sa composition apparaît dans Répartition (secteurs, zones, entreprises)."
@@ -3002,8 +3152,61 @@
         ${patrimonyBar(p)}
         ${patrimonyParts(p).map(([label, v, c]) => `<div class="saving"><span><i class="dot" style="background:${c}"></i>${label}</span><span>${eur.format(v)} <span class="muted">${pctPlain(v / p.total)}</span></span></div>`).join("")}
         <div class="saving total"><span>Patrimoine total</span><span>${eur.format(p.total)}</span></div>
+        <div id="patri-curve"></div>
         <button class="btn" id="savings-edit" style="margin-top:12px">${all.length ? "Mettre à jour mon épargne" : "Ajouter mon épargne"}</button>`;
+      renderPatrimonyCurve();
       renderProjection();
+    }
+
+    // Courbe du patrimoine (décembre 2026, demande d'Enzo) : placements (onglet Historique) + comptes bancaires (tous les
+    // soldes connus, chacun gardé jusqu'au suivant). Un compte dont le premier solde arrive plus tard est supposé constant
+    // avant : sinon son arrivée ferait un faux bond. Épargne saisie et espèces n'ont pas d'historique : pas dans la courbe.
+    function patrimonyHistory(history, accounts) {
+      const banks = accounts.filter((a) => a.history?.length).map((a) => [...a.history].sort((x, y) => (x.date < y.date ? -1 : x.date > y.date ? 1 : 0)));
+      if (!banks.length) return null;
+      const start = banks.map((h) => h[0].date).sort()[0];
+      const securities = history.filter((p) => p.total_value != null);
+      const dates = [...new Set([...securities.map((p) => p.date), ...banks.flat().map((x) => x.date)])].filter((d) => d >= start).sort();
+      const at = (list, d) => list.findLast((x) => x.date <= d);
+      const points = dates.map((date) => ({ date, bank: banks.reduce((a, h) => a + (at(h, date) || h[0]).amount, 0), securities: at(securities, date)?.total_value ?? 0 }));
+      return { points, assumed: banks.some((h) => h[0].date > start) };
+    }
+    // Ce que les marchés ont apporté : gain de la période (indice de /portfolio/index) moins les dividendes, qui sortent des
+    // titres. Le reste de la variation est l'argent mis de côté. 9 000 € -> 10 000 € dont 300 € de hausse : 700 € épargnés
+    function patrimonySplit(points, rows, dividends) {
+      const first = points[0], last = points.at(-1);
+      const at = (d) => rows.findLast((r) => r.date <= d), a = at(first.date), b = rows.at(-1);
+      const total = last.bank + last.securities - first.bank - first.securities;
+      if (!a || !b) return { total, market: null, saved: null };
+      const paid = dividends.filter((d) => d.date > first.date && d.date <= last.date).reduce((s, d) => s + d.net, 0);
+      const market = b.value - a.value - (b.flow - a.flow) - paid;
+      return { total, market, saved: total - market };
+    }
+    let patriChart = null;
+    function renderPatrimonyCurve() {
+      const el = document.getElementById("patri-curve");
+      if (!el) return;
+      if (patriChart) { patriChart.destroy(); patriChart = null; }
+      const h = patrimonyHistory(withLivePoint(overview.history || []), bankAccounts());
+      if (!h) return;
+      if (h.points.length < 2) { el.innerHTML = `<p class="help">La courbe de ton patrimoine commencera au prochain relevé.</p>`; return; }
+      if (!perfIndex) loadPerfIndex();
+      const rows = (perfIndex?.envelopes?.Total || []).map(([date, , value, flow]) => ({ date, value, flow }));
+      const s = patrimonySplit(h.points, rows, (realized?.years || []).flatMap((y) => y.dividends || []));
+      el.innerHTML = `<div class="saving-type">Évolution</div>
+        <p style="margin:0;font-size:15px;line-height:1.5"><b class="${signClass(s.total)}">${signedEur(s.total)}</b> depuis le ${dayFmt.format(new Date(h.points[0].date + "T12:00:00"))}${s.market == null ? "" : Math.abs(s.saved) < 1 ? ", uniquement grâce aux mouvements des marchés" : ` : <b>${signedEur(s.saved)}</b> d'argent ${s.saved >= 0 ? "mis de côté" : "dépensé"} et <b class="${signClass(s.market)}">${signedEur(s.market)}</b> ${s.market >= 0 ? "apportés" : "retirés"} par les marchés`}.</p>
+        <div class="patri-curve"><canvas aria-label="Évolution du patrimoine"></canvas></div>
+        <p class="help" style="margin:6px 0 0">Placements empilés sur les comptes bancaires ; chaque solde est gardé jusqu'au suivant.${h.assumed ? " Un compte suivi plus tard que les autres est supposé constant avant son premier solde." : ""} Épargne saisie à la main et espèces non comprises (pas d'historique).</p>`;
+      if (!el.offsetParent || typeof Chart === "undefined") return;  // page fermée : dessinée à son ouverture
+      const x = (p) => new Date(p.date + "T12:00:00").getTime();
+      const area = (label, key, color) => ({ label, data: h.points.map((p) => ({ x: x(p), y: p[key] })), borderColor: color, backgroundColor: color + "66", fill: true, borderWidth: 1.4, pointRadius: 0, pointHoverRadius: 4, tension: 0 });
+      patriChart = new Chart(el.querySelector("canvas"), {
+        type: "line", data: { datasets: [area("Comptes bancaires", "bank", "#6b8fb3"), area("Placements", "securities", cssVar("--series-total"))] },
+        options: { responsive: true, maintainAspectRatio: false, animation: false, interaction: { mode: "index", intersect: false },
+          plugins: { legend: { labels: { color: cssVar("--muted"), boxWidth: 12 } }, tooltip: { callbacks: { title: (i) => dayFmt.format(new Date(i[0].parsed.x)),
+            label: (i) => ` ${i.dataset.label} : ${chartAmount(i.raw.y)}`, footer: (i) => `Total : ${chartAmount(i.reduce((a, t) => a + t.raw.y, 0))}` } } },
+          scales: { x: { type: "linear", min: x(h.points[0]), max: x(h.points.at(-1)), ticks: { color: cssVar("--muted"), maxTicksLimit: 4, callback: (v) => dateFmt.format(new Date(v)) }, grid: { display: false } },
+            y: { stacked: true, beginAtZero: true, ticks: { color: cssVar("--muted"), maxTicksLimit: 5, callback: chartTick }, grid: { color: cssVar("--line") } } } } });
     }
 
     // ===== Plus > Soldes (décembre 2026, demande d'Enzo) : solde de chaque compte tapé en 2 ou 3 gestes =====
@@ -3021,14 +3224,14 @@
       const fmtDay = (d) => new Date(d + "T12:00:00").toLocaleDateString("fr-FR");
       const rows = bankAll().map((a) => {
         const diff = a.amount != null && a.previous ? a.amount - a.previous.amount : null;
-        const hist = (a.history || []).map((h) => `<div class="bud-line"><span>${fmtDay(h.date)} <span class="muted">· ${h.source === "relevé" ? "relevé CA" : "saisi"}</span></span><span>${eur.format(h.amount)}</span></div>`).join("");
+        const hist = (a.history || []).slice(0, 24).map((h) => `<div class="bud-line"><span>${fmtDay(h.date)} <span class="muted">· ${h.source === "relevé" ? "relevé CA" : "saisi"}</span></span><span>${eur.format(h.amount)}</span></div>`).join("");
         return `<div class="bal-row" data-bal="${escapeHtml(a.name)}">
             <div class="bal-head"><b>${escapeHtml(a.name)}</b>
               <span class="bal-amt">${a.amount == null ? `<span class="muted">pas encore de solde</span>` : `<b>${eur.format(a.amount)}</b>`}</span></div>
             <div class="who">${[BANK_ROLES[a.role] || "", a.date ? daysAgo(a.date) : "", a.source ? (a.source === "relevé" ? "relevé CA" : "saisi") : ""].filter(Boolean).join(" · ")}</div>
             ${diff != null ? `<div class="who"><span class="${signClass(diff)}">${signedEur(diff)}</span> depuis le ${fmtDay(a.previous.date)} (${eur.format(a.previous.amount)})</div>` : ""}
             <div class="bal-form"><input type="text" inputmode="decimal" autocomplete="off" placeholder="Nouveau solde" data-bal-input aria-label="Nouveau solde ${escapeHtml(a.name)}"><button class="btn" data-bal-save>Enregistrer</button></div>
-            ${a.history?.length > 1 ? `<details class="bal-hist"><summary>Historique (${a.history.length})</summary>${hist}</details>` : ""}
+            ${a.history?.length > 1 ? `<details class="bal-hist"><summary>Historique (${Math.min(a.history.length, 24)})</summary>${hist}</details>` : ""}
           </div>`;
       }).join("");
       el.innerHTML = `<p class="help" style="margin:0 0 10px">Le solde affiché est le plus récent : celui du dernier relevé du Crédit Agricole déposé pour le budget, ou celui que tu tapes ici.
@@ -3384,6 +3587,7 @@
     function renderDaily() {
       const el = document.getElementById("day-change");
       const t = daily?.total;
+      renderDayWhy();
       if (!t || !t.lines) { el.hidden = true; return; }
       const today = localISO();
       const when = daily.session === today ? "Aujourd'hui" : `Séance du ${sessionDate.format(new Date(daily.session + "T12:00:00"))}`;
@@ -3453,6 +3657,8 @@
       const slow = snap && setTimeout(() => showStale(`${since} · réveil du serveur (jusqu'à 1 min)…`, true), 5000);
       try {
         overview = await api("/portfolio/overview");
+        for (const k in whyRequests) delete whyRequests[k];
+        tradesLoading = false;
         perfIndex = null;  // relu à la prochaine courbe en mode Performance (opération saisie, nouveau relevé)
         for (const id in lineRequests) delete lineRequests[id];
       } catch (e) {
@@ -4020,6 +4226,7 @@
           </div>
           ${caveats.map((c) => `<div class="caveat${c.warn ? " warn" : ""}">${c.warn ? "⚠" : "ⓘ"} <span>${escapeHtml(c.text)}</span></div>`).join("")}
           <div class="vfoot">Moyenne de : ${f.methods.map((m) => `${escapeHtml(m.label)} ${money(m.value, cur)}`).join(" · ")}. Estimation, pas un conseil d'investissement : <span data-term="Limites du prix juste">limites de la méthode</span>.</div>
+          <button class="why-toggle" data-fair-why="${escapeHtml(s.ticker)}">Pourquoi a-t-il changé ?</button><div class="why-box" hidden></div>
         </div>`;
     }
 
@@ -4223,6 +4430,90 @@
       });
     }
 
+    // Repères des opérations sur les courbes : index du point -> opérations de ce jour
+    const TRADE_MARKS = { Achat: { pointStyle: "triangle", pointRadius: 6, color: "--positive" }, Vente: { pointStyle: "triangle", rotation: 180, pointRadius: 6, color: "--accent-neg" },
+      Dividende: { pointStyle: "circle", pointRadius: 3.5, color: "--series-cto" } };
+    function marksOn(dates, ops) {
+      const marks = {};
+      for (const t of ops) {
+        if (!TRADE_MARKS[t.type] || !dates.length || t.date < dates[0]) continue;
+        const i = dates.findIndex((d) => d >= t.date);
+        (marks[i < 0 ? dates.length - 1 : i] ||= []).push(t);
+      }
+      return marks;
+    }
+    const tradeMarks = (s, dates) => marksOn(dates, (transactions || []).filter((t) => String(t.ticker || "").toUpperCase() === journalTicker(s)));
+    // Sur la courbe du portefeuille : le titre et le montant net plutôt que la quantité
+    const tradeLine = (t) => ` ${t.type} ${shortName(t.name) || t.ticker} : ${t.net == null ? "" : chartAmount(Math.abs(t.net))}`;
+    let tradesLoading = false;
+    function loadTrades() {
+      if (tradesLoading) return;
+      tradesLoading = true;
+      const saved = cachedResponse("/transactions");
+      const use = (r) => { transactions ??= r.transactions; if (!benchmarkKey && overview) renderChart(); };
+      api("/transactions").then((r) => { cacheResponse("/transactions", r); use(r); }).catch(() => { if (saved?.transactions) use(saved); });
+    }
+    function tradeText(t) {
+      const day = dayFmt.format(new Date(t.date + "T12:00:00"));
+      return ` ${t.type} du ${day} : ${settings.privacy ? "•••" : num(t.quantity, 4)} × ${money(t.price, t.currency)}`;
+    }
+
+    // ===== Pourquoi le cours a bougé (décembre 2026, demande d'Enzo) : cours = bénéfice par action x PER =====
+    // Départ : cours moyen d'une année passée (PER de l'année de `pe_history`, archivé chaque semaine, x bénéfice par
+    // action de cette année). Ce bénéfice, sur la base d'actions d'aujourd'hui, se retrouve par cours moyen / PER.
+    // Apple : cours moyen 2021 de 141 $, PER 25,2 -> 5,60 $ ; aujourd'hui 342 $ et 9,10 $ -> bénéfice +62 %, PER +49 %
+    // (25,2 -> 37,6), cours +143 % = 1,62 x 1,49 - 1.
+    function priceSplits(points, hist, price) {
+      if (!hist?.eps || !(price > 0) || !points?.length) return [];
+      const sums = {};
+      for (const [day, close] of points) { const y = day.slice(0, 4); (sums[y] ||= [0, 0])[0] += close; sums[y][1] += 1; }
+      return (hist.years || []).filter((y) => y.year < hist.eps_year && y.pe > 0 && sums[y.year]?.[1] >= 10).map((y) => {
+        const from = sums[y.year][0] / sums[y.year][1], eps = from / y.pe;
+        return { year: y.year, from, eps, pe: y.pe, price: price / from - 1, epsGrowth: hist.eps / eps - 1, peNow: price / hist.eps, peGrowth: price / hist.eps / y.pe - 1 };
+      });
+    }
+    function splitVerdict(x) {
+      const up = x.price >= 0, e = Math.log(1 + x.epsGrowth), p = Math.log(1 + x.peGrowth);
+      if (Math.abs(x.price) < 0.1) return x.epsGrowth > 0.1 ? "Le bénéfice a monté mais pas le cours : le marché paie l'action moins cher qu'avant." : "Le cours a peu bougé sur la période.";
+      if (up && e <= 0) return "Le cours a monté sans que le bénéfice suive : le marché paie surtout un espoir, à surveiller.";
+      if (up && p <= 0) return "La hausse vient entièrement du bénéfice : l'action est même payée moins cher qu'avant.";
+      if (up) return e >= p ? "La hausse vient surtout de l'entreprise, qui gagne plus par action." : "La hausse vient surtout du marché, qui accepte de payer plus cher le même bénéfice : elle peut s'effacer si l'enthousiasme retombe.";
+      if (e >= 0) return "Le bénéfice a tenu, c'est le marché qui paie moins cher : une occasion, ou un doute sur la suite.";
+      return p >= 0 ? "Le bénéfice a baissé plus que le cours : le marché attend une reprise." : e <= p ? "La baisse vient surtout du bénéfice, donc de l'entreprise." : "Le bénéfice recule et le marché paie en plus moins cher.";
+    }
+    function priceSplitHtml(all, pick) {
+      const x = all.find((s) => s.year === pick) || all[0];
+      const pct = (v) => `${v >= 0 ? "+" : ""}${num(v * 100, 0)} %`;
+      const max = Math.max(Math.abs(x.epsGrowth), Math.abs(x.peGrowth), 0.01);
+      const row = (name, v) => `<div class="why-row"><span>${name}</span>${whyBar(v, max)}<span class="${signClass(v)}">${pct(v)}</span></div>`;
+      return `<div class="segmented" style="margin-bottom:10px"${all.length < 2 ? " hidden" : ""}>${all.map((s) => `<button data-split-year="${s.year}" class="${s === x ? "active" : ""}">${s.year}</button>`).join("")}</div>
+        <p style="margin:0 0 8px">Depuis ${x.year} (cours moyen de l'année), le cours a fait <b class="${signClass(x.price)}">${pct(x.price)}</b>. ${splitVerdict(x)}</p>
+        ${row("Bénéfice par action", x.epsGrowth)}${row("Prix payé (PER)", x.peGrowth)}
+        <p class="help" style="margin:8px 0 0">Le PER est passé de ${num(x.pe)} à ${num(x.peNow)}. Les deux effets se multiplient, ils ne s'additionnent pas. Bénéfice du dernier exercice publié, dividendes non comptés.</p>`;
+    }
+    let splitYear = 5;  // années en arrière, gardées d'une fiche à l'autre
+    async function loadPriceSplit(s) {
+      const el = document.getElementById("stock-why");
+      if (s.minimal || s.hist_pe_median === undefined) return;
+      try {
+        const [prices, data] = await Promise.all([priceRequests[s.yahoo_ticker || s.ticker], fetchFinancials(s.yahoo_ticker || s.ticker)]);
+        const last = prices.points.at(-1)[1], found = priceSplits(prices.points, data.pe_history, last);
+        if (openedStock !== s || !found.length) return;
+        const now = data.pe_history.eps_year;
+        // 3, 5 et 10 ans en arrière, ou les années les plus proches qui existent
+        const years = [...new Set([10, 5, 3].map((n) => found.reduce((a, b) => (Math.abs(b.year - now + n) < Math.abs(a.year - now + n) ? b : a)).year))];
+        const all = found.filter((x) => years.includes(x.year));
+        const draw = () => {
+          const x = all.reduce((a, b) => (Math.abs(b.year - now + splitYear) < Math.abs(a.year - now + splitYear) ? b : a));
+          const open = el.querySelector("details")?.open;
+          el.innerHTML = pillar("Pourquoi le cours a bougé", "na", `Depuis ${x.year} : bénéfice ${x.epsGrowth >= 0 ? "+" : ""}${num(x.epsGrowth * 100, 0)} %, PER ${x.peGrowth >= 0 ? "+" : ""}${num(x.peGrowth * 100, 0)} %`, priceSplitHtml(all, x.year));
+          if (open != null) el.querySelector("details").open = open;
+        };
+        draw();
+        el.onclick = (e) => { const b = e.target.closest("[data-split-year]"); if (b) { splitYear = now - Number(b.dataset.splitYear); draw(); } };
+      } catch { /* comptes pas encore archivés ou courbe indisponible : rubrique absente */ }
+    }
+
     async function loadPriceChart(s) {
       const ticker = s.yahoo_ticker || s.ticker;
       if (!priceRequests[ticker]) {
@@ -4286,12 +4577,22 @@
         + (maAvailable ? lineChip("ma", "Moyenne 200 j", cssVar("--muted")) : "")
         + (f ? lineChip("fair", "Prix juste", cssVar("--series-pea"), fairFits ? "" : "Trop loin de la courbe sur cette période") : "");
 
+      // Tes opérations sur ce titre, posées sur le cours du jour (la séance suivante pour un week-end), pas au prix payé :
+      // la courbe est dans la devise de cotation. Plusieurs le même jour : un seul repère, toutes citées dans l'infobulle
+      const mine = tradeMarks(s, idx.map((i) => all[i][0]));
+      const hasMine = Object.keys(mine).length > 0, withMine = hasMine && lineShown("trades");
+      if (hasMine) document.getElementById("price-lines").innerHTML += lineChip("trades", "Tes opérations", cssVar("--text"));
+
       const color = change >= 0 ? cssVar("--positive") : cssVar("--accent-neg");
       const datasets = [{ label: "Cours", data: idx.map((i) => closes[i]), borderColor: color, borderWidth: 1.8, pointRadius: 0, tension: 0.1,
         fill: true, backgroundColor: color + "22" }];
       if (withMa50) datasets.push({ label: "Moyenne 50 jours", data: idx.map((i) => ma50[i]), borderColor: cssVar("--warn"), borderWidth: 1.2, pointRadius: 0, tension: 0.1 });
       if (withMa) datasets.push({ label: "Moyenne 200 jours", data: idx.map((i) => ma[i]), borderColor: cssVar("--muted"), borderWidth: 1.2, pointRadius: 0, tension: 0.1 });
       if (fairOnChart) datasets.push({ label: "Prix juste actuel", data: idx.map(() => f.value), borderColor: cssVar("--series-pea"), borderDash: [5, 4], borderWidth: 1.2, pointRadius: 0 });
+      if (withMine) for (const [kind, style] of Object.entries(TRADE_MARKS)) {
+        const data = idx.map((i, k) => (mine[k]?.some((t) => t.type === kind) ? closes[i] : null));
+        if (data.some((v) => v != null)) datasets.push({ label: kind, trades: mine, data, showLine: false, pointHoverRadius: 8, borderColor: cssVar("--bg"), borderWidth: 1, ...style, backgroundColor: cssVar(style.color) });
+      }
 
       if (priceChart) priceChart.destroy();
       document.getElementById("price-status").hidden = true;
@@ -4304,7 +4605,8 @@
             legend: { display: false },
             tooltip: { callbacks: {
               title: (items) => dayFmt.format(new Date(items[0].label)),
-              label: (ctx) => ` ${ctx.dataset.label} : ${money(ctx.raw, cur)}`,
+              label: (ctx) => (ctx.dataset.trades ? (ctx.raw == null ? null : ctx.dataset.trades[ctx.dataIndex].filter((t) => t.type === ctx.dataset.label).map(tradeText))
+                : ` ${ctx.dataset.label} : ${money(ctx.raw, cur)}`),
             } },
           },
           scales: {
@@ -4326,6 +4628,7 @@
       }
       if (f && !fairFits) legend.push(`Prix juste actuel ${money(f.value, cur)}, trop loin de la courbe sur cette période pour y figurer.`);
       else if (fairOnChart) legend.push(`Pointillés bleus : prix juste actuel (${money(f.value, cur)}), estimation d'aujourd'hui et non historique.`);
+      if (withMine) legend.push("▲ achat, ▼ vente, ● dividende.");
       document.getElementById("price-legend").innerHTML = legend.join(" ");
       // Indicateurs : sur toutes les clôtures, quelle que soit la période affichée (calculés une fois par fiche)
       lastCloses[s.yahoo_ticker || s.ticker] = last;
@@ -4482,7 +4785,7 @@
     function journalMotives(ticker) {
       if (!transactions && !motivesLoading) {  // liste chargée une fois, puis la carte est redessinée
         motivesLoading = true;
-        api("/transactions").then((r) => { transactions ??= r.transactions; if (openedStock) renderJournalCard(openedStock); }).catch(() => {});
+        api("/transactions").then((r) => { transactions ??= r.transactions; if (openedStock) { renderJournalCard(openedStock); if (priceChart) loadPriceChart(openedStock); } }).catch(() => {});
       }
       const ops = (transactions || []).filter((t) => t.ticker === ticker && ["Achat", "Vente"].includes(t.type) && (t.why || t.term));
       if (!ops.length) return "";
@@ -4705,6 +5008,7 @@
         ${s.minimal ? "" : `<div class="bigprice">${money(s.price, s.currency)}</div>`}
         <div id="compare-open-slot"></div>
         ${priceChartBlock()}
+        <div class="analysis fiche" id="stock-why"></div>
         <div class="analysis fiche adv" id="stock-tech"></div>
         <div id="stock-journal"></div>
         <div id="stock-about"></div>
@@ -4714,6 +5018,7 @@
       window.scrollTo(0, 0);
       techFor = null;
       loadPriceChart(s);
+      loadPriceSplit(s);
       renderJournalCard(s);
       loadProfile(s);
       loadNews(s);
@@ -5199,11 +5504,12 @@
       periods.hidden = (overview.history || []).length < 2;
       // toggleAttribute et pas el.hidden : la propriété hidden n'existe pas sur un élément SVG, « el.hidden = false »
       // laissait l'attribut du HTML en place et la mini-courbe n'était jamais affichée
-      if (pts.length < 2) { el.toggleAttribute("hidden", true); change.innerHTML = ""; return; }
+      if (pts.length < 2) { el.toggleAttribute("hidden", true); change.innerHTML = ""; whySlot("spark-why", null); return; }
       const values = pts.map((p) => p.total_value);
       const gain = perfIndex?.envelopes ? envelopeGain("Total", sparkPeriod()) : null;
       if (!perfIndex) loadPerfIndex();
       change.innerHTML = gain ? `${gainHtml(gain)} <span class="when">${periodWhen(gain.from, sparkPeriod())}</span>` : "";
+      whySlot("spark-why", gain?.from);
       const lo = Math.min(...values), hi = Math.max(...values), span = hi - lo || 1;
       const coords = values.map((v, k) => `${(k / (values.length - 1) * 300).toFixed(1)},${(52 - (v - lo) / span * 48).toFixed(1)}`).join(" ");
       const up = gain ? gain.gain >= 0 : values[values.length - 1] >= values[0];
@@ -5386,6 +5692,56 @@
         <p class="help" style="margin-top:12px">Médianes, dividendes non comptés, chaque action dans sa devise ; mouvements de plus de x4 ou -75 % écartés (division d'actions, donnée erronée). Avant novembre 2026, les verdicts sont déduits du prix juste relevé, sans la catégorie « incertaine ». Le modèle a aussi changé en cours de route (méthodes ajoutées) : c'est le bilan des verdicts tels qu'affichés à l'époque. Pas un conseil en investissement.</p>`;
     }
 
+    // « Pourquoi a-t-il changé ? » : plus gros changement du prix juste entre deux relevés, et sa cause. Relevé :
+    // [cours, DCF, marge, score, DCF fiable, prix juste, verdict, PER du secteur, PER historique, valeur comptable] ; les
+    // trois derniers existent depuis fin décembre 2026. Une méthode compte si elle vaut 0,4 à 2,5 fois le cours
+    const FAIR_METHODS = [[1, "DCF"], [7, "PER du secteur"], [8, "PER historique de l'action"], [9, "valeur comptable"]];
+    const FAIR_CHANGE_MIN = 0.03;
+    function fairMethods(p) {
+      return FAIR_METHODS.filter(([i]) => p[i] > 0 && p[i] / p[0] >= RELIABLE_MIN && p[i] / p[0] <= RELIABLE_MAX).map(([i, label]) => ({ i, label, value: p[i] }));
+    }
+    function fairSteps(dates, series) {
+      const pts = dates.map((d, k) => ({ d, p: series[k] })).filter((x) => x.p?.[5] > 0 && x.p[0] > 0);
+      return pts.slice(1).map((b, k) => ({ a: pts[k], b, change: b.p[5] / pts[k].p[5] - 1 })).filter((x) => Math.abs(x.change) >= FAIR_CHANGE_MIN);
+    }
+    function fairReason({ a, b }) {
+      if (a.p.length < 8 || b.p.length < 8) {
+        const dcf = [a, b].map((x) => fairMethods(x.p).some((m) => m.i === 1));
+        // Ajouter une estimation basse fait baisser la moyenne, la retirer la fait monter : sinon autre chose a joué en plus
+        const v = (dcf[1] ? b : a).p[1], explains = dcf[1] ? (v > a.p[5]) === (b.p[5] > a.p[5]) : (v < b.p[5]) === (b.p[5] > a.p[5]);
+        return dcf[0] !== dcf[1] ? `le DCF (${num(v)}) ${dcf[1] ? "est devenu exploitable et s'ajoute" : "s'est trop éloigné du cours et a été retiré"}${explains ? "" : ", mais une autre méthode ou des comptes mis à jour ont pesé davantage (détail pas encore enregistré à cette date)"}`
+          : "comptes mis à jour ou méthode ajoutée ; le détail n'était pas encore enregistré à cette date";
+      }
+      const before = fairMethods(a.p), after = fairMethods(b.p), has = (list, m) => list.find((x) => x.i === m.i);
+      const out = [...after.filter((m) => !has(before, m)).map((m) => `la méthode « ${m.label} » s'ajoute (${num(m.value)})`),
+        ...before.filter((m) => !has(after, m)).map((m) => `la méthode « ${m.label} » est retirée (trop loin du cours ou donnée absente)`),
+        ...after.filter((m) => has(before, m) && Math.abs(m.value / has(before, m).value - 1) >= 0.02).map((m) => `« ${m.label} » passe de ${num(has(before, m).value)} à ${num(m.value)}, l'entreprise ayant publié de nouveaux chiffres ou les prévisions ayant changé`)];
+      return out.join(" ; ") || "petits ajustements de chaque méthode";
+    }
+    function fairWhyHtml(dates, series) {
+      const steps = fairSteps(dates, series).sort((x, y) => Math.abs(y.change) - Math.abs(x.change)).slice(0, 3).sort((x, y) => (x.b.d < y.b.d ? 1 : -1));
+      const from = dates.find((_, k) => series[k]?.[5] > 0);
+      if (!from) return `<p>Pas encore de prix juste dans les relevés de cette action.</p>`;
+      const day = (d) => dayFmt.format(new Date(d + "T12:00:00"));
+      if (!steps.length) return `<p>Il est resté stable depuis le ${day(from)} : aucun écart de plus de 3 % entre deux relevés.</p>`;
+      return steps.map(({ a, b, change }) => { const move = b.p[0] / a.p[0] - 1;
+        return `<p><b>Entre le ${day(a.d)} et le ${day(b.d)}</b> : ${num(a.p[5])} → ${num(b.p[5])} (${pctFmt.format(change)}), cours ${pctFmt.format(move)}. ${fairReason({ a, b }).replace(/^./, (c) => c.toUpperCase())}.</p>`; }).join("")
+        + `<p class="help" style="margin:0">Un prix juste qui bouge sans le cours vient du calcul, pas du marché. Relevés environ hebdomadaires, hypothèses standard.</p>`;
+    }
+    document.addEventListener("click", async (e) => {
+      const b = e.target.closest("[data-fair-why]");
+      if (!b) return;
+      const box = b.nextElementSibling;
+      box.hidden = !box.hidden;
+      if (box.hidden || box.dataset.done) return;
+      box.textContent = "Lecture des relevés…";
+      try {
+        const h = await loadHistoryData();
+        box.innerHTML = fairWhyHtml(h.dates, h.series[b.dataset.fairWhy] || []);
+        box.dataset.done = "1";
+      } catch (err) { box.textContent = err.message; }
+    });
+
     async function showHistory(ticker) {
       const slot = document.querySelector(`[data-history-slot="${CSS.escape(ticker)}"]`);
       if (!slot) return;
@@ -5416,7 +5772,10 @@
       else if (fairFrom !== points[0]) notes.push(`prix juste relevé depuis le ${dateFmt.format(new Date(fairFrom.d))}`);
       const v2 = historyData.score_v2_from;
       if (v2 && points.some((x) => x.d < v2)) notes.push(`note recalculée sans le prix depuis le ${dateFmt.format(new Date(v2))}`);
-      notes.push(`Score qualité : ${points.map((x) => x.p[3] ?? "—").join(" → ")}`);
+      // Seulement les changements : « 12 → 12 → 12 → 12 » ne disait rien
+      const scores = points.map((x) => ({ d: x.d, q: x.p[3] })).filter((x, i, a) => x.q != null && (!i || x.q !== a[i - 1].q));
+      if (scores.length) notes.push(scores.length === 1 ? `Score qualité stable : ${num(scores[0].q)}/20`
+        : `Score qualité : ${scores.map((x, i) => `${num(x.q)}${i ? ` (${dateFmt.format(new Date(x.d))})` : ""}`).join(" → ")}`);
       // Puces à la place de la légende Chart.js (qui masquait aussi une courbe au toucher, sans que ça se voie)
       const lines = [
         ["h-price", "Cours", "--series-total", points.map((x) => x.p[0]), {}, true],
@@ -5491,17 +5850,21 @@
       });
     }
 
+    async function fetchFinancials(ticker) {
+      if (!financialsCache[ticker]) {
+        const res = await fetch(FINANCIALS_URL + encodeURIComponent(ticker) + ".json", { cache: "no-cache" });
+        if (res.status === 404) throw new Error("comptes pas encore archivés pour cette action (le calcul de nuit les ajoute par lots)");
+        if (!res.ok) throw new Error(`comptes indisponibles (${res.status})`);
+        financialsCache[ticker] = await res.json();
+      }
+      return financialsCache[ticker];
+    }
     async function showFinancials(ticker) {
       const slot = document.querySelector(`[data-financials-slot="${CSS.escape(ticker)}"]`);
       if (!slot) return;
       slot.innerHTML = `<div class="hypotheses">Chargement des comptes…</div>`;
       try {
-        if (!financialsCache[ticker]) {
-          const res = await fetch(FINANCIALS_URL + encodeURIComponent(ticker) + ".json", { cache: "no-cache" });
-          if (res.status === 404) throw new Error("comptes pas encore archivés pour cette action (le calcul de nuit les ajoute par lots)");
-          if (!res.ok) throw new Error(`comptes indisponibles (${res.status})`);
-          financialsCache[ticker] = await res.json();
-        }
+        await fetchFinancials(ticker);
       } catch (e) {
         slot.innerHTML = `<div class="hypotheses">${escapeHtml(e.message)}</div>`;
         return;
@@ -5740,14 +6103,16 @@
       const rows = periods.filter((p) => p.available).map((p) => {
         const ann = p.annualized != null ? `<div class="who muted" style="font-size:12px">${pctFmt.format(p.annualized)} /an</div>` : "";
         const diff = p.benchmark != null ? p.twr - p.benchmark : null;
-        return `<tr><td>${p.label}</td>
+        return `<tr><td>${p.label}${p.late_history ? `<div class="who muted" style="font-size:12px">du ${statsDate(p.from)}</div>` : ""}</td>
           <td><b class="${signClass(p.twr)}">${pctFmt.format(p.twr)}</b>${ann}</td>
           ${bench ? `<td class="bench">${p.benchmark != null ? pctFmt.format(p.benchmark) : "—"}${diff != null ? `<div style="font-size:12px" class="${signClass(diff)}">${pctFmt.format(Math.abs(diff)).replace("+", "").replace("%", "pt")} ${diff >= 0 ? "devant" : "derrière"}</div>` : ""}</td>` : ""}
           <td class="${signClass(p.gain)}">${signedEur(p.gain)}</td></tr>`;
       }).join("");
       const missing = periods.filter((p) => !p.available).map((p) => p.label.toLowerCase());
+      const late = periods.find((p) => p.late_history);
       el.innerHTML = `<table class="fees-table perf-table">
           <tr><th>Période</th><th><span data-term="Performance pondérée">Toi</span></th>${bench ? "<th>Indice</th>" : ""}<th>Gain</th></tr>${rows}</table>
+        ${late ? `<p class="help" style="margin-top:8px">Ton historique commence le ${statsDate(late.from)}, après ton premier achat (${statsDate(late.late_history)}) : le % et le gain « depuis le début » partent tous les deux de ce premier relevé. « Reconstituer l'historique » (Plus &gt; Opérations avancées) remonte jusqu'à l'achat.</p>` : ""}
         <p class="help" style="margin-top:8px"><span data-term="Performance pondérée">Performance pondérée par le temps</span> : tes apports ne la faussent pas, elle se compare directement à l'indice${bench ? ` (${escapeHtml(bench)}, dividendes réinvestis sauf CAC 40)` : ""}. Gain : plus-values et dividendes en euros sur la période, apports déduits.${missing.length ? ` Pas encore d'historique pour : ${missing.join(", ")}.` : ""}${bench ? "" : " Indice indisponible pour l'instant (Yahoo)."}</p>`;
     }
 
@@ -5774,7 +6139,35 @@
       if (r.volatility == null) notes.push(`Volatilité, Sharpe et bêta demandent au moins 40 relevés quotidiens (${r.daily_returns} pour l'instant).`);
       else if (r.sharpe == null) notes.push("Ratio de Sharpe affiché après 6 mois d'historique : avant, un rendement annualisé ne veut rien dire.");
       if (r.volatility != null && r.from) notes.push(`Volatilité, Sharpe et bêta sur les 12 derniers mois (depuis le ${statsDate(r.from)}), pire baisse depuis le début.`);
-      el.innerHTML = `<div class="stat">${cells.join("")}</div>${riskSentence(r)}${notes.length ? `<p class="help" style="margin-top:10px">${notes.join(" ")}</p>` : ""}`;
+      el.innerHTML = `<div class="stat">${cells.join("")}</div>${drawdownHtml(r)}${riskSentence(r)}${notes.length ? `<p class="help" style="margin-top:10px">${notes.join(" ")}</p>` : ""}`;
+      drawDrawdown(r);
+    }
+
+    // Courbe des baisses (décembre 2026, demande d'Enzo) : chaque jour, distance au plus haut atteint jusque-là, face à
+    // l'indice. 0 % = au sommet. Montre combien de temps une baisse a duré, pas seulement sa profondeur
+    let drawdownChart = null;
+    function drawdownHtml(r) {
+      const c = r.drawdown_curve || [];
+      if (c.length < 5 || !c.some((p) => p[1] < 0 || p[2] < 0)) return "";
+      const b = c.filter((p) => p[2] != null), below = b.filter((p) => p[1] < p[2] - 0.005).length;
+      return `<div class="saving-type">Écart avec le plus haut</div><div class="patri-curve"><canvas id="drawdown-canvas" aria-label="Baisses depuis le plus haut"></canvas></div>
+        ${b.length ? `<p class="help" style="margin:6px 0 0">0 % : tu es à ton plus haut. Tu étais plus bas que l'indice par rapport à son sommet ${below === 0 ? "à aucun moment" : `environ ${num(below / b.length * 100, 0)} % du temps`}.</p>` : `<p class="help" style="margin:6px 0 0">0 % : tu es à ton plus haut.</p>`}`;
+    }
+    function drawDrawdown(r) {
+      if (drawdownChart) { drawdownChart.destroy(); drawdownChart = null; }
+      const canvas = document.getElementById("drawdown-canvas"), c = r.drawdown_curve || [];
+      if (!canvas) return;
+      const x = (p) => new Date(p[0] + "T12:00:00").getTime();
+      const line = (label, i, color, extra) => ({ label, data: c.filter((p) => p[i] != null).map((p) => ({ x: x(p), y: p[i] })), borderColor: color, pointRadius: 0, pointHoverRadius: 4, borderWidth: 1.6, tension: 0, ...extra });
+      drawdownChart = new Chart(canvas, {
+        type: "line",
+        data: { datasets: [line("Toi", 1, cssVar("--accent-neg"), { fill: "origin", backgroundColor: cssVar("--accent-neg") + "33" }),
+          ...(c.some((p) => p[2] != null) ? [line("Indice", 2, cssVar("--muted"), { borderDash: [4, 3] })] : [])] },
+        options: { responsive: true, maintainAspectRatio: false, animation: false, interaction: { mode: "sameDate", intersect: false },
+          plugins: { legend: { labels: { color: cssVar("--muted"), boxWidth: 12 } }, tooltip: { callbacks: { title: (i) => dayFmt.format(new Date(i[0].parsed.x)), label: (i) => ` ${i.dataset.label} : ${pctFmt.format(i.parsed.y)}` } } },
+          scales: { x: { type: "linear", min: x(c[0]), max: x(c.at(-1)), ticks: { color: cssVar("--muted"), maxTicksLimit: 4, callback: (v) => dateFmt.format(new Date(v)) }, grid: { display: false } },
+            y: { max: 0, ticks: { color: cssVar("--muted"), maxTicksLimit: 5, callback: (v) => pctFmt.format(v) }, grid: { color: cssVar("--line") } } } },
+      });
     }
 
     // Une phrase en clair, prudente : le chiffre seul ne dit pas si c'est beaucoup
@@ -6966,7 +7359,8 @@
         ${taxRecap(y)}
         ${sales ? `<details class="realized-list"><summary>Ventes ${y.year} (${y.sales.length})</summary>${sales}</details>` : ""}
         ${dividends ? `<details class="realized-list"><summary>Dividendes ${y.year} (${y.dividends.length})</summary>${dividends}</details>` : ""}
-        <p class="help" style="margin-top:10px">Plus-values calculées au prix moyen pondéré, frais inclus. Sur le PEA, rien n'est imposé tant que tu ne fais pas de retrait. L'impôt du CTO est une estimation de ce qui reste à payer, dividende par dividende : la retenue étrangère (15 % aux États-Unis) efface les 12,8 % d'impôt sur le revenu, pas les prélèvements sociaux. Quand ton courtier a déjà prélevé l'acompte de 12,8 % sur un dividende étranger (Trade Republic), il est en trop : tu le récupères via ta déclaration. Le taux de la convention est déduit de la place de cotation (un ADR comme TSMC est compté américain). Les intérêts des espèces (Trade Republic) sont imposés à la même flat tax, sans convention ni abattement : dû = brut × flat tax, moins ce que le courtier a déjà prélevé (s'il n'a rien retenu, tout est à payer à la déclaration, case 2TR). Moins-values reportables et option pour le barème non prises en compte : fie-toi à ton IFU.</p>`;
+        <p class="help" style="margin-top:10px">Estimation à vérifier avec ton IFU. Sur le PEA, rien n'est imposé tant que tu ne fais pas de retrait.</p>
+        <details class="fold"><summary>Comment l'impôt est calculé</summary><p class="help" style="margin-top:0">Plus-values calculées au prix moyen pondéré, frais inclus. L'impôt du CTO est une estimation de ce qui reste à payer, dividende par dividende : la retenue étrangère (15 % aux États-Unis) efface les 12,8 % d'impôt sur le revenu, pas les prélèvements sociaux. Quand ton courtier a déjà prélevé l'acompte de 12,8 % sur un dividende étranger (Trade Republic), il est en trop : tu le récupères via ta déclaration. Le taux de la convention est déduit de la place de cotation (un ADR comme TSMC est compté américain). Les intérêts des espèces (Trade Republic) sont imposés à la même flat tax, sans convention ni abattement : dû = brut × flat tax, moins ce que le courtier a déjà prélevé (s'il n'a rien retenu, tout est à payer à la déclaration, case 2TR). Moins-values reportables et option pour le barème non prises en compte : fie-toi à ton IFU.</p></details>`;
     }
 
     document.getElementById("realized-year").addEventListener("change", (e) => renderRealized(e.target.value));
@@ -6994,7 +7388,7 @@
         <div style="margin-top:6px">${rows}</div>
         ${d.social_withheld ? `<p class="help">Prélèvements sociaux déjà retenus en France sur les dividendes : ${eur.format(d.social_withheld)}. Ils ne sont pas dus une seconde fois.</p>` : ""}
         ${pea}
-        <p class="help">Cases indicatives, à vérifier avec la notice de la déclaration. Si ton courtier est français, il t'envoie un IFU et pré-remplit la déclaration : c'est lui qui fait foi. Un courtier étranger n'en envoie pas, c'est à toi de reporter ces montants. Un compte ouvert auprès d'un établissement à l'étranger se déclare aussi chaque année (formulaire 3916, case 8UU) : vérifie auprès de ton courtier si c'est ton cas. Moins-values des années précédentes non déduites ici.</p>
+        <details class="fold"><summary>À savoir avant de déclarer</summary><p class="help" style="margin-top:0">Cases indicatives, à vérifier avec la notice de la déclaration. Si ton courtier est français, il t'envoie un IFU et pré-remplit la déclaration : c'est lui qui fait foi. Un courtier étranger n'en envoie pas, c'est à toi de reporter ces montants. Un compte ouvert auprès d'un établissement à l'étranger se déclare aussi chaque année (formulaire 3916, case 8UU) : vérifie auprès de ton courtier si c'est ton cas. Moins-values des années précédentes non déduites ici.</p></details>
         <button class="btn" data-tax-export="${y.year}">⬇ Exporter le récap et le détail (CSV)</button>`;
     }
     function exportTaxRecap(year) {
@@ -7038,6 +7432,7 @@
         document.querySelector(`#view-settings .spage[data-page="${name}"] .needs-portfolio`).hidden = !!overview;
         if (overview && name === "projection") renderProjection();  // graphique dessiné page cachée : sans taille
         if (overview && name === "goals") renderAllocation();
+        if (overview && name === "patrimoine") renderPatrimonyCurve();
       }
     }
     function closeSettingsPage() {
@@ -7203,7 +7598,7 @@
         if (avgRate !== null && ref.length >= 3) sentence += rate >= 0 ? `, ${rate >= avgRate ? "mieux que" : "moins que"} ta moyenne sur ${ref.length} mois (${budgetPct(avgRate)}).` : `. Sur ${ref.length} mois, tu mets de côté ${budgetPct(avgRate)} en moyenne.`;
         else sentence += ".";
         const top = Object.entries(m.cats).map(([k, t]) => [k, t - avgCat(k)]).sort((a, b) => b[1] - a[1])[0];
-        if (top && top[1] > 60 && ref.length >= 3) sentence += ` Le poste qui dépasse le plus son habitude : <b>${escapeHtml(top[0])}</b>, ${budgetSigned(top[1])} par rapport à sa moyenne.`;
+        if (top && top[1] > 60 && ref.length >= 3 && !budgetGap(months, m)) sentence += ` Le poste qui dépasse le plus son habitude : <b>${escapeHtml(top[0])}</b>, ${budgetSigned(top[1])} par rapport à sa moyenne.`;
       }
       const badge = (k, t) => {
         const avg = avgCat(k), ratio = avg > 0 ? t / avg - 1 : 0;
@@ -7230,6 +7625,7 @@
           ${budgetStatusHtml(m, months, last)}
           <p class="bud-sentence">${sentence}</p>
         </div>
+        ${budgetWhyHtml(months, m)}
         ${budgetGoalsHtml(m, { goal: budgetGoalFor(m.key), base: budgetGoalBase(m, months), partial: m.partial })}
         ${budgetCushionHtml(months)}
         ${budgetCatsHtml(m, badge, () => "", "ce mois-ci")}
@@ -7462,6 +7858,49 @@
       if (subsCost >= 15) tips.push(`Abonnements et jeux : ${budgetEur(subsCost)} ce mois-ci. Un tri de ce que tu n'utilises plus est un gain qui se répète tous les mois.`);
       return tips.slice(0, 3);
     }
+
+    // ===== Pourquoi ce mois a coûté plus (ou moins) cher que d'habitude (décembre 2026, demande d'Enzo) =====
+    // Référence : moyenne des autres mois complets (12 au plus). Chaque catégorie ajoute ou retire son écart, la somme
+    // fait l'écart total. Sur une hausse, les opérations d'un libellé jamais vu les autres mois sont dites « inhabituelles ».
+    const budgetOpKey = (o) => plainName(o.label).replace(/[\d/.:*-]+/g, " ").replace(/\s+/g, " ").trim();
+    function budgetGap(months, m) {
+      const at = months.indexOf(m), ref = months.filter((x) => !x.partial && x !== m && x.dep > 0).sort((a, b) => Math.abs(months.indexOf(a) - at) - Math.abs(months.indexOf(b) - at)).slice(0, 12);
+      if (m.partial || ref.length < 2) return null;
+      const usual = ref.reduce((a, x) => a + x.dep, 0) / ref.length;
+      const seen = new Set(ref.flatMap((x) => x.ops.filter((o) => BUDGET_SPENDING.has(o.kind)).map(budgetOpKey)));
+      const before = [months[at - 1], months[at - 2]];
+      const rows = [...new Set([m, ...ref].flatMap((x) => Object.keys(x.cats)))].map((cat) => {
+        const avg = ref.reduce((a, x) => a + (x.cats[cat] || 0), 0) / ref.length;
+        const ops = m.ops.filter((o) => BUDGET_SPENDING.has(o.kind) && o.category === cat).sort((a, b) => b.amount - a.amount);
+        return { cat, avg, now: m.cats[cat] || 0, gap: (m.cats[cat] || 0) - avg, ops: ops.map((o) => ({ ...o, unusual: !seen.has(budgetOpKey(o)) })),
+          streak: (m.cats[cat] || 0) > avg && before.every((x) => x && !x.partial && (x.cats[cat] || 0) > avg) };
+      }).filter((r) => Math.abs(r.gap) >= 1).sort((a, b) => Math.abs(b.gap) - Math.abs(a.gap));
+      return { usual, now: m.dep, gap: m.dep - usual, months: ref.length, rows };
+    }
+    function budgetWhyHtml(months, m) {
+      const g = budgetGap(months, m);
+      if (!g || !g.rows.length) return "";
+      const shown = g.rows.slice(0, 6), rest = g.rows.slice(6), max = Math.max(...shown.map((r) => Math.abs(r.gap)));
+      const top = g.rows.find((r) => (g.gap >= 0 ? r.gap > 0 : r.gap < 0));
+      const once = top && g.gap >= 0 ? top.ops.filter((o) => o.unusual).reduce((a, o) => a + o.amount, 0) : 0;
+      let text;
+      if (Math.abs(g.gap) < Math.max(30, g.usual * 0.03)) text = `Un mois ordinaire : ${budgetEur(g.now)} pour ${budgetEur(g.usual)} d'habitude.`;
+      else {
+        text = `Tu as dépensé <b>${budgetEur(Math.abs(g.gap))} de ${g.gap > 0 ? "plus" : "moins"}</b> que d'habitude (${budgetEur(g.usual)}). ${top ? `C'est surtout <b>${escapeHtml(top.cat)}</b> (${budgetSigned(top.gap)})` : ""}`;
+        text += once >= top.gap * 0.5 ? `, et l'essentiel vient de dépenses que tu n'as pas les autres mois : plutôt un coup unique.` : top.streak ? `, au-dessus de sa moyenne pour le 3e mois de suite : ça ressemble à une habitude.` : ".";
+      }
+      return `<div class="card">
+          <div class="bud-h">Pourquoi ce mois</div>
+          <p style="margin:0 0 8px;font-size:15px;line-height:1.5">${text}</p>
+          ${shown.map((r) => `<details class="bud-why-row"><summary class="why-row"><span>${escapeHtml(r.cat)}</span>${whyBarSpend(r.gap, max)}<span class="${r.gap > 0 ? "negative" : "positive"}">${budgetSigned(r.gap)}</span></summary>
+            <div class="bud-body"><div class="bud-line muted"><span>Ce mois-ci / d'habitude</span><span>${budgetEur(r.now)} / ${budgetEur(r.avg)}</span></div>
+            ${r.ops.slice(0, 4).map((o) => `<div class="bud-line"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(o.label)}${o.unusual ? ` <span class="muted">· inhabituel</span>` : ""}</span><span>${eur.format(o.amount)}</span></div>`).join("") || `<p class="help" style="margin:0">Aucune dépense ce mois-ci.</p>`}</div></details>`).join("")}
+          ${rest.length ? `<div class="why-row"><span>${rest.length} autre${rest.length > 1 ? "s" : ""}</span>${whyBarSpend(rest.reduce((a, r) => a + r.gap, 0), max)}<span>${budgetSigned(rest.reduce((a, r) => a + r.gap, 0))}</span></div>` : ""}
+          <p class="help" style="margin:6px 0 0">Écart de chaque catégorie avec la moyenne de ${g.months} autres mois complets. Touche une ligne pour voir les opérations.</p>
+        </div>`;
+    }
+    // Pour une dépense, ce qui dépasse est à droite et en rouge
+    const whyBarSpend = (v, max) => whyBar(v, max).replace(/var\(--(positive|accent-neg)\)/, v > 0 ? "var(--accent-neg)" : "var(--positive)");
 
     // En haut du mois (demande d'Enzo) : objectifs atteints ou non, et en cours de mois, où il en est de chaque budget
     // (part utilisée pour besoins, envies et plafonds, part de l'épargne visée déjà mise de côté) face au mois écoulé

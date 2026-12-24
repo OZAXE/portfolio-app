@@ -616,6 +616,85 @@ def test_se_deconnecter_de_cet_appareil(app_page):
     assert not errors, errors
 
 
+def test_pourquoi_ca_bouge(app_page):
+    """Explications sous les chiffres (décembre 2026) : séance du jour, période, cours, prix juste, budget, patrimoine."""
+    page, errors, api_calls = app_page
+    clean = lambda s: s.replace("\u202f", " ").replace("\xa0", " ")  # noqa: E731
+    page.wait_for_function("document.getElementById('day-why').textContent.includes('Air Liquide')")
+    # Rendement depuis l'achat replié : deux pourcentages visibles dans la carte (jour et période), le reste au toucher
+    assert not page.is_visible("#total-returns") and page.is_visible("#total-gain-short")
+    page.click(".home-more summary")
+    assert page.is_visible("#total-returns")
+
+    page.wait_for_selector("#spark-why [data-why]")
+    page.click("#spark-why [data-why]")
+    page.wait_for_function("document.querySelectorAll('#spark-why .why-row').length === 3")
+    why = clean(page.inner_text("#spark-why"))
+    assert "Air Liquide" in why and "MSCI World" in why and "achats et ventes retirés" in why
+    page.click("#spark-why [data-why]")
+    assert not page.locator("#spark-why .why-box").count()
+    page.click("[data-why-day]")
+    page.wait_for_selector("#view-portfolio:not([hidden]) #positions-sort [data-sort=day].active")
+    page.click("#history-why [data-why]")
+    page.wait_for_selector("#history-why .why-row")
+    # Opérations sur la courbe : celles du faux Sheet datent d'avant l'historique simulé, un achat y est ajouté
+    page.wait_for_function("transactions !== null")
+    page.evaluate("""() => { const d = overview.history.at(-5).date; transactions = [{ type: "Achat", ticker: "AI.PA", name: "Air Liquide", date: d, quantity: 1, price: 170, currency: "EUR", net: 170 }]; renderChart(); }""")
+    assert page.evaluate("chart.data.datasets.find((x) => x.label === 'Achat').data[0].ops.length") == 1
+    page.click("#chart-legend [data-line=p-trades]")
+    assert not page.evaluate("chart.data.datasets.some((x) => x.label === 'Achat')")
+    page.click("#chart-legend [data-line=p-trades]")
+    # Courbe des baisses : 10 % sous le sommet au 2e relevé, dessinée face à l'indice
+    page.click("#portfolio-tabs [data-ptab=performance]")
+    page.wait_for_function("stats && !stats.storedAt")
+    page.evaluate("""renderStatsRisk({ daily_returns: 5, volatility: null, drawdown: null, drawdown_curve: [["2026-12-01", 0, 0], ["2026-12-02", -0.1, -0.05], ["2026-12-03", -0.05, -0.02], ["2026-12-04", 0, 0], ["2026-12-07", 0, null]] })""")
+    assert page.evaluate("drawdownChart.data.datasets.length") == 2 and "50 % du temps" in clean(page.inner_text("#stats-risk"))
+    page.evaluate("transactions = null")
+    page.click("#portfolio-tabs [data-ptab=positions]")
+
+    # Fiche ouverte depuis une position, Yahoo coupé : celle du screener (cours, note), pas l'analyse en direct vide
+    page.evaluate("loadMarket()")
+    page.wait_for_function("market?.stocks?.length > 0")
+    page.click('#positions [data-position="AI.PA"]')
+    page.wait_for_selector("#view-stock:not([hidden]) .bigprice")
+    assert "N/A" not in page.inner_text(".bigprice") and "/20" in page.inner_text("#view-stock .pillars")
+    page.click("#price-periods [data-period=Tout]")
+    page.wait_for_function("priceChart?.data.datasets.some((x) => x.label === 'Achat')")
+    page.go_back()
+
+    calc = page.evaluate("""() => {
+      // Cours moyen de 100 € en 2021 au PER 20 (5 € de bénéfice) ; 180 € aujourd'hui pour 6 € -> bénéfice +20 %, PER 30 (+50 %)
+      const days = Array.from({ length: 12 }, (_, i) => [`2021-${String(i + 1).padStart(2, "0")}-15`, 100]);
+      const split = priceSplits(days, { eps: 6, eps_year: 2025, years: [{ year: 2021, pe: 20 }] }, 180)[0];
+      // Prix juste de 100 à 120 € : le PER historique (140) s'ajoute au PER du secteur (100) ; cours stable
+      const fair = fairWhyHtml(["2026-12-20", "2026-12-26"], [[110, null, null, 12, 0, 100, "f", 100], [110, null, null, 12, 0, 120, "f", 100, 140]]);
+      const old = fairWhyHtml(["2026-10-20", "2026-10-26"], [[110, null, null, 12, 0, 100, "f"], [110, null, null, 12, 0, 120, "f"]]);
+      // Trois mois à 1 000 € de loyer et 100 € de courses, puis 1 000 + 100 + 400 € de garage jamais vu : +400 €
+      const month = (key, extra) => { const ops = [["Loyer", "Logement", 1000], ["Super", "Courses", 100], ...extra].map(([label, category, amount]) => ({ date: key + "-05", label, category, amount, kind: "depense" }));
+        const cats = {}; ops.forEach((o) => (cats[o.category] = (cats[o.category] || 0) + o.amount)); return { key, ops, cats, dep: ops.reduce((a, o) => a + o.amount, 0) }; };
+      const months = [month("2026-08", []), month("2026-09", []), month("2026-10", []), month("2026-11", [["GARAGE 12/11", "Voiture", 400]])];
+      const gap = budgetGap(months, months[3]);
+      // Livret 1 000 € puis 1 500 €, titres 2 000 € puis 2 300 € dont 200 € achetés : +800 € = 700 épargnés + 100 de marché
+      const h = patrimonyHistory([{ date: "2026-11-01", total_value: 2000 }, { date: "2026-12-01", total_value: 2300 }],
+        [{ history: [{ date: "2026-12-01", amount: 1500 }, { date: "2026-11-01", amount: 1000 }] }, { history: [{ date: "2026-12-01", amount: 50 }] }]);
+      const part = patrimonySplit(h.points, [{ date: "2026-11-01", value: 2000, flow: 1900 }, { date: "2026-12-01", value: 2300, flow: 2100 }], []);
+      return { split, fair, old, gap: { gap: gap.gap, cat: gap.rows[0].cat, unusual: gap.rows[0].ops[0].unusual }, why: budgetWhyHtml(months, months[3]), h, part };
+    }""")
+    assert round(calc["split"]["epsGrowth"], 4) == 0.2 and round(calc["split"]["peGrowth"], 4) == 0.5 and round(calc["split"]["price"], 4) == 0.8
+    assert "PER historique" in calc["fair"] and "s'ajoute (140)" in calc["fair"] and "pas encore enregistré" in calc["old"]
+    assert calc["gap"] == {"gap": 400, "cat": "Voiture", "unusual": True} and "coup unique" in calc["why"]
+    assert [p["bank"] for p in calc["h"]["points"]] == [1050, 1550] and calc["h"]["assumed"] is True
+    assert calc["part"] == {"total": 800, "market": 100, "saved": 700}
+
+    page.click("#tabbar [data-view=settings]")
+    page.click('#settings-home [data-spage="patrimoine"]')
+    page.wait_for_selector("#patri-curve canvas")
+    assert "depuis le" in page.inner_text("#patri-curve")
+    page.wait_for_function("patriChart !== null")
+    assert not errors, errors
+    assert not [c for c in api_calls if c[2] >= 500], api_calls
+
+
 def test_infobulle_de_la_courbe_donne_chaque_enveloppe_a_la_meme_date(app_page):
     """Bug signalé par Enzo (26/11/2026) : en mode Performance, le PEA disparaissait de l'infobulle sur les dates
     récentes. Le mode « index » de Chart.js prend le n-ième point de chaque courbe ; le PEA commençant plus tard que le

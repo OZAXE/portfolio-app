@@ -26,6 +26,7 @@ RISK_FREE = 0.02  # taux sans risque (taux de dépôt BCE, ~2 % depuis juin 2025
 TRADING_DAYS = 252
 MAX_DAILY_GAP = 5  # jours calendaires : au-delà (anciens relevés hebdomadaires), pas un rendement quotidien
 MIN_DAILY_RETURNS = 40  # en dessous, volatilité et bêta ne veulent rien dire
+HISTORY_LAG_DAYS = 7  # premier relevé au plus une semaine après le premier achat : l'historique couvre tout
 MIN_SHARPE_DAYS = 180  # un rendement annualisé sur moins de 6 mois est trop bruité
 
 PERIODS = (("1m", "1 mois"), ("ytd", "Depuis le 1er janv."), ("1y", "1 an"),
@@ -127,14 +128,19 @@ def compute_periods(points: list[dict], flows: list[Flow], today: date, bench: _
                 result.append({"key": key, "label": label, "available": False})
                 continue
         base = points[base_i]
-        # Gain en euros : depuis le début, tout l'argent versé compte (valeur de départ nulle)
-        start_value = 0.0 if key == "all" else base["value"]
-        net_flows = sum(fl.amount for fl in flows if key == "all" or base["date"] < fl.day <= end["date"])
+        # Gain en euros : depuis le début, tout l'argent versé compte (valeur de départ nulle), à condition que
+        # l'historique commence avec le premier achat. Sinon (achats de janvier 2025, premier relevé en novembre 2026)
+        # le % partait du premier relevé et les euros du premier achat : +11 % à côté de +1 246 € sur deux durées
+        from_zero = key == "all" and not (flows and (base["date"] - flows[0].day).days > HISTORY_LAG_DAYS)
+        start_value = 0.0 if from_zero else base["value"]
+        net_flows = sum(fl.amount for fl in flows if from_zero or base["date"] < fl.day <= end["date"])
         twr = end["index"] / base["index"] - 1
         days = (end["date"] - base["date"]).days
         row = {"key": key, "label": label, "available": True, "from": base["date"].isoformat(),
                "days": days, "twr": round(twr, 6), "annualized": _round(_annualize(twr, days)),
                "gain": round(end["value"] - start_value - net_flows, 2)}
+        if key == "all" and not from_zero:
+            row["late_history"] = flows[0].day.isoformat()  # premier achat, avant le premier relevé
         if bench:
             b0, b1 = bench.at(base["date"]), bench.at(end["date"])
             row["benchmark"] = round(b1 / b0 - 1, 6) if b0 and b1 else None
@@ -170,6 +176,23 @@ def drawdown(series: list[tuple[date, float]]) -> dict | None:
             "recovered": recovered.isoformat() if recovered else None, "current": round(series[-1][1] / top - 1, 6)}
 
 
+DRAWDOWN_POINTS = 120  # points gardés pour la courbe des baisses (le calcul est rangé dans une cellule du Sheet)
+
+
+def drawdown_curve(points: list[dict], bench: _Lookup | None) -> list[list]:
+    """[date, écart avec le plus haut, celui de l'indice] : 0 au sommet, -0,10 quand il manque 10 %. Un point par paquet
+    de jours, le plus bas du portefeuille : une moyenne effacerait la pire baisse affichée à côté."""
+    rows, top, bench_top = [], 0.0, 0.0
+    for p in points:
+        top = max(top, p["index"])
+        b = bench.at(p["date"]) if bench else None
+        bench_top = max(bench_top, b or 0.0)
+        rows.append([p["date"].isoformat(), round(p["index"] / top - 1, 4) if top else 0.0, round(b / bench_top - 1, 4) if b else None])
+    size = math.ceil(len(rows) / DRAWDOWN_POINTS)
+    kept = [min(rows[i:i + size], key=lambda r: r[1]) for i in range(0, len(rows), size)]
+    return kept if kept[-1] is rows[-1] else [*kept, rows[-1]]
+
+
 def compute_risk(points: list[dict], today: date, bench: _Lookup | None) -> dict | None:
     """Volatilité, Sharpe et bêta sur les 12 derniers mois (ou depuis le début si plus court) ; pire baisse
     depuis le début. Seuls les écarts d'au plus 5 jours entre relevés comptent comme rendements quotidiens."""
@@ -177,7 +200,8 @@ def compute_risk(points: list[dict], today: date, bench: _Lookup | None) -> dict
         return None
     window_start = _years_back(today, 1)
     daily = [p for p in points if p["return"] is not None and p["gap"] <= MAX_DAILY_GAP and p["date"] > window_start]
-    result = {"daily_returns": len(daily), "drawdown": drawdown([(p["date"], p["index"]) for p in points])}
+    result = {"daily_returns": len(daily), "drawdown": drawdown([(p["date"], p["index"]) for p in points]),
+              "drawdown_curve": drawdown_curve(points, bench)}
     if len(daily) < MIN_DAILY_RETURNS:
         return result | {"volatility": None, "sharpe": None, "beta": None}
     volatility = _stdev([p["return"] for p in daily]) * math.sqrt(TRADING_DAYS)
@@ -376,6 +400,82 @@ def weekly_summary_of(sheet_id: str, day: date) -> dict | None:
     summary = index_summary(sheet_id, today=day + timedelta(days=1))
     rows = ((summary or {}).get("envelopes") or {}).get("Total") or []
     return weekly_summary(rows, day)
+
+
+def currency_gain(operations, envelopes: dict[str, str], attribution: dict, currencies: dict[str, str], rates: dict,
+                  today: date) -> dict[str, float]:
+    """Part du gain de la période due au taux de change, par devise : ce que chaque euro placé dans une ligne en devise a
+    gagné parce que la devise a bougé, le cours de l'action étant laissé de côté. Valeur au départ x (taux actuel /
+    taux au départ - 1), puis pareil pour chaque achat depuis son jour ; une vente ou un dividende sort du calcul à son jour.
+    1 000 € d'Apple au départ, dollar de 0,90 à 0,81 € : 1 000 x (0,81 / 0,90 - 1) = -100 €."""
+    start = date.fromisoformat(attribution["from"])
+    effects: dict[str, float] = defaultdict(float)
+
+    def add(currency, amount, day):
+        history = rates.get(currency)
+        before, now = (history.at(day), history.last) if history else (None, None)
+        if before and now:
+            effects[currency] += amount * (now / before - 1)
+
+    held = {(line["envelope"], line["ticker"]) for line in attribution["lines"]}
+    for line in attribution["lines"]:
+        if line["start"]:
+            add(currencies.get(line["ticker"], "EUR"), line["start"], start)
+    for op in operations:
+        key = (envelopes.get(op.account, "CTO"), op.ticker.upper())
+        if key in held and op.kind in ("Achat", "Vente", "Dividende") and (op.day > start or not attribution["based"]):
+            add(currencies.get(key[1], "EUR"), op.net if op.kind == "Achat" else -op.net, op.day)
+    return {c: round(v, 2) for c, v in effects.items() if c != "EUR" and abs(v) >= 0.005}
+
+
+def why_summary(sheet_id: str, since: date, today: date | None = None) -> dict:
+    """« Pourquoi ? » sous la variation d'une période : gain de chaque ligne depuis le relevé du jour `since`, dividendes
+    reçus, effet du change et évolution du MSCI World sur les mêmes dates."""
+    from .daily import RateHistory, base_currency
+    from .performance import BENCHMARKS, download_closes, eur_closes
+    from .realized import read_ledger
+    from .sheets import get_overview
+
+    today = today or date.today()
+    ledger = read_ledger(sheet_id)
+    operations = [op for op in ledger.raw if op.kind in ("Achat", "Vente", "Dividende", *SHARE_TYPES)]
+    current, _ = _live_values(get_overview(sheet_id).holdings)
+    listed = {t.upper(): c for t, c in ledger.currencies.items()}
+    before = sorted({op.ticker.upper() for op in operations if op.day <= since and op.kind in ("Achat", "Vente")})
+    window = (since - timedelta(days=10)).isoformat()
+    closes: dict[str, _Lookup] = {}
+    if before:
+        try:
+            frame = eur_closes(before, listed, window)
+            closes = {t: _Lookup([(d.date(), float(v)) for d, v in frame[t].dropna().items()]) for t in frame.columns}
+        except Exception:  # Yahoo muet : lignes signalées dans `missing`, jamais de faux gain
+            pass
+    names = {t.upper(): n for t, n in ledger.names.items()}
+    # Aucune opération avant la date (historique commencé avec le premier achat) : tout le gain, sans point de départ
+    base = since if any(op.day <= since for op in operations) else None
+    result = compute_attribution(operations, ledger.envelopes, current, closes, base, today, names)
+    # Cours de départ introuvable : la ligne serait comptée comme entièrement gagnée, on la retire et on la signale
+    result["lines"] = [r for r in result["lines"] if r["ticker"] not in result["missing"]]
+    result["total"] = round(sum(r["gain"] for r in result["lines"]), 2)
+    result["based"] = base is not None
+    currencies = {t: base_currency(c) for t, c in listed.items()}
+    foreign = sorted({currencies.get(r["ticker"], "EUR") for r in result["lines"]} - {"EUR"})
+    result["currency"], result["benchmark"] = {}, None
+    try:
+        if foreign:
+            frame = download_closes([f"{c}EUR=X" for c in foreign], window)
+            rates = {c: RateHistory(frame[f"{c}EUR=X"]) for c in foreign if f"{c}EUR=X" in frame}
+            result["currency"] = currency_gain(operations, ledger.envelopes, result, currencies, rates, today)
+        ticker, label = BENCHMARKS["world"]
+        series = download_closes([ticker], window)[ticker].dropna()
+        start = _Lookup([(d.date(), float(v)) for d, v in series.items()]).at(date.fromisoformat(result["from"]))
+        if start:
+            result["benchmark"] = {"name": label, "pct": round(float(series.iloc[-1]) / start - 1, 6)}
+    except Exception:  # Yahoo muet : les lignes suffisent à expliquer l'essentiel
+        pass
+    result["dividends"] = round(sum(op.net for op in operations if op.kind == "Dividende"
+                                    and (op.day > since or base is None)), 2)
+    return result
 
 
 # Périodes de la courbe de cours d'une fiche (boutons du front) : gain de ta ligne sur chacune

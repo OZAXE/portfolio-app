@@ -408,7 +408,9 @@ def update_history(path: Path, stocks: dict[str, dict]) -> None:
     Le prix juste (6e valeur) est arrivé en septembre 2026 : les relevés plus anciens n'en ont que 5, et une
     fiche pas encore réanalysée depuis son arrivée donne None, jamais un faux chiffre.
     Verdict (7e valeur, novembre 2026) : une lettre (VERDICT_CODES), pour le bilan du prix juste de l'appli
-    (« Plus > Bilan du prix juste ») ; « incertaine » ne se déduit pas du seul prix juste."""
+    (« Plus > Bilan du prix juste ») ; « incertaine » ne se déduit pas du seul prix juste.
+    Valeurs 8 à 10 (décembre 2026) : estimation par le PER du secteur, le PER historique et la valeur comptable, pour dire
+    dans la fiche pourquoi le prix juste a changé (une méthode qui s'ajoute, un bénéfice mis à jour)."""
     history = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {"dates": [], "series": {}}
     today = datetime.now(timezone.utc).date()
     if history["dates"] and (today - datetime.fromisoformat(history["dates"][-1]).date()).days < HISTORY_EVERY_DAYS:
@@ -428,7 +430,10 @@ def update_history(path: Path, stocks: dict[str, dict]) -> None:
         else:
             point = [rounded(s.get("price"), 4), rounded(s.get("intrinsic_value"), 2), rounded(s.get("margin_of_safety"), 1),
                      rounded(s.get("quality_score"), 1), 1 if s.get("dcf_reliable") else 0, rounded(s.get("fair_value"), 2),
-                     VERDICT_CODES.get(s.get("fair_value_verdict"))]
+                     VERDICT_CODES.get(s.get("fair_value_verdict")),
+                     *(rounded(s.get(k), 2) for k in ("fair_value_pe", "fair_value_hist_pe", "fair_value_pb"))]
+            while len(point) > 7 and point[-1] is None:
+                point.pop()  # sans valeur comptable (hors banques) : un caractère de moins par action et par relevé
         series = history["series"].setdefault(ticker, [None] * n)
         series.extend([None] * (n - len(series)))  # action entrée dans l'univers en cours de route
         series.append(point)
