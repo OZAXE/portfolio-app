@@ -698,6 +698,9 @@
     .bud-todo { border-top: 1px solid var(--line); padding: 10px 0; }
     .bud-todo:first-of-type { border-top: 0; }
     .bud-todo .bud-op .lib { white-space: normal; }
+    .bud-fix { display: grid; gap: 4px; }
+    .bud-fix > .link-btn { justify-self: start; font-size: 12px; padding: 0; }
+    .bud-todo-form[hidden] { display: none; }
     .bud-todo-form { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
     .bud-todo-form select, .bud-todo-form input[type=text], .bud-drive input[type=text] { background: var(--card-2); border: 1px solid var(--line);
       border-radius: 8px; color: var(--text); font: inherit; font-size: 15px; padding: 8px; width: 100%; min-width: 0; }
@@ -1883,6 +1886,28 @@
         : "";
     }
 
+    // Infobulle des courbes datées (Évolution du portefeuille, comparaison à un indice) : chaque courbe donne sa
+    // valeur à la date touchée. Le mode « index » de Chart.js prend le n-ième point de chaque courbe : il ne marche
+    // que si toutes commencent le même jour. Bug signalé par Enzo (26/11/2026) : le PEA commence après le Total
+    // (10 avril 2025), donc au 24 novembre son n-ième point n'existait pas (PEA absent de l'infobulle), et au 25 août
+    // l'infobulle montrait la valeur du PEA d'une autre date. Ici : date la plus proche du doigt parmi toutes les
+    // courbes, puis le point de chaque courbe à cette date exacte (une courbe sans relevé ce jour-là n'est pas citée).
+    function sameDateItems(chart, e) {
+      const at = chart.scales.x.getValueForPixel(Chart.helpers.getRelativePosition(e, chart).x);
+      const visible = chart.data.datasets.map((d, i) => i).filter((i) => chart.isDatasetVisible(i));
+      let best = null;
+      for (const i of visible) for (const p of chart.data.datasets[i].data) {
+        if (p?.x != null && p.y != null && (best == null || Math.abs(p.x - at) < Math.abs(best - at))) best = p.x;
+      }
+      if (best == null) return [];
+      return visible.flatMap((datasetIndex) => {
+        const index = chart.data.datasets[datasetIndex].data.findIndex((p) => p?.x === best && p.y != null);
+        const element = chart.getDatasetMeta(datasetIndex).data[index];
+        return index >= 0 && element ? [{ element, datasetIndex, index }] : [];
+      });
+    }
+    if (window.Chart) Chart.Interaction.modes.sameDate = sameDateItems;
+
     const chartAmount = (v) => (settings.privacy ? "•••• €" : eurFmt.format(v));
     const chartTick = (v) => (settings.privacy ? "" : `${Math.round(v / 100) / 10} k€`);
 
@@ -1901,7 +1926,7 @@
           })),
         },
         options: {
-          responsive: true, maintainAspectRatio: false, interaction: { mode: "index", intersect: false },
+          responsive: true, maintainAspectRatio: false, interaction: { mode: "sameDate", intersect: false },
           plugins: {
             legend: { display: false },
             tooltip: { callbacks: { title: (items) => dateFmt.format(new Date(items[0].parsed.x)), label: (item) => ` ${item.dataset.label} : ${fmt(item.parsed.y)}` } },
@@ -2095,7 +2120,7 @@
         options: {
           responsive: true,
           maintainAspectRatio: false,
-          interaction: { mode: "index", intersect: false },
+          interaction: { mode: "sameDate", intersect: false },
           plugins: {
             legend: { display: false },
             tooltip: {
@@ -7027,7 +7052,7 @@
         </div>`;
       // Dossier Drive configuré : le bouton de lecture passe en bas (demande d'Enzo), le budget du mois d'abord
       el.innerHTML = head + budgetTodoHtml() + (budgetYearView() ? budgetYearHtml(months, last) : budgetMonthHtml(months, last))
-        + (budget.drive?.folder ? budgetDriveHtml() : "");
+        + (budget.drive?.folder ? budgetDriveHtml() : "") + budgetSubLists();
     }
 
     function budgetMonthHtml(months, last) {
@@ -7534,12 +7559,25 @@
             : `<p class="help" style="margin:0">Aucune dépense relevée ${when}.</p>`}
         </div>`;
     }
+    // Revenus : une ligne dépliable par type (Salaire, Remboursement...), avec ses opérations pour vérifier le classement
+    // (demande d'Enzo : il ne voyait que les totaux). « Corriger » ouvre le même formulaire que « À catégoriser ».
     function budgetRevHtml(p, when) {
       const revRows = Object.entries(p.revenus).filter(([, a]) => a > 0).sort((a, b) => b[1] - a[1]);
+      const rows = revRows.map(([k, a]) => {
+        const ops = p.ops.filter((o) => o.kind === "revenu" && o.category === k).sort((x, y) => y.date.localeCompare(x.date) || y.amount - x.amount);
+        return `<details class="bud-cat bud-rev">
+          <summary><span class="bud-dot" style="background:var(--positive)"></span>
+            <span class="bud-cname" style="min-width:0">${escapeHtml(k)}</span>
+            <span class="bud-amt"><b>${budgetEur(a)}</b><span>${ops.length} opération${ops.length > 1 ? "s" : ""} · ${budgetPct(a / p.rev)}</span></span></summary>
+          <div class="bud-body"><div class="bud-ops">${ops.map((o) => `<div class="bud-fix" data-bud-todo="${o.row}">
+            ${budgetOpRow(o)}
+            <button class="link-btn" data-bud-fix>Corriger</button>
+            <div class="bud-todo-form" hidden>${budgetFormFields(o, false)}</div>
+          </div>`).join("")}</div></div></details>`;
+      }).join("");
       return `<div class="card">
           <div class="bud-h">Revenus</div>
-          ${revRows.length ? revRows.map(([k, a]) => `<div class="bud-line" style="font-size:15px;margin-bottom:6px"><span>${escapeHtml(k)}</span><span>${budgetEur(a)} <span class="muted">· ${budgetPct(a / p.rev)}</span></span></div>`).join("")
-            : `<p class="help" style="margin:0">Aucun revenu relevé ${when}.</p>`}
+          ${revRows.length ? `<div>${rows}</div>` : `<p class="help" style="margin:0">Aucun revenu relevé ${when}.</p>`}
         </div>`;
     }
     // ===== Plan d'épargne : livret (matelas de sécurité) et investissement (décembre 2026, demande d'Enzo) =====
@@ -7888,26 +7926,31 @@
       }
       return subs;
     }
+    // Listes de sous-catégories (une par catégorie), écrites une fois dans la page : le formulaire d'une opération à
+    // catégoriser et celui d'un revenu à corriger s'en servent
+    function budgetSubLists() {
+      const subs = budgetCategories();
+      return Object.keys(subs).sort((a, b) => a.localeCompare(b, "fr"))
+        .map((c, i) => `<datalist id="bud-subs-${i}">${[...subs[c]].sort().map((v) => `<option value="${escapeHtml(v)}">`).join("")}</datalist>`).join("");
+    }
+    function budgetFormFields(o, remember) {
+      const cats = Object.keys(budgetCategories()).sort((a, b) => a.localeCompare(b, "fr"));
+      return `<select data-bud-cat aria-label="Catégorie"><option value="">Catégorie…</option>${cats.map((c, i) => `<option value="${escapeHtml(c)}" data-list="bud-subs-${i}">${escapeHtml(c)}</option>`).join("")}</select>
+              <input type="text" data-bud-sub placeholder="Sous-catégorie" aria-label="Sous-catégorie" autocomplete="off">
+              <label><input type="checkbox" data-bud-remember ${remember ? "checked" : ""}> Toujours ainsi pour « ${escapeHtml(o.key || o.label.slice(0, 40))} »</label>
+              <button class="btn" data-bud-save>Ranger</button>`;
+    }
     function budgetTodoHtml() {
       const todo = budget.operations.filter((o) => o.kind === "a_categoriser").sort((a, b) => b.date.localeCompare(a.date));
       if (!todo.length) return "";
-      const subs = budgetCategories();
-      const cats = Object.keys(subs).sort((a, b) => a.localeCompare(b, "fr"));
-      const lists = cats.map((c, i) => `<datalist id="bud-subs-${i}">${[...subs[c]].sort().map((v) => `<option value="${escapeHtml(v)}">`).join("")}</datalist>`).join("");
       return `<div class="card">
           <div class="bud-h">À catégoriser (${todo.length})</div>
           <p class="help" style="margin:0 0 4px">Aucune règle ne reconnaît ces opérations (nouveau commerce, virement inhabituel). Comptées dans les dépenses en attendant.
             « Toujours ainsi » crée une règle : les prochaines du même libellé seront rangées toutes seules.</p>
           ${todo.map((o) => `<div class="bud-todo" data-bud-todo="${o.row}">
             ${budgetOpRow(o)}
-            <div class="bud-todo-form">
-              <select data-bud-cat aria-label="Catégorie"><option value="">Catégorie…</option>${cats.map((c, i) => `<option value="${escapeHtml(c)}" data-list="bud-subs-${i}">${escapeHtml(c)}</option>`).join("")}</select>
-              <input type="text" data-bud-sub placeholder="Sous-catégorie" aria-label="Sous-catégorie" autocomplete="off">
-              <label><input type="checkbox" data-bud-remember checked> Toujours ainsi pour « ${escapeHtml(o.key || o.label.slice(0, 40))} »</label>
-              <button class="btn" data-bud-save>Ranger</button>
-            </div>
+            <div class="bud-todo-form">${budgetFormFields(o, true)}</div>
           </div>`).join("")}
-          ${lists}
         </div>`;
     }
     async function budgetSave(box) {
@@ -8105,6 +8148,13 @@
       }
       const save = e.target.closest("[data-bud-save]");
       if (save) return budgetSave(save.closest("[data-bud-todo]"));
+      const fix = e.target.closest("[data-bud-fix]");
+      if (fix) {
+        const form = fix.nextElementSibling;
+        form.hidden = !form.hidden;
+        fix.textContent = form.hidden ? "Corriger" : "Annuler";
+        return;
+      }
       const sync = e.target.closest("[data-bud-sync]");
       if (sync) return budgetSync(sync);
       const folder = e.target.closest("[data-bud-folder]");

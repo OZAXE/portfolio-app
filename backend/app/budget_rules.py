@@ -113,7 +113,25 @@ def extract_key(label: str) -> str:
 
 
 def clean_key(key: str) -> str:
-    return TRAILING_DATE.sub("", _squash(key))
+    return strip_references(TRAILING_DATE.sub("", _squash(key)))
+
+
+def strip_references(key: str) -> str:
+    """Retire les numéros qui changent d'une fois à l'autre (novembre 2026, bug signalé par Enzo) : le salaire d'octobre
+    « ACME ETUDES 26340004 » et celui de novembre « ACME ETUDES 26351702 » donnaient deux clés, donc la règle
+    apprise en octobre ne reconnaissait pas novembre. Un mot d'au moins 3 chiffres perd ses chiffres, puis n'est gardé
+    que s'il lui reste au moins 3 lettres : « acme etudes 26340004 » -> « acme etudes »,
+    « dupont jean/refab-26104358 » -> « dupont jean/refab », « boulogne-bil 03/11 12h37 » -> « boulogne-bil ».
+    Une clé qui ne garderait presque rien (« 1812457 ») reste telle quelle."""
+    words = []
+    for word in key.split():
+        if sum(c.isdigit() for c in word) >= 3:
+            word = re.sub(r"\d+", "", word).strip("-/.,:;*()#%+_'")
+            if sum(c.isalpha() for c in word) < 3:
+                continue
+        words.append(word)
+    stripped = " ".join(words)
+    return stripped if sum(c.isalpha() for c in stripped) >= 2 else key
 
 
 # Préfixes et morceaux sans nom des libellés des autres banques (BoursoBank « CARTE 03/11/26 CARREFOUR CB*1234 »,
@@ -135,7 +153,8 @@ def generic_key(label: str) -> str:
 
 
 def line_key(line: "Line") -> str:
-    return generic_key(line.label) if line.generic else extract_key(line.label)
+    # clean_key des deux côtés : compile_rules nettoie aussi les règles, « super u 123 » doit donner « super u » partout
+    return clean_key(generic_key(line.label)) if line.generic else extract_key(line.label)
 
 
 # --- Catégorie ---

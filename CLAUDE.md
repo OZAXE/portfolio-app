@@ -222,6 +222,9 @@ Pour voir le front sans backend : servir `frontend/` (`python -m http.server`) e
   couleur d'après ce gain (achats retirés). `inPeriod` / `periodGain` / `periodWhen` prennent la période en paramètre.
   Bug corrigé au passage : `el.hidden = false` ne fait rien sur un SVG (pas de propriété `hidden`), la mini-courbe
   n'était jamais affichée ; utiliser `toggleAttribute("hidden", ...)` sur un élément SVG.
+  Infobulle (novembre 2026, bug signalé par Enzo) : mode d'interaction `sameDate` (`sameDateItems`) sur la courbe
+  d'Évolution et la comparaison à un indice, jamais `index` : le n-ième point du PEA (qui commence après le Total) n'est
+  pas à la même date, donc le PEA disparaissait de l'infobulle sur les dates récentes, ou affichait la valeur d'un autre jour.
 
 - **Secteur et zone des titres** : pris dans le screener (`sector`, `country`) à la saisie manuelle et à
   l'import (`write_import(profiles=...)`). Les titres importés avant (secteur vide, « Non classé ») sont
@@ -578,6 +581,13 @@ Pour voir le front sans backend : servir `frontend/` (`python -m http.server`) e
   Estimation donnée à Enzo : 5 à 15 % des opérations d'un mois à ranger à la main (nouveaux commerces), davantage en voyage.
   `/budget/import` (ancien envoi d'`outputs.xlsx`) refusé une fois le dossier configuré, sauf `force` : la tâche Windows de
   21 h aurait remplacé l'onglet. L'ancienne section ci-dessus (PC, `envoyer_budget.py`) reste pour l'historique.
+  Numéros de référence retirés de la clé (novembre 2026, bug signalé par Enzo : son salaire redemandé chaque mois, le
+  virement porte un numéro qui change) : `strip_references` dans `clean_key`, appliqué aussi aux règles exactes déjà
+  apprises (une règle « <employeur> 26340004 » reconnaît le mois suivant). Un mot d'au moins 3 chiffres perd ses chiffres
+  et n'est gardé que s'il lui reste 3 lettres ; une clé qui deviendrait vide reste telle quelle.
+  Revenus détaillés (même demande) : chaque type de revenu (Salaire, Remboursement...) se déplie sur ses opérations
+  (`budgetRevHtml`, `details.bud-rev`), avec « Corriger » qui ouvre le formulaire de « À catégoriser » (`budgetFormFields`,
+  « Toujours ainsi » décoché) ; listes de sous-catégories écrites une fois dans la page (`budgetSubLists`).
   Carte Drive en haut de la page tant que le dossier n'est pas configuré, puis en bas, sous le budget (demande d'Enzo).
   Export du CA du 06/11/2026 (téléchargé depuis le téléphone) : en-tête « Date d'opération » au lieu de « Date »,
   montants en texte « 1,638.26 » (virgule des milliers), livrets à la suite du compte de dépôt (lus comme avant :
@@ -672,6 +682,11 @@ Pour voir le front sans backend : servir `frontend/` (`python -m http.server`) e
   - soldes des comptes (`bank_balances`) lus seulement dans les fichiers Excel (le CSV n'en a pas).
   Point de confiance dit à Enzo : la clé du compte de service peut techniquement lire les relevés des amis (comme leur
   portefeuille). Briefs perso et outils de maintenance restent administrateur.
+
+- **Alertes de la nuit (décembre 2026, audit).** Elles comparent `prev_*` (veille) à la fiche du jour. `run.py` crée une
+  fiche neuve à chaque réanalyse (2 000 par nuit, donc presque toutes) : `keep_previous` y reporte les `prev_*`, sinon
+  aucune alerte ne part (cas d'octobre à décembre 2026). Toute nouvelle valeur comparée va dans `TRACKED_FIELDS`. Une
+  chute de plus de 40 % est annoncée avec « division d'actions possible ».
 
 - **Briefs hebdo (octobre 2026).** `briefs.py` lit le dossier Drive de l'utilisateur (`briefs_folder` de
   `USERS_JSON`, `PUBLIC_BRIEFS_FOLDER` pour les amis et inscrits), compte de service en `drive.readonly`. Brief = `.html`
