@@ -991,6 +991,8 @@
     details.bud-why-row > summary { cursor: pointer; list-style: none; }
     details.bud-why-row > summary::-webkit-details-marker { display: none; }
     details.bud-why-row .bud-body { padding: 0 0 8px; }
+    .segmented[hidden] { display: none; }
+    #patri-curve { margin-top: 18px; }
     .patri-curve { height: 190px; position: relative; margin-top: 8px; }
 </style>
   <script>
@@ -2244,6 +2246,19 @@
       ]);
       const fmt = chartMode === "value" ? chartAmount : (v) => pctFmt.format(v);
 
+      // Tes opérations posées sur la courbe Total (la seule qui les contient toutes), au relevé du jour ou au suivant
+      if (!transactions) loadTrades();
+      const totalLine = datasets.find((d) => d.label === "Total"), ops = (transactions || []).filter((t) => TRADE_MARKS[t.type]);
+      if (ops.length) document.getElementById("chart-legend").innerHTML += lineChip("p-trades", "Tes opérations", cssVar("--text"), totalLine ? "" : "Allume la courbe Total");
+      if (totalLine && lineShown("p-trades") && totalLine.data.length) {
+        const marks = marksOn(totalLine.data.map((p) => new Date(p.x).toISOString().slice(0, 10)), ops);
+        for (const [kind, style] of Object.entries(TRADE_MARKS)) {
+          const data = Object.entries(marks).filter(([, l]) => l.some((t) => t.type === kind)).map(([i, l]) => ({ ...totalLine.data[i], ops: l.filter((t) => t.type === kind) }));
+          if (data.length) datasets.push({ label: kind, data, showLine: false, order: -1, pointHoverRadius: 7, borderColor: cssVar("--bg"), borderWidth: 1, ...style, pointRadius: style.pointRadius - 1, backgroundColor: cssVar(style.color) });
+        }
+        if (Object.keys(marks).length) document.getElementById("bench-summary").insertAdjacentHTML("beforeend", " ▲ achat, ▼ vente, ● dividende : touche la courbe pour les lire.");
+      }
+
       if (chart) chart.destroy();
       chart = new Chart(document.getElementById("history-chart"), {
         type: "line",
@@ -2258,7 +2273,8 @@
               callbacks: {
                 title: (items) => dateFmt.format(new Date(items[0].parsed.x))
                   + (items[0].parsed.x === livePointTime(points) ? " (en direct)" : ""),
-                label: (item) => ` ${item.dataset.label} : ${fmt(item.parsed.y)}`,
+                label: (item) => (item.raw.ops ? [...item.raw.ops.slice(0, 3).map(tradeLine), ...(item.raw.ops.length > 3 ? [` et ${item.raw.ops.length - 3} autres`] : [])]
+                  : ` ${item.dataset.label} : ${fmt(item.parsed.y)}`),
               },
             },
           },
@@ -3159,7 +3175,7 @@
       const rows = (perfIndex?.envelopes?.Total || []).map(([date, , value, flow]) => ({ date, value, flow }));
       const s = patrimonySplit(h.points, rows, (realized?.years || []).flatMap((y) => y.dividends || []));
       el.innerHTML = `<div class="saving-type">Évolution</div>
-        <p style="margin:0;font-size:15px;line-height:1.5"><b class="${signClass(s.total)}">${signedEur(s.total)}</b> depuis le ${dayFmt.format(new Date(h.points[0].date + "T12:00:00"))}${s.market != null ? ` : <b>${signedEur(s.saved)}</b> d'argent ${s.saved >= 0 ? "mis de côté" : "dépensé"} et <b class="${signClass(s.market)}">${signedEur(s.market)}</b> apportés par les marchés` : ""}.</p>
+        <p style="margin:0;font-size:15px;line-height:1.5"><b class="${signClass(s.total)}">${signedEur(s.total)}</b> depuis le ${dayFmt.format(new Date(h.points[0].date + "T12:00:00"))}${s.market == null ? "" : Math.abs(s.saved) < 1 ? ", uniquement grâce aux mouvements des marchés" : ` : <b>${signedEur(s.saved)}</b> d'argent ${s.saved >= 0 ? "mis de côté" : "dépensé"} et <b class="${signClass(s.market)}">${signedEur(s.market)}</b> ${s.market >= 0 ? "apportés" : "retirés"} par les marchés`}.</p>
         <div class="patri-curve"><canvas aria-label="Évolution du patrimoine"></canvas></div>
         <p class="help" style="margin:6px 0 0">Placements empilés sur les comptes bancaires ; chaque solde est gardé jusqu'au suivant.${h.assumed ? " Un compte suivi plus tard que les autres est supposé constant avant son premier solde." : ""} Épargne saisie à la main et espèces non comprises (pas d'historique).</p>`;
       if (!el.offsetParent || typeof Chart === "undefined") return;  // page fermée : dessinée à son ouverture
@@ -3622,6 +3638,7 @@
       try {
         overview = await api("/portfolio/overview");
         for (const k in whyRequests) delete whyRequests[k];
+        tradesLoading = false;
         perfIndex = null;  // relu à la prochaine courbe en mode Performance (opération saisie, nouveau relevé)
         for (const id in lineRequests) delete lineRequests[id];
       } catch (e) {
@@ -4334,6 +4351,16 @@
       return marks;
     }
     const tradeMarks = (s, dates) => marksOn(dates, (transactions || []).filter((t) => String(t.ticker || "").toUpperCase() === journalTicker(s)));
+    // Sur la courbe du portefeuille : le titre et le montant net plutôt que la quantité
+    const tradeLine = (t) => ` ${t.type} ${shortName(t.name) || t.ticker} : ${t.net == null ? "" : chartAmount(Math.abs(t.net))}`;
+    let tradesLoading = false;
+    function loadTrades() {
+      if (tradesLoading) return;
+      tradesLoading = true;
+      const saved = cachedResponse("/transactions");
+      const use = (r) => { transactions ??= r.transactions; if (!benchmarkKey && overview) renderChart(); };
+      api("/transactions").then((r) => { cacheResponse("/transactions", r); use(r); }).catch(() => { if (saved?.transactions) use(saved); });
+    }
     function tradeText(t) {
       const day = dayFmt.format(new Date(t.date + "T12:00:00"));
       return ` ${t.type} du ${day} : ${settings.privacy ? "•••" : num(t.quantity, 4)} × ${money(t.price, t.currency)}`;
@@ -4367,7 +4394,7 @@
       const pct = (v) => `${v >= 0 ? "+" : ""}${num(v * 100, 0)} %`;
       const max = Math.max(Math.abs(x.epsGrowth), Math.abs(x.peGrowth), 0.01);
       const row = (name, v) => `<div class="why-row"><span>${name}</span>${whyBar(v, max)}<span class="${signClass(v)}">${pct(v)}</span></div>`;
-      return `<div class="segmented" style="margin-bottom:10px">${all.map((s) => `<button data-split-year="${s.year}" class="${s === x ? "active" : ""}">${s.year}</button>`).join("")}</div>
+      return `<div class="segmented" style="margin-bottom:10px"${all.length < 2 ? " hidden" : ""}>${all.map((s) => `<button data-split-year="${s.year}" class="${s === x ? "active" : ""}">${s.year}</button>`).join("")}</div>
         <p style="margin:0 0 8px">Depuis ${x.year} (cours moyen de l'année), le cours a fait <b class="${signClass(x.price)}">${pct(x.price)}</b>. ${splitVerdict(x)}</p>
         ${row("Bénéfice par action", x.epsGrowth)}${row("Prix payé (PER)", x.peGrowth)}
         <p class="help" style="margin:8px 0 0">Le PER est passé de ${num(x.pe)} à ${num(x.peNow)}. Les deux effets se multiplient, ils ne s'additionnent pas. Bénéfice du dernier exercice publié, dividendes non comptés.</p>`;
@@ -5555,7 +5582,9 @@
     function fairReason({ a, b }) {
       if (a.p.length < 8 || b.p.length < 8) {
         const dcf = [a, b].map((x) => fairMethods(x.p).some((m) => m.i === 1));
-        return dcf[0] !== dcf[1] ? `le DCF ${dcf[1] ? "est devenu exploitable et s'ajoute" : "s'est trop éloigné du cours et a été retiré"}`
+        // Ajouter une estimation basse fait baisser la moyenne, la retirer la fait monter : sinon autre chose a joué en plus
+        const v = (dcf[1] ? b : a).p[1], explains = dcf[1] ? (v > a.p[5]) === (b.p[5] > a.p[5]) : (v < b.p[5]) === (b.p[5] > a.p[5]);
+        return dcf[0] !== dcf[1] ? `le DCF (${num(v)}) ${dcf[1] ? "est devenu exploitable et s'ajoute" : "s'est trop éloigné du cours et a été retiré"}${explains ? "" : ", mais une autre méthode ou des comptes mis à jour ont pesé davantage (détail pas encore enregistré à cette date)"}`
           : "comptes mis à jour ou méthode ajoutée ; le détail n'était pas encore enregistré à cette date";
       }
       const before = fairMethods(a.p), after = fairMethods(b.p), has = (list, m) => list.find((x) => x.i === m.i);
@@ -5983,7 +6012,35 @@
       if (r.volatility == null) notes.push(`Volatilité, Sharpe et bêta demandent au moins 40 relevés quotidiens (${r.daily_returns} pour l'instant).`);
       else if (r.sharpe == null) notes.push("Ratio de Sharpe affiché après 6 mois d'historique : avant, un rendement annualisé ne veut rien dire.");
       if (r.volatility != null && r.from) notes.push(`Volatilité, Sharpe et bêta sur les 12 derniers mois (depuis le ${statsDate(r.from)}), pire baisse depuis le début.`);
-      el.innerHTML = `<div class="stat">${cells.join("")}</div>${riskSentence(r)}${notes.length ? `<p class="help" style="margin-top:10px">${notes.join(" ")}</p>` : ""}`;
+      el.innerHTML = `<div class="stat">${cells.join("")}</div>${drawdownHtml(r)}${riskSentence(r)}${notes.length ? `<p class="help" style="margin-top:10px">${notes.join(" ")}</p>` : ""}`;
+      drawDrawdown(r);
+    }
+
+    // Courbe des baisses (décembre 2026, demande d'Enzo) : chaque jour, distance au plus haut atteint jusque-là, face à
+    // l'indice. 0 % = au sommet. Montre combien de temps une baisse a duré, pas seulement sa profondeur
+    let drawdownChart = null;
+    function drawdownHtml(r) {
+      const c = r.drawdown_curve || [];
+      if (c.length < 5 || !c.some((p) => p[1] < 0 || p[2] < 0)) return "";
+      const b = c.filter((p) => p[2] != null), below = b.filter((p) => p[1] < p[2] - 0.005).length;
+      return `<div class="saving-type">Écart avec le plus haut</div><div class="patri-curve"><canvas id="drawdown-canvas" aria-label="Baisses depuis le plus haut"></canvas></div>
+        ${b.length ? `<p class="help" style="margin:6px 0 0">0 % : tu es à ton plus haut. Tu étais plus bas que l'indice par rapport à son sommet ${below === 0 ? "à aucun moment" : `environ ${num(below / b.length * 100, 0)} % du temps`}.</p>` : `<p class="help" style="margin:6px 0 0">0 % : tu es à ton plus haut.</p>`}`;
+    }
+    function drawDrawdown(r) {
+      if (drawdownChart) { drawdownChart.destroy(); drawdownChart = null; }
+      const canvas = document.getElementById("drawdown-canvas"), c = r.drawdown_curve || [];
+      if (!canvas) return;
+      const x = (p) => new Date(p[0] + "T12:00:00").getTime();
+      const line = (label, i, color, extra) => ({ label, data: c.filter((p) => p[i] != null).map((p) => ({ x: x(p), y: p[i] })), borderColor: color, pointRadius: 0, pointHoverRadius: 4, borderWidth: 1.6, tension: 0, ...extra });
+      drawdownChart = new Chart(canvas, {
+        type: "line",
+        data: { datasets: [line("Toi", 1, cssVar("--accent-neg"), { fill: "origin", backgroundColor: cssVar("--accent-neg") + "33" }),
+          ...(c.some((p) => p[2] != null) ? [line("Indice", 2, cssVar("--muted"), { borderDash: [4, 3] })] : [])] },
+        options: { responsive: true, maintainAspectRatio: false, animation: false, interaction: { mode: "sameDate", intersect: false },
+          plugins: { legend: { labels: { color: cssVar("--muted"), boxWidth: 12 } }, tooltip: { callbacks: { title: (i) => dayFmt.format(new Date(i[0].parsed.x)), label: (i) => ` ${i.dataset.label} : ${pctFmt.format(i.parsed.y)}` } } },
+          scales: { x: { type: "linear", min: x(c[0]), max: x(c.at(-1)), ticks: { color: cssVar("--muted"), maxTicksLimit: 4, callback: (v) => dateFmt.format(new Date(v)) }, grid: { display: false } },
+            y: { max: 0, ticks: { color: cssVar("--muted"), maxTicksLimit: 5, callback: (v) => pctFmt.format(v) }, grid: { color: cssVar("--line") } } } },
+      });
     }
 
     // Une phrase en clair, prudente : le chiffre seul ne dit pas si c'est beaucoup
@@ -7414,7 +7471,7 @@
         if (avgRate !== null && ref.length >= 3) sentence += rate >= 0 ? `, ${rate >= avgRate ? "mieux que" : "moins que"} ta moyenne sur ${ref.length} mois (${budgetPct(avgRate)}).` : `. Sur ${ref.length} mois, tu mets de côté ${budgetPct(avgRate)} en moyenne.`;
         else sentence += ".";
         const top = Object.entries(m.cats).map(([k, t]) => [k, t - avgCat(k)]).sort((a, b) => b[1] - a[1])[0];
-        if (top && top[1] > 60 && ref.length >= 3) sentence += ` Le poste qui dépasse le plus son habitude : <b>${escapeHtml(top[0])}</b>, ${budgetSigned(top[1])} par rapport à sa moyenne.`;
+        if (top && top[1] > 60 && ref.length >= 3 && !budgetGap(months, m)) sentence += ` Le poste qui dépasse le plus son habitude : <b>${escapeHtml(top[0])}</b>, ${budgetSigned(top[1])} par rapport à sa moyenne.`;
       }
       const badge = (k, t) => {
         const avg = avgCat(k), ratio = avg > 0 ? t / avg - 1 : 0;

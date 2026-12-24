@@ -176,6 +176,23 @@ def drawdown(series: list[tuple[date, float]]) -> dict | None:
             "recovered": recovered.isoformat() if recovered else None, "current": round(series[-1][1] / top - 1, 6)}
 
 
+DRAWDOWN_POINTS = 120  # points gardés pour la courbe des baisses (le calcul est rangé dans une cellule du Sheet)
+
+
+def drawdown_curve(points: list[dict], bench: _Lookup | None) -> list[list]:
+    """[date, écart avec le plus haut, celui de l'indice] : 0 au sommet, -0,10 quand il manque 10 %. Un point par paquet
+    de jours, le plus bas du portefeuille : une moyenne effacerait la pire baisse affichée à côté."""
+    rows, top, bench_top = [], 0.0, 0.0
+    for p in points:
+        top = max(top, p["index"])
+        b = bench.at(p["date"]) if bench else None
+        bench_top = max(bench_top, b or 0.0)
+        rows.append([p["date"].isoformat(), round(p["index"] / top - 1, 4) if top else 0.0, round(b / bench_top - 1, 4) if b else None])
+    size = math.ceil(len(rows) / DRAWDOWN_POINTS)
+    kept = [min(rows[i:i + size], key=lambda r: r[1]) for i in range(0, len(rows), size)]
+    return kept if kept[-1] is rows[-1] else [*kept, rows[-1]]
+
+
 def compute_risk(points: list[dict], today: date, bench: _Lookup | None) -> dict | None:
     """Volatilité, Sharpe et bêta sur les 12 derniers mois (ou depuis le début si plus court) ; pire baisse
     depuis le début. Seuls les écarts d'au plus 5 jours entre relevés comptent comme rendements quotidiens."""
@@ -183,7 +200,8 @@ def compute_risk(points: list[dict], today: date, bench: _Lookup | None) -> dict
         return None
     window_start = _years_back(today, 1)
     daily = [p for p in points if p["return"] is not None and p["gap"] <= MAX_DAILY_GAP and p["date"] > window_start]
-    result = {"daily_returns": len(daily), "drawdown": drawdown([(p["date"], p["index"]) for p in points])}
+    result = {"daily_returns": len(daily), "drawdown": drawdown([(p["date"], p["index"]) for p in points]),
+              "drawdown_curve": drawdown_curve(points, bench)}
     if len(daily) < MIN_DAILY_RETURNS:
         return result | {"volatility": None, "sharpe": None, "beta": None}
     volatility = _stdev([p["return"] for p in daily]) * math.sqrt(TRADING_DAYS)

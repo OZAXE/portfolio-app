@@ -7,7 +7,7 @@ from app.prices import with_monthly_past
 from app.realized import Operation
 from app.sheets import HistoryPoint
 from app.daily import RateHistory
-from app.stats import (Flow, _Lookup, compute_attribution, compute_periods, compute_risk, currency_gain, drawdown,
+from app.stats import (Flow, _Lookup, compute_attribution, compute_periods, compute_risk, currency_gain, drawdown, drawdown_curve,
                        index_series, line_gains, operation_flows, period_base, portfolio_stats,
                        twr_index)
 
@@ -232,3 +232,15 @@ def test_part_du_change_dans_le_gain_d_une_periode():
         {"ticker": "AAPL", "envelope": "CTO", "start": 1000.0}, {"ticker": "AI.PA", "envelope": "PEA", "start": 2000.0}]}
     result = currency_gain(operations, ENVELOPES, attribution, {"AAPL": "USD"}, rates, d("2026-03-02"))
     assert result == {"USD": pytest.approx(-60.0)}
+
+
+def test_courbe_des_baisses_garde_la_pire():
+    # 100 -> 120 (sommet) -> 90 : 90 / 120 - 1 = -25 % ; indice 50 -> 60 -> 57 : -5 %. Sur 300 jours, 120 points environ,
+    # et un creux d'un seul jour (-50 %) y est toujours
+    days = [d("2026-03-02") + timedelta(days=n) for n in range(300)]
+    points = [{"date": x, "index": v} for x, v in zip(days, [1.0, 1.2, 0.9])]
+    bench = _Lookup(list(zip(days, [50.0, 60.0, 57.0])))
+    assert drawdown_curve(points, bench) == [["2026-03-02", 0.0, 0.0], ["2026-03-03", 0.0, 0.0], ["2026-03-04", -0.25, -0.05]]
+    long = [{"date": x, "index": 0.5 if i == 151 else 1.0} for i, x in enumerate(days)]
+    curve = drawdown_curve(long, None)
+    assert len(curve) <= 121 and min(r[1] for r in curve) == -0.5 and curve[-1][0] == days[-1].isoformat()

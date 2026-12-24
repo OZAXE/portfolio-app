@@ -630,6 +630,20 @@ def test_pourquoi_ca_bouge(app_page):
     page.wait_for_selector("#view-portfolio:not([hidden]) #positions-sort [data-sort=day].active")
     page.click("#history-why [data-why]")
     page.wait_for_selector("#history-why .why-row")
+    # Opérations sur la courbe : celles du faux Sheet datent d'avant l'historique simulé, un achat y est ajouté
+    page.wait_for_function("transactions !== null")
+    page.evaluate("""() => { const d = overview.history.at(-5).date; transactions = [{ type: "Achat", ticker: "AI.PA", name: "Air Liquide", date: d, quantity: 1, price: 170, currency: "EUR", net: 170 }]; renderChart(); }""")
+    assert page.evaluate("chart.data.datasets.find((x) => x.label === 'Achat').data[0].ops.length") == 1
+    page.click("#chart-legend [data-line=p-trades]")
+    assert not page.evaluate("chart.data.datasets.some((x) => x.label === 'Achat')")
+    page.click("#chart-legend [data-line=p-trades]")
+    # Courbe des baisses : 10 % sous le sommet au 2e relevé, dessinée face à l'indice
+    page.click("#portfolio-tabs [data-ptab=performance]")
+    page.wait_for_function("stats && !stats.storedAt")
+    page.evaluate("""renderStatsRisk({ daily_returns: 5, volatility: null, drawdown: null, drawdown_curve: [["2026-12-01", 0, 0], ["2026-12-02", -0.1, -0.05], ["2026-12-03", -0.05, -0.02], ["2026-12-04", 0, 0], ["2026-12-07", 0, null]] })""")
+    assert page.evaluate("drawdownChart.data.datasets.length") == 2 and "50 % du temps" in clean(page.inner_text("#stats-risk"))
+    page.evaluate("transactions = null")
+    page.click("#portfolio-tabs [data-ptab=positions]")
 
     # Fiche ouverte depuis une position, Yahoo coupé : celle du screener (cours, note), pas l'analyse en direct vide
     page.evaluate("loadMarket()")
