@@ -240,6 +240,7 @@
     .mrow:first-child { border-top: 0; }
     .mrow:hover { background: var(--card-2); }
     .mrow .name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #tx-list .mrow .sub { white-space: normal; overflow-wrap: anywhere; }  /* compte et motif lisibles en entier */
     .mrow .sub { font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
     .mrow .right { display: grid; justify-items: end; gap: 4px; text-align: right; }
     .mrow .price { font-weight: 600; font-size: 14px; white-space: nowrap; }
@@ -305,6 +306,8 @@
     .line-chip { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; padding: 4px 10px; }
     .line-chip.on-line { color: var(--text); border-color: var(--muted); background: var(--card-2); }
     .line-chip:not(.on-line) .dot { opacity: 0.35; }
+    /* « Total » a la couleur du texte, comme le fond de sa puce allumée : sans anneau, sa pastille était invisible */
+    .line-chip.on-line .dot { box-shadow: 0 0 0 1.5px var(--bg); }
     .line-chip:disabled { opacity: 0.45; cursor: default; }
     .price-card .trend.up { color: var(--positive); } .price-card .trend.down { color: var(--accent-neg); }
     /* .pillar.about : les règles .pillar (plus bas) l'emporteraient sinon à spécificité égale */
@@ -2417,7 +2420,7 @@
             ${pru != null && h.value != null ? cell("Cours actuel", `${eur.format(h.value / h.quantity)}${local?.price != null ? `<div class="muted">${localMoney(local.price, local.currency)}</div>` : ""}`, signClass(h.value / h.quantity - pru)) : ""}
             ${r ? cell("Gain total", signedEur(r.gain), signClass(r.gain)) : ""}
             ${label ? cell(label.term, label.text, signClass(r.xirr)) : ""}
-            ${day ? cell(`<span data-term="Variation du jour">Aujourd'hui</span>`, `${signedEur(day.change)}${day.pct != null ? ` · ${pctFmt.format(day.pct)}` : ""}`, signClass(day.change)) : ""}
+            ${day ? cell(`<span data-term="Variation du jour">${day.session === localISO() ? "Aujourd'hui" : `Séance du ${sessionDate.format(new Date(day.session + "T12:00:00"))}`}</span>`, `${signedEur(day.change)}${day.pct != null ? ` · ${pctFmt.format(day.pct)}` : ""}`, signClass(day.change)) : ""}
             ${fx ? cell(`<span data-term="Effet du change">Effet du change</span>`, `${signedEur(fx.effect)}`, signClass(fx.effect)) : ""}
             ${fx?.stock_effect != null ? cell("Venu de l'action", signedEur(fx.stock_effect), signClass(fx.stock_effect)) : ""}
           </div>
@@ -3574,7 +3577,8 @@
       const when = daily.session === today ? "Aujourd'hui" : `Séance du ${sessionDate.format(new Date(daily.session + "T12:00:00"))}`;
       el.hidden = false;
       el.innerHTML = `<span data-term="Variation du jour">${when}</span> : <b class="${signClass(t.change)}">${signedEur(t.change)}${t.pct != null ? ` (${pctFmt.format(t.pct)})` : ""}</b>`
-        + (t.missing.length ? ` · sans ${t.missing.map(escapeHtml).join(", ")} (cours Yahoo manquant)` : "");
+        + (t.missing.length ? ` · sans ${t.missing.map(escapeHtml).join(", ")} (cours Yahoo manquant)` : "")
+        + (t.waiting?.length ? `<div class="help" style="margin:2px 0 0;font-size:13px">${t.waiting.length} titre${t.waiting.length > 1 ? "s" : ""} sans séance ${daily.session === today ? "aujourd'hui pour l'instant" : "ce jour-là"}, pas compté${t.waiting.length > 1 ? "s" : ""} : ${t.waiting.slice(0, 3).map(escapeHtml).join(", ")}${t.waiting.length > 3 ? "…" : ""}</div>` : "");
     }
     // Onglet Perf. : part de la plus-value latente des lignes cotées en devise qui vient du taux de change
     function renderFxEffect() {
@@ -3745,7 +3749,7 @@
               <div>${escapeHtml(shortName(st.name) || st.ticker)}<div class="who">${held.has(st.ticker) ? "En portefeuille" : "Watchlist"}</div></div>
               <div class="right ${e.upcoming ? "" : "muted"}">${e.upcoming ? (e.days === 0 ? "aujourd'hui" : new Date(st.earnings_date + "T12:00:00").toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" })) : "publiés"}<div class="who">${e.upcoming ? (e.days ? `dans ${e.days} j` : "") : e.text.replace("publiés ", "")}</div></div>
             </div>`).join("")
-          + `<p class="help" style="margin-top:10px">Dates annoncées par les entreprises ou estimées par Yahoo, relevées à chaque analyse (tous les 3-4 jours).</p>`
+          + `<p class="help" style="margin-top:10px">Dates annoncées par les entreprises ou estimées par Yahoo, relevées chaque nuit ; une action dont Yahoo n'a plus de date à jour n'apparaît pas ici.</p>`
         : `<p class="help" style="margin:0">Aucune publication prévue dans les ${EARNINGS_AHEAD_DAYS} prochains jours pour tes actions et ta watchlist (ou dates pas encore relevées : elles arrivent au fil des analyses de nuit).</p>`;
     }
 
@@ -4089,6 +4093,7 @@
       if (s.recommendation != null) rows += fRow("Avis des analystes", `${recommendationWord(s.recommendation)} <span class="muted">(${num(s.recommendation, 1)} / 5, ${s.analyst_count} avis)</span>`, "Moyenne des recommandations : 1 = achat fort, 3 = conserver, 5 = vente.");
       const e = earningsText(s.earnings_date);
       if (e) rows += fRow("Résultats", e.text, e.upcoming ? "Date de la prochaine publication : le cours bouge souvent fort ce jour-là." : "");
+      else rows += fRow("Résultats", `<span class="muted">date inconnue</span>`, "Yahoo ne donne pas de date à jour pour cette action : à vérifier sur le site de l'entreprise.");
       return rows;
     }
 
@@ -4827,7 +4832,7 @@
       if (!p?.summary && s.summary) p = { summary: s.summary, website: s.website, employees: s.employees };
       if (openedStock !== s || !el) return;
       if (!p?.summary) {
-        // Action du screener pas encore réanalysée depuis l'arrivée des présentations (une fiche tous les 3-4 jours)
+        // Action du screener pas encore réanalysée depuis l'arrivée des présentations (presque toutes les fiches passent chaque nuit)
         el.innerHTML = s.fundamentals_updated && !s.minimal
           ? `<div class="about-missing">Présentation de l'entreprise pas encore disponible : elle arrive avec sa prochaine analyse de nuit.</div>` : "";
         return;

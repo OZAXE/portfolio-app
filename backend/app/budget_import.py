@@ -19,6 +19,7 @@ le dédoublonnage (budget_rules.new_lines) évite alors les doublons.
 
 import json
 import re
+import threading
 from collections import Counter
 from datetime import date
 
@@ -199,7 +200,21 @@ def to_row(op: dict, sent: str, key: str, generic: bool = False) -> list:
     return budget_row(op, sent) + [key if generic or op["kind"] == "a_categoriser" else ""]
 
 
+_sync_locks: dict[str, threading.Lock] = {}
+_sync_locks_guard = threading.Lock()
+
+
 def sync(sheet_id: str, folder: str | None = None, today: date | None = None) -> dict:
+    """Un seul import à la fois par Sheet (décembre 2026) : le bouton touché pendant le passage automatique lisait le même
+    onglet Budget avant que l'autre ait écrit, et chaque opération était ajoutée deux fois. Le second passage attend, puis
+    trouve les fichiers déjà traités. Un verrou en mémoire suffit : l'API tourne dans un seul processus."""
+    with _sync_locks_guard:
+        lock = _sync_locks.setdefault(sheet_id, threading.Lock())
+    with lock:
+        return _sync(sheet_id, folder, today)
+
+
+def _sync(sheet_id: str, folder: str | None, today: date | None) -> dict:
     """Lit les nouveaux exports du dossier et ajoute leurs opérations à l'onglet Budget. Un fichier illisible n'est
     pas retenu : signalé à chaque passage, il est relu tout seul quand l'appli sait le lire (export du 06/11/2026 au
     nouveau format « Date d'opération », d'abord refusé)."""

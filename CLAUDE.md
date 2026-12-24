@@ -688,6 +688,11 @@ Pour voir le front sans backend : servir `frontend/` (`python -m http.server`) e
   aucune alerte ne part (cas d'octobre à décembre 2026). Toute nouvelle valeur comparée va dans `TRACKED_FIELDS`. Une
   chute de plus de 40 % est annoncée avec « division d'actions possible ».
 
+- **Audit des bugs (décembre 2026).** Alertes de prix : `notify.closing_prices` ramène les pence en livres. Import des
+  relevés : un verrou par Sheet (`budget_import.sync`). « Aujourd'hui » : seulement les titres de la dernière séance, les
+  autres dans `total.waiting` (avant 15 h 30, Apple n'a que sa variation d'hier). Date de résultats de plus de 100 jours :
+  ignorée (`earnings_day`).
+
 - **Briefs hebdo (octobre 2026).** `briefs.py` lit le dossier Drive de l'utilisateur (`briefs_folder` de
   `USERS_JSON`, `PUBLIC_BRIEFS_FOLDER` pour les amis et inscrits), compte de service en `drive.readonly`. Brief = `.html`
   / `.htm` dont le nom contient une date valide ; nom = **date de publication** (samedi), le front en déduit « Semaine
@@ -787,6 +792,12 @@ Pour voir le front sans backend : servir `frontend/` (`python -m http.server`) e
       GitHub limité dans `docs/notifications-heure-fixe.md`). Les horaires planifiés restent en secours : étape
       « Déjà envoyé ? » qui ne fait rien si un passage déclenché du même nom (titre `Notifications (<passage>, ...)`,
       `run-name`) a réussi ou tourne depuis moins de 14 h.
+    - **24/12/2026 : à l'heure sans cron-job.org.** `screener/attente.py` attend 8 h 07 / 18 h 07 à Paris : le matin est lancé
+      par `screener.yml` une fois le calcul publié (`inputs.attendre`), le soir est planifié à 11 h 37 UTC. Tâche GitHub
+      limitée à 6 h : attente de 170 min au plus, puis relais (le workflow se relance). « Déjà envoyé ? » cherche une marque
+      (artefact `envoye-<passage>-<date>`) laissée quand `notify.py` écrit `complet=1` ; un matin sans données fraîches n'en
+      laisse pas, et le calcul relance le passage. Récap après les données de la nuit, rattrapé le dimanche
+      (`weekly_day`). Les descriptions plus haut du « Déjà envoyé ? » par lancement et du secours sont remplacées.
     - **08/12/2026 : Enzo n'utilise plus cron-job.org pour les notifications** (tâches jamais vraiment en service) : seuls
       les horaires planifiés de GitHub tournent, avec 2 à 22 h de retard (matin vers 17 h à 21 h UTC, soir vers minuit à
       6 h). Le passage du matin n'attend 3 h que si un calcul tourne (`screener_running`), sinon simple avertissement ;
