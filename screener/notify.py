@@ -85,14 +85,21 @@ def api_post(path: str, token: str, payload: dict):
 
 
 def closing_prices(tickers: list[str]) -> dict[str, float | None]:
-    """Dernier cours de clôture de chaque titre (Yahoo), dans sa devise de cotation."""
+    """Dernier cours de clôture de chaque titre (Yahoo), dans sa devise de cotation et en unité principale : l'alerte est
+    saisie en livres dans l'appli alors que Yahoo cote Londres en pence. Avant (décembre 2026), Shell à 28 £ (2 800
+    pence) déclenchait « au-dessus de 30 £ » tout de suite, et « sous 25 £ » jamais."""
     import yfinance as yf
+
+    from app.data import MINOR_CURRENCIES
 
     prices = {}
     for ticker in tickers:
         try:
-            history = yf.Ticker(ticker).history(period="5d")
-            prices[ticker] = float(history["Close"].dropna().iloc[-1]) if not history.empty else None
+            stock = yf.Ticker(ticker)
+            history = stock.history(period="5d")
+            price = float(history["Close"].dropna().iloc[-1]) if not history.empty else None
+            _, factor = MINOR_CURRENCIES.get((stock.history_metadata or {}).get("currency"), ("", 1))
+            prices[ticker] = price / factor if price is not None else None
         except Exception:
             prices[ticker] = None
     return prices
@@ -146,6 +153,22 @@ def summary_message(summary: dict | None) -> tuple[str, str, str] | None:
         lines.append(f"Depuis {start} : {euros(year['gain'], signed=True)}{percent(year.get('pct'))}.")
     lines.append(f"Ton portefeuille vaut {euros(summary['value'])}.")
     return title, "\n".join(lines), "chart_with_upwards_trend" if week["gain"] >= 0 else "chart_with_downwards_trend"
+
+
+def weekly_day(today: date, missed: bool = False) -> date | None:
+    """Vendredi du récap à envoyer : le samedi, ou le dimanche si le passage du samedi n'est jamais parti (`missed`,
+    d'après les marques d'envoi de notifications.yml)."""
+    if today.weekday() == 5 or (today.weekday() == 6 and missed):
+        return today - timedelta(days=today.weekday() - 4)
+    return None
+
+
+def mark_complete() -> None:
+    """Dit au workflow que tout est parti : il laisse une marque et les lancements suivants du jour ne renvoient rien."""
+    path = os.environ.get("GITHUB_OUTPUT")
+    if path:
+        with open(path, "a", encoding="utf-8") as f:
+            f.write("complet=1\n")
 
 
 def screener_running() -> bool | None:
@@ -365,7 +388,7 @@ def main():
         sync_budget(token, args.dry_run)
     if args.briefs_only:
         announce_briefs(users, token, default_topic, args.dry_run)
-        return
+        return mark_complete()
     if not args.morning:
         data_dir = Path(args.data_dir)
         investors_path = data_dir / "superinvestors.json"
@@ -375,17 +398,20 @@ def main():
 
     # Matin : ce qui ne dépend pas du calcul de la nuit part tout de suite, les alertes l'attendent
     announce_briefs(users, token, default_topic, args.dry_run)
-    now = datetime.now(PARIS)
-    if now.weekday() == 5:  # samedi
-        send_weekly(token, default_topic, market_day(now) or now.date() - timedelta(days=1), args.dry_run)
     data = fresh_data(wait_minutes=args.wait_min)
     if data == "absent":  # GitHub n'a pas encore lancé le calcul : avertissement dans Actions, sans mail d'échec
         print("::warning::Calcul de la nuit pas encore lancé par GitHub : alertes non envoyées ce matin")
         return
     if isinstance(data, str):  # calcul en cours mais trop long : échec visible dans GitHub (mail)
         sys.exit(f"Pas de données de la nuit après {args.wait_min} min d'attente : alertes non envoyées")
+    # Après les données de la nuit : le récap lit le relevé du vendredi, écrit par le même calcul. Et un passage sans données
+    # est relancé plus tard, il ne doit pas l'avoir déjà envoyé
+    friday = weekly_day(datetime.now(PARIS).date(), missed=os.environ.get("RECAP_MANQUE") == "1")
+    if friday:
+        send_weekly(token, default_topic, friday, args.dry_run)
     users = api_get("/notifications/users", token)  # relu : alertes de prix modifiées pendant l'attente
     send_alerts(users, token, default_topic, *data, args.dry_run)
+    mark_complete()
 
 
 if __name__ == "__main__":

@@ -72,3 +72,16 @@ def test_resume_du_portefeuille():
     # Plus-value latente -22 € = -138 € de change + 116 € venus de l'action
     assert fx["lines"]["CTO|AAPL"]["stock_effect"] == pytest.approx(116.0, abs=0.01)
     assert fx["by_currency"] == [{"currency": "USD", "effect": -138.0, "value": 1978.0}]
+
+
+def test_total_du_jour_sur_une_seule_seance():
+    # Mardi 10 h à Paris : Air Liquide n'a pas bougé, Apple n'a que ses +5 % de lundi soir. « Aujourd'hui » = 0 €, sur
+    # tout le portefeuille (2 000 €) ; Apple reste avec sa propre séance dans les lignes
+    holdings = [HoldingLine("AI.PA", "AI.PA", "PEA", 1000.0, 900.0, 100.0, 0.11, None, currency="EUR", quantity=10),
+                HoldingLine("AAPL", "AAPL", "CTO", 1000.0, 900.0, 100.0, 0.11, None, currency="EUR", quantity=10)]
+    quotes = {"AI.PA": Quote(date(2026, 12, 22), 0.01), "AAPL": Quote(date(2026, 12, 21), 0.05)}
+    result = daily_summary(holdings, [], {}, quotes, {}, {})
+    assert result["session"] == "2026-12-22" and result["total"]["waiting"] == ["AAPL"]
+    assert result["total"]["change"] == pytest.approx(9.90, abs=0.01)  # 1 000 - 1 000 / 1,01
+    assert result["total"]["pct"] == pytest.approx(9.90 / 1990.10, abs=1e-5)
+    assert result["lines"]["CTO|AAPL"]["session"] == "2026-12-21"

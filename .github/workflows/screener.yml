@@ -19,6 +19,7 @@ on:
 
 permissions:
   contents: write
+  actions: write  # lance le passage du matin des notifications, une fois le calcul publié
 
 concurrency:
   group: screener
@@ -132,6 +133,18 @@ jobs:
           git commit --amend -m "Screener du $(date -u +%F)" || git commit -m "Screener du $(date -u +%F)"
           git push --force origin screener-data
 
+      # Partir dès maintenant et attendre 8 h 07 (screener/attente.py) : l'horaire planifié du matin arrivait entre 14 h et
+      # 18 h. Calcul fini après 8 h 07 : les alertes partent tout de suite
+      - name: Lance le passage du matin des notifications
+        id: notifications
+        if: steps.screener.outcome == 'success' && steps.publish.outcome == 'success'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api -X POST "repos/${GITHUB_REPOSITORY}/actions/workflows/notifications.yml/dispatches" \
+            -f ref=main -f "inputs[passage]=matin" -f "inputs[attendre]=true"
+
       # Les étapes en « continue-on-error » laissent le workflow vert même quand elles plantent : sans ce rapport,
       # un relevé refusé ou un screener cassé passait inaperçu (la courbe s'arrêtait sans prévenir)
       - name: Prévient en cas d'échec (ntfy)
@@ -150,5 +163,6 @@ jobs:
             Contenu des ETF=${{ steps.lookthrough.outcome }};
             Frais des ETF=${{ steps.etf_fees.outcome }};
             Historique financier=${{ steps.financials.outcome }};
-            Publication des données=${{ steps.publish.outcome }}
+            Publication des données=${{ steps.publish.outcome }};
+            Lancement des notifications=${{ steps.notifications.outcome }}
         run: python screener/night_report.py

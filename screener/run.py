@@ -256,6 +256,17 @@ def refresh_with_price(record: dict, raw_price: float) -> None:
                                        record.get("fair_value_hist_pe")))
 
 
+def keep_previous(old: dict, record: dict) -> None:
+    """Valeurs de la veille (prev_*) reportées sur la fiche réanalysée. Sans elles, aucune alerte possible : d'octobre à
+    décembre 2026 elles étaient perdues à chaque réanalyse, donc sur presque toutes les fiches (2 000 par nuit ; le
+    24/12, 49 fiches sur 2 047 les avaient encore) et les alertes de la nuit ne partaient plus."""
+    if record.get("error"):
+        return
+    for field in TRACKED_FIELDS:
+        if f"prev_{field}" in old:
+            record[f"prev_{field}"] = old[f"prev_{field}"]
+
+
 def infer_price_scale(record: dict, raw_price: float | None) -> None:
     """Les cours groupés sont bruts (pence à Londres) alors que l'analyse les a convertis :
     on mémorise le facteur pour les nuits suivantes."""
@@ -325,6 +336,7 @@ def main():
         mark_pea(stocks[e["ticker"]], e, isins)
     for record in stocks.values():
         for field in TRACKED_FIELDS:
+            record.pop(f"prev_{field}", None)  # jamais une valeur plus vieille que la veille
             if field in record:
                 record[f"prev_{field}"] = record[field]
     log.info("univers : %d actions, %d déjà analysées", len(universe), sum("fundamentals_updated" in s for s in stocks.values()))
@@ -364,6 +376,7 @@ def main():
                 consecutive_blocks = 0
             continue  # on garde l'ancienne analyse, elle sera retentée
         consecutive_blocks = 0
+        keep_previous(stocks[entry["ticker"]], record)
         save_profile(Path(args.data_dir), entry["ticker"], record.pop("profile", None))
         infer_price_scale(record, prices.get(entry["ticker"]))
         mark_pea(record, entry, isins)  # après l'analyse : l'industrie (foncière ou non) peut avoir changé

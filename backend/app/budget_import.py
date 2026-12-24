@@ -19,6 +19,7 @@ le dédoublonnage (budget_rules.new_lines) évite alors les doublons.
 
 import json
 import re
+import threading
 from collections import Counter
 from datetime import date
 
@@ -27,8 +28,8 @@ from .briefs import DRIVE_API, DRIVE_SCOPES, BriefNotFoundError
 from .briefs import _get as _drive_get
 from .budget import BUDGET_HEADERS, BUDGET_TAB, parse_budget
 from .budget_rules import (DEFAULT_RULES, RULE_KINDS, RULES_HEADERS, RULES_TAB, UNCATEGORIZED, Rule, budget_kind,
-                           budget_operation, categorize, compile_rules, extract_key, line_key, new_lines, op_key,
-                           read_export_file)
+                           budget_operation, categorize, clean_key, compile_rules, extract_key, line_key, new_lines,
+                           op_key, read_export_file)
 from .notifications import _tab, get_setting, set_setting
 from .operations import OperationError
 
@@ -191,14 +192,29 @@ def remembered(sheet_id: str) -> dict[str, str]:
         return {}
 
 
-def to_row(op: dict, sent: str, key: str) -> list:
-    """Ligne de l'onglet Budget (budget.budget_row, plus la clé de règle pour une opération à catégoriser)."""
+def to_row(op: dict, sent: str, key: str, generic: bool = False) -> list:
+    """Ligne de l'onglet Budget (budget.budget_row, plus la clé de règle pour une opération à catégoriser). Autre banque
+    que le CA (generic) : clé toujours gardée, sinon « Corriger » un revenu la recalculerait avec la règle du CA."""
     from .budget import budget_row
 
-    return budget_row(op, sent) + [key if op["kind"] == "a_categoriser" else ""]
+    return budget_row(op, sent) + [key if generic or op["kind"] == "a_categoriser" else ""]
+
+
+_sync_locks: dict[str, threading.Lock] = {}
+_sync_locks_guard = threading.Lock()
 
 
 def sync(sheet_id: str, folder: str | None = None, today: date | None = None) -> dict:
+    """Un seul import à la fois par Sheet (décembre 2026) : le bouton touché pendant le passage automatique lisait le même
+    onglet Budget avant que l'autre ait écrit, et chaque opération était ajoutée deux fois. Le second passage attend, puis
+    trouve les fichiers déjà traités. Un verrou en mémoire suffit : l'API tourne dans un seul processus."""
+    with _sync_locks_guard:
+        lock = _sync_locks.setdefault(sheet_id, threading.Lock())
+    with lock:
+        return _sync(sheet_id, folder, today)
+
+
+def _sync(sheet_id: str, folder: str | None, today: date | None) -> dict:
     """Lit les nouveaux exports du dossier et ajoute leurs opérations à l'onglet Budget. Un fichier illisible n'est
     pas retenu : signalé à chaque passage, il est relu tout seul quand l'appli sait le lire (export du 06/11/2026 au
     nouveau format « Date d'opération », d'abord refusé)."""
@@ -245,7 +261,7 @@ def sync(sheet_id: str, folder: str | None = None, today: date | None = None) ->
         fresh = new_lines(lines, known)
         for line in fresh:
             op = budget_operation(line, categorize(line, exact, patterns))
-            rows.append(to_row(op, sent, line_key(line)))
+            rows.append(to_row(op, sent, line_key(line), line.generic))
         result["files"].append({"name": f["name"], "read": len(lines), "added": len(fresh)})
         done[f["id"]] = f["modifiedTime"]
     if rows:
@@ -286,10 +302,12 @@ def categorize_operation(sheet_id: str, payload: dict) -> dict:
     expected = op_key(str(payload.get("date")), str(payload.get("label")), _number(payload.get("amount")))
     if target is None or op_key(target["date"], target["label"], target["amount"]) != expected:
         raise OperationError("L'onglet Budget a changé entre-temps : recharge la page et recommence")
-    key = target["key"] or extract_key(target["label"])
+    # Clé nettoyée comme les règles (compile_rules) : une clé rangée dans la colonne H avant le retrait des numéros
+    # (« acme etudes 26351702 ») retrouve les autres opérations de même origine
+    key = clean_key(target["key"] or extract_key(target["label"]))
     same = [target]
     if payload.get("remember"):
-        same += [o for o in operations if o is not target and o["kind"] == "a_categoriser" and (o["key"] or extract_key(o["label"])) == key]
+        same += [o for o in operations if o is not target and o["kind"] == "a_categoriser" and clean_key(o["key"] or extract_key(o["label"])) == key]
         add_rule(sheet_id, Rule("exacte", key, category, sub))
     kind = budget_kind(category)
     shown_category, shown_sub = (sub or "Autre", "") if kind == "revenu" else (category, sub)

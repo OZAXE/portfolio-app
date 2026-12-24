@@ -11,7 +11,7 @@ est parfois moins complète hors US. À vérifier ticker par ticker.
 
 from contextlib import contextmanager
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 import logging
 import math
 import threading
@@ -356,9 +356,20 @@ def _fill_consensus(result: CompanyFinancials, info: dict) -> None:
             result.target_mean_price, result.target_low_price, result.target_high_price = targets
         mean = _number(info.get("recommendationMean"))
         result.recommendation_mean = mean if mean and 1 <= mean <= 5 else None
-    stamp = _number(info.get("earningsTimestampStart")) or _number(info.get("earningsTimestamp"))
-    if stamp:
-        result.earnings_date = datetime.fromtimestamp(stamp, timezone.utc).date().isoformat()
+    stamps = [_number(info.get(k)) for k in ("earningsTimestampStart", "earningsTimestamp", "earningsTimestampEnd")]
+    result.earnings_date = earnings_day([datetime.fromtimestamp(s, timezone.utc).date() for s in stamps if s],
+                                        datetime.now(timezone.utc).date())
+
+
+STALE_EARNINGS_DAYS = 100  # au-delà, au moins un semestre ou un trimestre a été publié depuis : date périmée
+
+
+def earnings_day(days: list[date], today: date) -> str | None:
+    """Prochaine publication, sinon la dernière si elle est récente. Yahoo laisse traîner de vieilles dates (décembre
+    2026 : 213 actions, surtout à Londres et en Corée, avec une date de 2025) : None plutôt qu'une date périmée."""
+    future = [d for d in days if d >= today]
+    day = min(future) if future else max(days, default=None)
+    return day.isoformat() if day and (today - day).days <= STALE_EARNINGS_DAYS else None
 
 
 def _latest(df, *labels) -> float | None:
