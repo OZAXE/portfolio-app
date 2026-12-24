@@ -36,6 +36,13 @@ def line(label, amount=10.0, credit=False, day=date(2026, 10, 12)):
     ("Virement en votre faveur - DE M. JEAN DUPONT", "virement de m. jean dupont"),
     # Prélèvement SEPA sur plusieurs lignes : seule la première compte
     ("Prélèvement - SALLE DE SPORT - Abonnement\nC0001\nFR00ZZZ000000", "abonnement"),
+    # Numéros de référence retirés (novembre 2026) : le salaire de chaque mois porte un numéro différent
+    ("Virement en votre faveur - ACME ETUDES 26340004 26340004", "acme etudes"),
+    ("Virement en votre faveur - ACME ETUDES 26351702 26351702", "acme etudes"),
+    ("Virement en votre faveur - CAISSE LOGEMENT 9085393 - Dupont Jean/REFAB-26104358 9085393", "dupont jean/refab"),
+    ("Paiement par carte - X9900 BOULOGNE-BIL 03/11 12h37", "boulogne-bil"),
+    # Rien d'autre qu'un numéro : la clé reste le numéro plutôt qu'une clé vide qui reconnaîtrait tout
+    ("Virement en votre faveur - 1812457", "1812457"),
 ])
 def test_cle_du_libelle(label, key):
     assert br.extract_key(label) == key
@@ -47,6 +54,14 @@ def test_categorie_regle_exacte_puis_motifs_dans_l_ordre():
     assert br.categorize(line("Paiement par carte - X9900 AIRE DU LAC 12/10"), exact, patterns) == ("Restaurant/Bar", "Snack")
     assert br.categorize(line("Paiement par carte - X9900 AIRE DES SAPINS 12/10"), exact, patterns) == ("Voiture", "Péage")
     assert br.categorize(line("Paiement par carte - X9900 NOUVEAU COMMERCE 12/10"), exact, patterns) is None
+
+
+def test_regle_apprise_avec_l_ancien_numero_reconnait_le_mois_suivant():
+    # Bug signalé par Enzo : la règle apprise en octobre avec la clé « acme etudes 26340004 » (avant le retrait des
+    # numéros) ne reconnaissait pas le salaire de novembre. Les règles sont nettoyées comme les clés.
+    exact, patterns = br.compile_rules([br.Rule("exacte", "acme etudes 26340004", "Revenus", "Salaire")])
+    novembre = line("Virement en votre faveur - ACME ETUDES 26351702 26351702", 1686.36, credit=True)
+    assert br.categorize(novembre, exact, patterns) == ("Revenus", "Salaire")
 
 
 def test_virement_perso_recu_devient_un_remboursement():
@@ -372,3 +387,24 @@ def test_dossier_d_un_autre_compte_refuse(monkeypatch):
     assert saved == {}
     assert bi.set_folder("sheet-ami", "https://drive.google.com/drive/folders/dossier-ami") == "dossier-ami"
     assert bi.set_folder("sheet-ami", "") is None  # oublier le dossier : pas de vérification
+
+
+def test_cle_d_une_autre_banque_nettoyee_comme_la_regle():
+    # La règle apprise « super u 123 » est nettoyée en « super u » : la clé du libellé doit l'être aussi
+    line = br.Line(date(2026, 12, 3), "CARTE 03/12/26 SUPER U 123", 10, False, True)
+    exact, patterns = br.compile_rules([br.Rule("exacte", "super u 123", "Courses", "")])
+    assert br.line_key(line) == "super u" and br.categorize(line, exact, patterns) == ("Courses", "")
+
+
+def test_revenu_d_une_autre_banque_corrige_garde_sa_cle(sheet, monkeypatch):
+    # « VIR SEPA ACME » rangé en Salaire puis corrigé avec « Toujours ainsi » : règle sur la clé de cette banque
+    tabs, settings, drive = sheet
+    drive.files = {"c1": ("releve.csv", "2026-11-06T09:00:00Z", BOURSO_CSV)}
+    monkeypatch.setattr(bi.bank_balances, "refresh", lambda *a: None)
+    monkeypatch.setattr(bi.bank_balances, "backfill", lambda *a: None)
+    bi.sync("s", today=date(2026, 11, 6))
+    row = tabs["Budget"].rows[-1]
+    done = bi.categorize_operation("s", {"row": len(tabs["Budget"].rows), "date": row[0], "label": row[1], "amount": row[2],
+                                         "category": "Revenus", "subcategory": "Prime", "remember": True})
+    line = br.Line(date(2026, 12, 3), row[1], 10, True, True)
+    assert row[7] and done["rule"] == br.line_key(line)

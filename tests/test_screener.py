@@ -89,3 +89,38 @@ def test_financial_history_merge_keeps_archived_years():
     merged = financials.merge(existing, fresh)
     assert [(y["year"], y["revenue"]) for y in merged["years"]] == [(2020, 10.0), (2021, 11.5), (2022, 12.0)]
     assert merged["years"][-1]["net_margin"] == pytest.approx(0.1)
+
+
+def test_fiche_reanalysee_garde_les_valeurs_de_la_veille(tmp_path, monkeypatch):
+    """Bug trouvé le 24/12/2026 : la fiche réanalysée perdait ses prev_*, donc plus aucune alerte de la nuit. Air Liquide à
+    180 € et « correcte » hier, réanalysée à 144 € (-20 %) et « sous-évaluée » : deux alertes."""
+    from app.alerts import compute_alerts
+
+    entry = {"ticker": "AI.PA", "name": "Air Liquide", "region": "Europe", "country": "France", "indices": "", "sector": "Matériaux"}
+    old = {"ticker": "AI.PA", "name": "Air Liquide", "price": 180.0, "fair_value_verdict": "correcte", "quality_score": 12.0,
+           "prev_price": 90.0, "prev_margin_of_safety": 5.0, "fundamentals_updated": "2026-12-23T03:00:00+00:00"}
+    fresh = {"ticker": "AI.PA", "name": "Air Liquide", "error": None, "price": 144.0, "fair_value_verdict": "sous-évaluée",
+             "fair_value_upside_pct": 25.0, "quality_score": 12.0, "fundamentals_updated": "2026-12-24T03:00:00+00:00"}
+    (tmp_path / "screener.json").write_text(json.dumps({"stocks": [old]}))
+    monkeypatch.setattr(run, "load_universe", lambda: [entry])
+    monkeypatch.setattr(run, "load_followed", lambda *a: [])
+    monkeypatch.setattr(run, "fetch_prices", lambda tickers: {"AI.PA": 144.0})
+    monkeypatch.setattr(run, "analyze", lambda e, d=None: dict(fresh))
+    monkeypatch.setattr(run, "add_market_cap_eur", lambda s: None)
+    monkeypatch.setattr(run, "DELAY_BETWEEN_TICKERS", 0)
+    monkeypatch.setattr("sys.argv", ["run.py", "--data-dir", str(tmp_path)])
+    run.main()
+    data = json.loads((tmp_path / "screener.json").read_text())
+    stock = data["stocks"][0]
+    # Veille = hier (180), pas l'avant-veille (90) ; une valeur absente hier n'a pas de veille
+    assert stock["price"] == 144 and stock["prev_price"] == 180 and "prev_margin_of_safety" not in stock
+    messages = [e["message"] for e in compute_alerts({"AI.PA"}, set(), data, None)["events"]]
+    assert messages == ["Air Liquide passe sous son prix juste (potentiel +25 %)", "Air Liquide recule de 20.0 % sur la dernière séance"]
+
+
+def test_chute_enorme_signalee_comme_une_possible_division():
+    from app.alerts import compute_alerts
+
+    stock = {"ticker": "AAPL", "name": "Apple", "price": 100.0, "prev_price": 400.0}  # division 4 pour 1 : -75 %
+    event = compute_alerts({"AAPL"}, set(), {"stocks": [stock]}, None)["events"][0]
+    assert "75.0 %" in event["message"] and "division d'actions possible" in event["message"]

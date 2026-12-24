@@ -20,6 +20,7 @@ from .valuation import VERDICT_UNDER
 
 UNDERVALUED_MARGIN = 20.0  # % de marge de sécurité à partir duquel une action est jugée sous-évaluée
 BIG_DROP = -0.07  # baisse sur une séance
+SPLIT_DROP = -0.4  # au-delà, le plus souvent une division d'actions (2 pour 1 = -50 %), que le cours brut ne corrige pas
 SCORE_DROP = 3.0  # points de score qualité perdus
 
 SUPERINVESTOR_MOVES = {
@@ -69,8 +70,9 @@ def compute_alerts(positions: set[str], watchlist: set[str], screener: dict, inv
         if price and prev_price:
             move = price / prev_price - 1
             if move <= BIG_DROP:
+                doubt = " (division d'actions possible, à vérifier)" if move <= SPLIT_DROP else ""
                 events.append({**base, "type": "baisse",
-                               "message": f"{name} recule de {abs(move) * 100:.1f} % sur la dernière séance"})
+                               "message": f"{name} recule de {abs(move) * 100:.1f} % sur la dernière séance{doubt}"})
 
         score, prev_score = s.get("quality_score"), s.get("prev_quality_score")
         if score is not None and prev_score is not None and prev_score - score >= SCORE_DROP:
