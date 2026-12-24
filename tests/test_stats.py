@@ -6,7 +6,8 @@ import pytest
 from app.prices import with_monthly_past
 from app.realized import Operation
 from app.sheets import HistoryPoint
-from app.stats import (Flow, _Lookup, compute_attribution, compute_periods, compute_risk, drawdown,
+from app.daily import RateHistory
+from app.stats import (Flow, _Lookup, compute_attribution, compute_periods, compute_risk, currency_gain, drawdown,
                        index_series, line_gains, operation_flows, period_base, portfolio_stats,
                        twr_index)
 
@@ -205,3 +206,29 @@ def test_points_mensuels_avant_les_quotidiens():
     monthly = [["2016-01-01", 10.0], ["2016-02-01", 11.0], ["2016-03-01", 12.0]]
     daily = [["2016-03-14", 12.5], ["2016-03-15", 12.6]]
     assert with_monthly_past(monthly, daily) == ([["2016-01-01", 10.0], ["2016-02-01", 11.0]] + daily, 2)
+
+
+def test_depuis_le_debut_meme_depart_pour_le_pourcentage_et_les_euros():
+    # Achat de 1 000 € en janvier 2025, historique commencé le 1er novembre 2026 à 1 400 €, 1 540 € le 2 : le % (+10 %)
+    # part du premier relevé, donc le gain aussi (+140 €), pas depuis l'achat (+540 €)
+    points = twr_index([(d("2026-11-01"), 1400.0), (d("2026-11-02"), 1540.0)], [])
+    flows = [Flow(d("2025-01-10"), 1000.0, "PEA", "AAA")]
+    row = {p["key"]: p for p in compute_periods(points, flows, d("2026-11-02"), None)}["all"]
+    assert row["twr"] == pytest.approx(0.10) and row["gain"] == pytest.approx(140.0)
+    assert row["late_history"] == "2025-01-10" and row["from"] == "2026-11-01"
+    # Historique commencé avec l'achat : tout l'argent versé compte, frais du premier jour compris
+    flows = [Flow(d("2026-11-01"), 1405.0, "PEA", "AAA")]
+    row = {p["key"]: p for p in compute_periods(points, flows, d("2026-11-02"), None)}["all"]
+    assert row["gain"] == pytest.approx(135.0) and "late_history" not in row
+
+
+def test_part_du_change_dans_le_gain_d_une_periode():
+    # Apple : 1 000 € au départ, dollar de 0,90 à 0,81 € -> 1 000 x (0,81 / 0,90 - 1) = -100 € ; 500 € achetés quand il
+    # valait 0,75 € -> 500 x (0,81 / 0,75 - 1) = +40 € ; ligne en euros : rien
+    import pandas as pd
+    rates = {"USD": RateHistory(pd.Series([0.90, 0.75, 0.81], index=pd.to_datetime(["2026-01-02", "2026-02-02", "2026-03-02"])))}
+    operations = [op("2025-06-01", "CTO Trade Republic", "Achat", "AAPL", 5, 900), op("2026-02-02", "CTO Trade Republic", "Achat", "AAPL", 2, 500)]
+    attribution = {"from": "2026-01-02", "based": True, "lines": [
+        {"ticker": "AAPL", "envelope": "CTO", "start": 1000.0}, {"ticker": "AI.PA", "envelope": "PEA", "start": 2000.0}]}
+    result = currency_gain(operations, ENVELOPES, attribution, {"AAPL": "USD"}, rates, d("2026-03-02"))
+    assert result == {"USD": pytest.approx(-60.0)}

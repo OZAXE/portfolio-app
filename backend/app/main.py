@@ -681,6 +681,35 @@ def get_index(user: User = Depends(require_access)):
     return result
 
 
+_why_cache: dict[tuple, tuple[float, dict]] = {}
+
+
+@app.get("/portfolio/why")
+def get_why(since: str, user: User = Depends(require_access)):
+    """Ce qui explique la variation du portefeuille depuis `since` (AAAA-MM-JJ, relevé de départ de la période)."""
+    from datetime import date
+
+    from . import sheets
+    from .stats import why_summary
+
+    try:
+        start = date.fromisoformat(since)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Date invalide")
+    if not date(2000, 1, 1) <= start <= date.today():
+        raise HTTPException(status_code=400, detail="Date invalide")
+    key = (user.sheet_id, start, sheets.cache_generation(user.sheet_id), date.today())
+    cached = _why_cache.get(key)
+    if cached and time.monotonic() - cached[0] < DAILY_CACHE_SECONDS:
+        return cached[1]
+    result = _sheet_call(lambda: why_summary(user.sheet_id, start))
+    if len(_why_cache) > 200:
+        _why_cache.clear()
+    if not result["missing"]:  # cours introuvables : redemandés au prochain toucher
+        _why_cache[key] = (time.monotonic(), result)
+    return result
+
+
 _line_cache: dict[tuple, tuple[float, dict]] = {}
 
 

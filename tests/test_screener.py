@@ -64,6 +64,16 @@ def test_prix_juste_ajoute_au_releve_hebdomadaire(tmp_path):
     assert json.loads(path.read_text())["series"]["AI.PA"] == [[168.2, 66.57, -152.7, 12.0, 0], [170.0, 66.57, None, 12.0, 0, 193.46, "i"]]
 
 
+def test_releve_garde_chaque_methode_du_prix_juste(tmp_path):
+    # PER du secteur, PER historique, valeur comptable : absente (hors banques), elle n'est pas écrite
+    path = tmp_path / "history.json"
+    run.update_history(path, {"AI.PA": {"price": 170.0, "fair_value": 121.8, "fair_value_pe": 88.1, "fair_value_hist_pe": 155.52, "fair_value_pb": None},
+                              "BNP.PA": {"price": 80.0, "fair_value": 90.0, "fair_value_pb": 90.0}})
+    series = json.loads(path.read_text())["series"]
+    assert series["AI.PA"][0][7:] == [88.1, 155.52]
+    assert series["BNP.PA"][0][7:] == [None, None, 90.0]
+
+
 def test_new_ticker_history_is_aligned(tmp_path):
     path = tmp_path / "history.json"
     old = (datetime.now(timezone.utc).date() - timedelta(days=7)).isoformat()
