@@ -733,6 +733,24 @@ Pour voir le front sans backend : servir `frontend/` (`python -m http.server`) e
   comptés dans le capital de départ, pas le compte courant (argent du quotidien). Courbe, rendement et Perf. inchangés
   (titres seulement).
 
+- **« Pourquoi ça bouge » (décembre 2026, demande d'Enzo : « comprendre pourquoi il y a un phénomène »).** Une phrase sous le
+  chiffre, le détail au toucher ; chaque explication est calculée, jamais devinée (sinon dire que le détail manque).
+  - Séance (`renderDayWhy`, lignes de `/portfolio/daily`) et période (« Pourquoi ? » sous la mini-courbe et la courbe,
+    `GET /portfolio/why?since=`, `stats.why_summary`, à la demande car il relit les cours Yahoo) : gain par ligne
+    (`compute_attribution`), dividendes, part du change (`currency_gain`), MSCI World. Ligne sans cours de départ retirée et signalée.
+  - Fiche, « Pourquoi le cours a bougé » (`priceSplits`, front seul) : cours = bénéfice par action x PER, depuis l'année moyenne
+    d'il y a 3, 5 ou 10 ans (`pe_history` de `financials/<ticker>.json`, bénéfice passé = cours moyen / PER).
+  - « Pourquoi a-t-il changé ? » sous le prix juste (`fairWhyHtml`) : `history.json` a depuis fin décembre 2026 les valeurs 8 à 10
+    (PER du secteur, PER historique, valeur comptable ; absentes en fin de liste si vides).
+  - Budget, « Pourquoi ce mois » (`budgetGap`) : écart de chaque catégorie à la moyenne des autres mois complets, opérations
+    « inhabituelles » = libellé (sans chiffres) jamais vu les autres mois.
+  - Courbe du patrimoine (`patrimonyHistory`, page Épargne et patrimoine) : titres + comptes bancaires, part épargnée et part
+    des marchés. Opérations sur les courbes (`TRADE_MARKS`, `marksOn`) : fiche et courbe Total. Courbe des baisses
+    (`stats.drawdown_curve`, 120 points au plus à cause de la cellule de `stats_store.py`).
+  - Accueil : jour et période visibles, rendement depuis l'achat replié. Perf. « Depuis le début » : % et euros partent tous deux du
+    premier relevé si l'historique commence plus de 7 jours après le premier achat (`late_history`). Fiche ouverte d'une position :
+    celle du screener si l'analyse en direct revient sans cours ou sans note. Longs textes de Fiscalité repliés (`details.fold`).
+
 - **Notifications de l'appli (novembre 2026, demande d'Enzo : ntfy « pas pratique », amis sur iPhone et Android,
   appli installée sur l'écran d'accueil).** Web Push natif, ntfy gardé en option (repliée en bas de Plus >
   Notifications) et pour le rapport d'échec de la nuit (`night_report.py`, canal indépendant de ce qu'il surveille).

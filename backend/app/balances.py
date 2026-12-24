@@ -37,7 +37,7 @@ DEFAULT_ACCOUNTS = [{"name": "Livret A", "role": "matelas"}, {"name": "Livret Je
 MAX_ACCOUNTS = 20
 MAX_NAME = 60
 MAX_AMOUNT = 10_000_000
-HISTORY = 24  # relevés renvoyés par compte (deux ans de mises à jour mensuelles)
+HISTORY = 200  # relevés renvoyés par compte (la courbe du patrimoine les relit tous, la page Soldes en montre 24)
 # Type attendu par l'ancien front (patrimoine) : livret ou compte courant
 TYPE_OF_ROLE = {"matelas": "Livret", "epargne": "Livret", "courant": "Compte courant", "info": "Info", "masque": "Info"}
 
